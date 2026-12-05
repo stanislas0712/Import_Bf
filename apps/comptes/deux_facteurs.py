@@ -75,7 +75,7 @@ def setup(request):
     # Clé à saisir à la main si le QR code ne passe pas (base32, comme dans le QR code).
     manual_key = b32encode(device.bin_key).decode().rstrip("=")
     context = {
-        "qr_svg": mark_safe(_qr_svg(device.config_url)),  # nosec B308 (SVG produit par qrcode)
+        "qr_svg": mark_safe(_qr_svg(device.config_url)),  # nosec B308 B703 (SVG produit par qrcode)
         "manual_key": " ".join(manual_key[i : i + 4] for i in range(0, len(manual_key), 4)),
         "error": error,
         "next": _next_url(request),

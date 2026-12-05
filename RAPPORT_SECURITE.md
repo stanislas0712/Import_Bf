@@ -133,11 +133,15 @@ Résultat : **9 corrections, 0 faille connue restante dans le code audité**, 15
 3. **Planifier** la purge des codes SMS (tâche `purge_otps`, une fois par jour).
 4. **GitHub** : activer Dependabot alerts et le secret scanning du dépôt public.
 
-## Prévu avec la partie admin
-- Double authentification (TOTP) obligatoire pour l'équipe et l'administration.
-- Durée de session courte pour l'équipe, déconnexion des autres sessions au changement de mot de passe.
-- Journal des actions sensibles (prix, statuts, comptes).
-- Pages 404 / 500 aux couleurs du site.
+## Partie admin (branche `admin/back-office`)
+- Double authentification (TOTP) obligatoire pour l'équipe dans toute l'administration ; session de
+  4 heures (`STAFF_SESSION_SECONDS`). Tests : `apps/comptes/tests/test_deux_facteurs.py`.
+- Journal d'audit en lecture seule : réglages de prix, recalculs, statuts, droits des comptes,
+  connexions de l'équipe, blocages, double authentification. Tests : `apps/catalogue/tests/test_journal.py`.
+- Changement de statut d'une commande transactionnel, avec verrou sur la ligne.
+- Pages 404 / 500 sans détail technique. Tests : `apps/backoffice/tests/test_pages_erreur.py`.
+- Limite connue : à sa toute première connexion, un membre de l'équipe associe lui-même son
+  application. Créer les comptes de l'équipe et faire associer l'application aussitôt.
 
 ## Couverture
 Revu : toutes les vues, formulaires, modèles, réglages, middlewares, templates (échappement, scripts),
