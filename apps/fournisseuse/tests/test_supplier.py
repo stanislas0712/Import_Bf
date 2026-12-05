@@ -196,3 +196,27 @@ def test_stock_update_only_redirects_within_the_site(sclient, supplier, back, ex
     )
     assert response.status_code == 302
     assert response.url == expected.format(pk=product.pk)
+
+
+def _zip_bomb():
+    """Archive minuscule qui se décompresse en 60 Mo (au-delà de la limite de 50 Mo)."""
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("xl/sharedStrings.xml", b"A" * (60 * 1024 * 1024))
+    return SimpleUploadedFile("bomb.xlsx", buffer.getvalue())
+
+
+def test_excel_zip_bomb_is_refused_before_opening(supplier):
+    """Audit L2 : la taille décompressée est contrôlée avant openpyxl."""
+    upload = _zip_bomb()
+    assert upload.size < 1024 * 1024
+    with pytest.raises(excel.ImportError_, match="too large once unzipped"):
+        excel.import_products(upload, supplier)
+    assert not Product.objects.filter(supplier=supplier).exists()
+
+
+def test_excel_not_a_zip_is_refused(supplier):
+    with pytest.raises(excel.ImportError_, match="Unreadable"):
+        excel.import_products(SimpleUploadedFile("x.xlsx", b"not a zip"), supplier)

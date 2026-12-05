@@ -6,6 +6,7 @@ Les photos s'ajoutent ensuite produit par produit.
 """
 
 import io
+import zipfile
 
 from django.db import transaction
 from openpyxl import Workbook, load_workbook
@@ -17,6 +18,8 @@ from apps.catalogue.models import Product, ProductStatusLog, ProductVariant
 from .forms import ProductForm
 
 MAX_ROWS = 500
+MAX_UNCOMPRESSED_SIZE = 50 * 1024 * 1024  # 50 Mo une fois décompressé
+MAX_ARCHIVE_ENTRIES = 200
 
 COLUMNS = [
     ("name_original", "Product name · 产品名称 *"),
@@ -77,7 +80,25 @@ def _cell(value):
     return str(value).strip()
 
 
+def _check_archive(uploaded):
+    """Refuse une archive .xlsx piégée avant de l'ouvrir (bombe de décompression).
+
+    Un .xlsx est un zip : 5 Mo compressés peuvent se décompresser en plusieurs Go,
+    qu'openpyxl chargerait en mémoire (table des textes partagés).
+    """
+    try:
+        with zipfile.ZipFile(uploaded) as archive:
+            entries = archive.infolist()
+    except (zipfile.BadZipFile, OSError, ValueError) as exc:
+        raise ImportError_(["Unreadable Excel file. · 无法读取 Excel 文件。"]) from exc
+    finally:
+        uploaded.seek(0)
+    if len(entries) > MAX_ARCHIVE_ENTRIES or sum(e.file_size for e in entries) > MAX_UNCOMPRESSED_SIZE:
+        raise ImportError_(["Excel file too large once unzipped. · Excel 文件解压后过大。"])
+
+
 def parse_rows(uploaded):
+    _check_archive(uploaded)
     try:
         wb = load_workbook(uploaded, read_only=True, data_only=True)
     except (InvalidFileException, KeyError, OSError, ValueError) as exc:
