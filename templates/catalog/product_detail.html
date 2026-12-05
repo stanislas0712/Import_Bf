@@ -72,7 +72,7 @@
 
             <div class="ship-box">
               {% if product.estimated_days_max %}<div>{% icon "plane" %}<span>Arrivée estimée à Ouagadougou : <b>{{ product.estimated_days_min }} à {{ product.estimated_days_max }} jours</b> après paiement de l'acompte</span></div>{% endif %}
-              <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l'arrivée · <span class="pay-logos" style="display:inline-flex;vertical-align:middle"><span class="om">Orange Money</span><span class="moov">Moov Money</span></span></span></div>
+              <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l'arrivée · {% include "includes/pay_logos.html" with inline=True %}</span></div>
               <div>{% icon "truck" %}<span>Retrait gratuit à l'agence ou livraison à domicile</span></div>
             </div>
 

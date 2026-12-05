@@ -49,7 +49,7 @@
         <div class="alert alert-info" style="margin:0">
           {% if order.status == "pending_deposit" %}Payez l'acompte de <b>{{ order.deposit_xof|fcfa }} FCFA</b> pour lancer l'achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ order.balance_xof|fcfa }} FCFA</b>.{% endif %}
         </div>
-        <div class="pay-logos"><span class="om">Orange Money</span><span class="moov">Moov Money</span></div>
+        {% include "includes/pay_logos.html" %}
         <button class="btn btn-primary btn-block" type="button" disabled title="Intégration de l'agrégateur de paiement à venir">Payer par Mobile Money (bientôt)</button>
         {% if debug %}
           <form method="post" action="{% url 'orders:simulate_payment' order.number %}">{% csrf_token %}<button class="btn btn-outline btn-block" type="submit">Simuler le paiement (dév.)</button></form>

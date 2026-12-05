@@ -35,7 +35,7 @@
       <div class="row total"><span>Total</span><span>{{ subtotal|fcfa }} FCFA</span></div>
       <div class="deposit">À payer maintenant : <b>acompte d'environ {% widthratio deposit_rate 1 100 %} %</b>. Le solde est demandé à l'arrivée au Burkina.</div>
       <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>
-      <div class="pay-logos"><span class="om">Orange Money</span><span class="moov">Moov Money</span></div>
+      {% include "includes/pay_logos.html" %}
     </aside>
   </div>
   {% else %}
