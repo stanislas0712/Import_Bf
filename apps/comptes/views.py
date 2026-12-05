@@ -19,6 +19,11 @@ def _safe_next(request, url):
     return "/"
 
 
+def _can_use_sms_login(user) -> bool:
+    """Le code SMS ne suffit que pour un client : jamais pour l'équipe ni la fournisseuse."""
+    return user.role == User.Role.CLIENT and not user.is_staff and not user.is_superuser
+
+
 def login_phone(request):
     """Étape 1 : le client saisit son numéro, on lui envoie un code."""
     if request.user.is_authenticated:
@@ -59,7 +64,11 @@ def login_code(request):
         else:
             if ok:
                 user, _ = User.objects.get_or_create(phone=phone, defaults={"role": User.Role.CLIENT})
-                if not user.is_active:
+                if not _can_use_sms_login(user):
+                    # Équipe et fournisseuse : mot de passe obligatoire. Même message qu'un
+                    # mauvais code, pour ne pas révéler quels numéros leur appartiennent.
+                    error = "Code incorrect."
+                elif not user.is_active:
                     error = "Ce compte est désactivé."
                 else:
                     next_url = request.session.get(SESSION_NEXT, "/")
