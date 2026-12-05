@@ -21,13 +21,14 @@ class SupplierLoginForm(AuthenticationForm):
     error_messages = {
         "invalid_login": "Wrong phone or password. · 手机号或密码错误。",
         "inactive": "This account is disabled. · 此账户已停用。",
-        "not_supplier": "This space is for the partner supplier only. · 仅限合作供应商使用。",
     }
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
+        # Même message qu'un mauvais mot de passe : un message propre aux comptes non
+        # fournisseuse confirmerait à un attaquant que le mot de passe d'un admin est juste.
         if user.role != User.Role.SUPPLIER:
-            raise forms.ValidationError(self.error_messages["not_supplier"], code="not_supplier")
+            raise forms.ValidationError(self.error_messages["invalid_login"], code="invalid_login")
 
 
 class ProductForm(forms.ModelForm):

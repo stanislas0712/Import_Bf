@@ -11,3 +11,4 @@ Pillow>=10.4
 openpyxl>=3.1
 gunicorn>=23.0
 phonenumbers>=9.0
+django-axes>=8.0

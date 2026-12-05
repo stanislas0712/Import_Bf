@@ -33,6 +33,7 @@ THIRD_PARTY_APPS = [
     "rest_framework",
     "django_htmx",
     "storages",
+    "axes",
 ]
 LOCAL_APPS = [
     "apps.comptes",
@@ -57,6 +58,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    # Verrouillage après trop d'échecs de mot de passe : en dernier, comme le demande django-axes.
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -89,6 +92,34 @@ NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 SITE_NAME = env("SITE_NAME", default="ImportFaso")
 DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
 LOGIN_URL = "accounts:login"
+
+# Adresse de l'administration. En production, choisir un chemin difficile à deviner
+# (ex. « gestion-7f3k2/ ») : les robots qui essaient /admin/ tombent sur une 404.
+ADMIN_URL = env("ADMIN_URL", default="admin/")
+
+# ---------------------------------------------------------------------------
+# Connexions par mot de passe (administration, fournisseuse) : django-axes
+# ---------------------------------------------------------------------------
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+# 5 échecs pour un même compte depuis une même adresse → 30 minutes de blocage.
+# Le couple compte + adresse évite qu'un inconnu bloque la fournisseuse à distance.
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.5  # heures
+AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
+AXES_RESET_ON_SUCCESS = True
+# Champ du formulaire de connexion (sinon axes lirait « phone », le champ du modèle,
+# et ne relierait jamais les échecs au compte visé).
+AXES_USERNAME_FORM_FIELD = "username"
+AXES_USE_ATTEMPT_EXPIRATION = True  # les échecs anciens sont oubliés au bout de 30 min
+AXES_CLIENT_IP_CALLABLE = "apps.comptes.net.client_ip"
+AXES_CLIENT_STR_CALLABLE = "apps.comptes.confidentialite.axes_client_str"
+AXES_LOCKOUT_TEMPLATE = "comptes/verrouille.html"
+# Confidentialité : pas de registre des connexions réussies (téléphone, adresse, navigateur).
+AXES_DISABLE_ACCESS_LOG = True
+AXES_VERBOSE = False
 
 # Pays dont les numéros mobiles sont acceptés (connexion, destinataire de commande) :
 # Burkina Faso et pays voisins. Codes ISO séparés par des virgules dans .env.

@@ -9,11 +9,14 @@
 
 from datetime import timedelta
 
+import phonenumbers
+from django.conf import settings
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 
-# Préfixes d'URL des pages qui contiennent des données personnelles ou de gestion.
-PRIVATE_PREFIXES = ("/compte/", "/commande/", "/panier/", "/connexion/", "/fournisseuse/", "/admin/")
+# Préfixes d'URL des pages qui contiennent des données personnelles ou de gestion
+# (l'administration s'y ajoute, à son adresse réglée par ADMIN_URL).
+PRIVATE_PREFIXES = ("/compte/", "/commande/", "/panier/", "/connexion/", "/fournisseuse/")
 
 OTP_RETENTION = timedelta(days=1)
 
@@ -23,8 +26,18 @@ def mask_phone(phone: str) -> str:
     phone = (phone or "").strip()
     if len(phone) < 6:
         return "••"
-    country = phone[:4] if phone.startswith("+") else ""
+    country = ""
+    if phone.startswith("+"):
+        try:
+            country = f"+{phonenumbers.parse(phone).country_code}"
+        except phonenumbers.NumberParseException:
+            country = phone[:4]
     return f"{country} •• •• •• {phone[-2:]}".strip()
+
+
+def axes_client_str(username, ip_address, user_agent, path_info, request) -> str:
+    """Texte des journaux de django-axes : numéro masqué, jamais en entier."""
+    return f"{{phone: {mask_phone(username)}, ip: {ip_address}, path: {path_info}}}"
 
 
 class PrivatePagesMiddleware:
@@ -36,7 +49,8 @@ class PrivatePagesMiddleware:
     def __call__(self, request):
         response = self.get_response(request)
         user = getattr(request, "user", None)
-        private = request.path.startswith(PRIVATE_PREFIXES) or (user is not None and user.is_authenticated)
+        prefixes = (*PRIVATE_PREFIXES, f"/{settings.ADMIN_URL}")
+        private = request.path.startswith(prefixes) or (user is not None and user.is_authenticated)
         if private:
             add_never_cache_headers(response)
             response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0, private"

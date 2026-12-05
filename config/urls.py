@@ -14,7 +14,7 @@ admin.site.site_header = "Import Chine – Burkina · Back-office"
 admin.site.site_title = "Back-office"
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL, admin.site.urls),
     path("health/", healthcheck, name="healthcheck"),
     path("fournisseuse/", include("apps.fournisseuse.urls")),
     path("", include("apps.comptes.urls")),

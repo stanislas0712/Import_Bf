@@ -8,7 +8,6 @@ from functools import wraps
 
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
@@ -24,7 +23,6 @@ from apps.catalogue.models import Product, ProductImage, ProductStatusLog
 from apps.catalogue.services import TransitionError, change_status
 from apps.catalogue.templatetags.store import icon
 from apps.comptes.models import User
-from apps.comptes.net import client_ip
 
 from . import excel
 from .forms import MAX_PHOTOS, ImportForm, ProductForm, SupplierLoginForm, VariantFormSet
@@ -42,9 +40,6 @@ STATUS_LABELS = {
 }
 EDITABLE = (S.PROPOSED, S.REJECTED)
 
-LOGIN_MAX_FAILURES = 5
-LOGIN_WINDOW = 15 * 60
-
 
 def supplier_required(view):
     @wraps(view)
@@ -60,7 +55,7 @@ def supplier_required(view):
 
 
 class SupplierLoginView(auth_views.LoginView):
-    """Connexion par téléphone + mot de passe, avec blocage après trop d'échecs."""
+    """Connexion par téléphone + mot de passe ; blocage après 5 échecs par django-axes (réglages)."""
 
     template_name = "fournisseuse/login.html"
     authentication_form = SupplierLoginForm
@@ -71,34 +66,6 @@ class SupplierLoginView(auth_views.LoginView):
         if request.user.is_authenticated and request.user.role == User.Role.SUPPLIER:
             return redirect("supplier:dashboard")
         return super().dispatch(request, *args, **kwargs)
-
-    def _key(self):
-        username = (self.request.POST.get("username") or "").strip()
-        return f"supplier-login:{client_ip(self.request)}:{username}"
-
-    def post(self, request, *args, **kwargs):
-        if cache.get(self._key(), 0) >= LOGIN_MAX_FAILURES:
-            form = self.get_form()
-            form.errors.clear()
-            form.add_error(
-                None, "Too many attempts, try again in 15 minutes. · 尝试次数过多，请 15 分钟后再试。"
-            )
-            return self.form_invalid(form)
-        return super().post(request, *args, **kwargs)
-
-    def form_invalid(self, form):
-        if self.request.method == "POST":
-            key = self._key()
-            cache.add(key, 0, LOGIN_WINDOW)
-            try:
-                cache.incr(key)
-            except ValueError:
-                cache.set(key, 1, LOGIN_WINDOW)
-        return super().form_invalid(form)
-
-    def form_valid(self, form):
-        cache.delete(self._key())
-        return super().form_valid(form)
 
     def get_default_redirect_url(self):
         return reverse("supplier:dashboard")
