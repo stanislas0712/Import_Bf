@@ -8,6 +8,8 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
+from apps.journal import services as journal
+
 from .models import Product, ProductStatusLog
 from .pricing import PricingContext, PricingError, compute_price
 
@@ -107,6 +109,10 @@ def change_status(product: Product, to_status, *, by=None, note="", ctx: Pricing
     ProductStatusLog.objects.create(
         product=product, from_status=from_status, to_status=to_status, changed_by=by, note=note
     )
+    changes = {"status": [from_status, to_status]}
+    if to_status == S.PRICED:
+        changes["price_xof"] = [None, product.price_xof]
+    journal.record(journal.Action.PRODUCT_STATUS, actor=by, obj=product, changes=changes, note=note)
     return product
 
 

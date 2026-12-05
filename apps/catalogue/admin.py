@@ -4,10 +4,17 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
+from apps.journal import services as journal
+
 from .models import Category, Product, ProductImage, ProductPriceTier, ProductStatusLog, ProductVariant
 from .services import TransitionError, change_status
 
 S = Product.Status
+
+
+def _plain(values):
+    """Valeurs lisibles dans le journal (objets liés → leur identifiant)."""
+    return {k: (v.pk if hasattr(v, "pk") else v) for k, v in values.items()}
 
 
 @admin.register(Category)
@@ -152,6 +159,16 @@ class ProductAdmin(admin.ModelAdmin):
         return format_html("<pre>{}</pre>", json.dumps(obj.pricing_breakdown, indent=2, ensure_ascii=False))
 
     def save_model(self, request, obj, form, change):
+        before = {name: form.initial.get(name) for name in form.changed_data} if change else {}
         super().save_model(request, obj, form, change)
         if not change:
             ProductStatusLog.objects.create(product=obj, to_status=obj.status, changed_by=request.user)
+        elif form.changed_data:
+            after = {name: form.cleaned_data.get(name) for name in form.changed_data}
+            journal.record(
+                journal.Action.PRODUCT_EDIT,
+                actor=request.user,
+                obj=obj,
+                changes=journal.diff(_plain(before), _plain(after)),
+                request=request,
+            )

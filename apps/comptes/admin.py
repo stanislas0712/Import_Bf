@@ -2,6 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
 
+from apps.journal import services as journal
+
 from .forms import UserChangeAdminForm, UserCreationAdminForm
 from .models import User
 
@@ -26,6 +28,34 @@ class UserAdmin(BaseUserAdmin):
         ),
         (_("Dates"), {"fields": ("last_login", "date_joined")}),
     )
+
+    def save_model(self, request, obj, form, change):
+        tracked = ("role", "is_active", "is_staff", "is_superuser")
+        before = {}
+        if change:
+            old = User.objects.get(pk=obj.pk)
+            before = {name: getattr(old, name) for name in tracked}
+        super().save_model(request, obj, form, change)
+        after = {name: getattr(obj, name) for name in tracked}
+        changes = journal.diff(before, after)
+        if changes:
+            journal.record(
+                journal.Action.USER_RIGHTS, actor=request.user, obj=obj, changes=changes, request=request
+            )
+
+    def save_related(self, request, form, formsets, change):
+        before = set(form.instance.groups.values_list("name", flat=True)) if change else set()
+        super().save_related(request, form, formsets, change)
+        after = set(form.instance.groups.values_list("name", flat=True))
+        if before != after:
+            journal.record(
+                journal.Action.USER_RIGHTS,
+                actor=request.user,
+                obj=form.instance,
+                changes={"groups": [sorted(before), sorted(after)]},
+                request=request,
+            )
+
     add_fieldsets = (
         (
             None,

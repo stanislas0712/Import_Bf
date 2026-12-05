@@ -5,6 +5,7 @@ from django.db import transaction
 
 from apps.backoffice.models import PricingSettings
 from apps.catalogue.pricing import goods_cost_xof
+from apps.journal import services as journal
 
 from .models import Order, OrderItem, OrderStatusLog
 
@@ -96,7 +97,10 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
 
 
 @transaction.atomic
+@transaction.atomic
 def change_status(order: Order, to_status, *, by=None, note=""):
+    # Verrou sur la ligne : deux changements simultanés ne peuvent pas partir du même statut.
+    order.status = Order.objects.select_for_update().values_list("status", flat=True).get(pk=order.pk)
     if to_status not in ALLOWED_TRANSITIONS[S(order.status)]:
         raise OrderError(
             f"Passage impossible de « {order.get_status_display()} » à « {S(to_status).label} »."
@@ -106,5 +110,12 @@ def change_status(order: Order, to_status, *, by=None, note=""):
     order.save(update_fields=["status", "updated_at"])
     OrderStatusLog.objects.create(
         order=order, from_status=from_status, to_status=to_status, changed_by=by, note=note
+    )
+    journal.record(
+        journal.Action.ORDER_STATUS,
+        actor=by,
+        obj=order,
+        changes={"status": [from_status, to_status]},
+        note=note,
     )
     return order
