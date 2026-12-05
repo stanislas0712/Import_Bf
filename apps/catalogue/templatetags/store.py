@@ -48,7 +48,7 @@ def icon(name, css_class="", label=""):
     if name not in available_icons():
         raise template.TemplateSyntaxError(f"Icône inconnue « {name} » : l'ajouter à {SPRITE}.")
     classes = f"icon {css_class}".strip()
-    a11y = format_html('role="img" aria-label="{}"', label) if label else mark_safe('aria-hidden="true"')
+    a11y = format_html('role="img" aria-label="{}"', label) if label else mark_safe('aria-hidden="true"')  # nosec B308 (texte constant)
     return format_html('<svg class="{}" {}><use href="{}#{}"/></svg>', classes, a11y, static(SPRITE), name)
 
 
