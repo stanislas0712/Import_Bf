@@ -88,6 +88,9 @@ SITE_NAME = env("SITE_NAME", default="ImportFaso")
 DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
 LOGIN_URL = "accounts:login"
 
+# Affichage du code SMS à l'écran : uniquement en développement (voir dev.py).
+OTP_SHOW_CODE = False
+
 # ---------------------------------------------------------------------------
 # Base de données : PostgreSQL 16 (recherche plein texte native)
 # ---------------------------------------------------------------------------

@@ -11,6 +11,8 @@ import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.reglages.dev")
+# Production par défaut : un oubli de DJANGO_SETTINGS_MODULE ne doit jamais
+# servir le site en mode développement (DEBUG, code SMS affiché…).
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.reglages.prod")
 
 application = get_wsgi_application()

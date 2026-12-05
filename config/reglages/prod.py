@@ -4,6 +4,7 @@ from .base import *  # noqa: F401,F403
 from .base import env
 
 DEBUG = False
+OTP_SHOW_CODE = False  # jamais de code SMS affiché à l'écran en production
 
 # HTTPS partout (Nginx termine TLS et transmet X-Forwarded-Proto).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

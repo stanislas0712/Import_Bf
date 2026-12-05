@@ -40,7 +40,7 @@ def login_phone(request):
         else:
             request.session[SESSION_PHONE] = phone
             request.session[SESSION_NEXT] = _safe_next(request, request.POST.get("next"))
-            if settings.DEBUG:
+            if settings.OTP_SHOW_CODE:
                 messages.info(request, f"Mode développement : votre code est {code}.")
             return redirect("accounts:login_code")
     return render(

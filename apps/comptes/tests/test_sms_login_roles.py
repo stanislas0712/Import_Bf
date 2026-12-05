@@ -52,3 +52,19 @@ def test_sms_code_still_logs_a_client_in(client):
 def test_new_number_becomes_a_client(client):
     _login_with_sms(client, "+22670777777")
     assert User.objects.get(phone="+22670777777").role == User.Role.CLIENT
+
+
+@pytest.mark.django_db
+def test_sms_code_hidden_when_display_disabled_even_with_debug(client, settings):
+    """Audit M1 : DEBUG seul ne suffit plus à afficher le code à l'écran."""
+    settings.DEBUG = True
+    settings.OTP_SHOW_CODE = False
+    response = client.post("/connexion/", {"phone": "70888888"}, follow=True)
+    assert "votre code est" not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_sms_code_shown_in_local_development(client, settings):
+    settings.OTP_SHOW_CODE = True
+    response = client.post("/connexion/", {"phone": "70999999"}, follow=True)
+    assert "votre code est" in response.content.decode()
