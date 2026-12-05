@@ -29,7 +29,7 @@ a:hover { color: var(--orange); }
 img { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 16px; }
-/* Icônes Lucide (static/icons/sprite.svg) : trait de 2 px, couleur du texte. */
+/* Icônes Lucide (static/icones/sprite.svg) : trait de 2 px, couleur du texte. */
 .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .icon-sm { width: 16px; height: 16px; }
 .icon-lg { width: 28px; height: 28px; }
@@ -245,7 +245,7 @@ textarea.field { height: auto; padding: 10px; }
 .summary .row.total { font-size: 18px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px; }
 .summary .deposit { background: var(--orange-soft); border-radius: 6px; padding: 10px 12px; }
 .summary .deposit b { color: var(--orange); }
-/* Logos officiels des moyens de paiement (static/img/payments/). */
+/* Logos officiels des moyens de paiement (static/images/paiements/). */
 .pay-logos { display: flex; align-items: center; gap: 10px; }
 .pay-logos img { height: 32px; width: auto; }
 .pay-logos-inline { display: inline-flex; vertical-align: middle; gap: 6px; }

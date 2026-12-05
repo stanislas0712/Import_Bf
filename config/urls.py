@@ -16,10 +16,10 @@ admin.site.site_title = "Back-office"
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", healthcheck, name="healthcheck"),
-    path("fournisseuse/", include("apps.supplier.urls")),
-    path("", include("apps.accounts.urls")),
-    path("", include("apps.orders.urls")),
-    path("", include("apps.catalog.urls")),
+    path("fournisseuse/", include("apps.fournisseuse.urls")),
+    path("", include("apps.comptes.urls")),
+    path("", include("apps.commandes.urls")),
+    path("", include("apps.catalogue.urls")),
 ]
 
 if settings.DEBUG:

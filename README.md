@@ -7,7 +7,7 @@ Cahier des charges : document interne, non versionné.
 
 ```bash
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements/dev.txt
+.venv/Scripts/python -m pip install -r dependances/dev.txt
 cp .env.example .env            # puis remplacer DJANGO_SECRET_KEY
 docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 .venv/Scripts/python manage.py migrate
@@ -32,16 +32,16 @@ docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 
 | Dossier | Rôle |
 |---|---|
-| `config/settings/` | `base`, `dev`, `test`, `prod` (variables lues dans `.env`) |
-| `apps/accounts` | Utilisateur identifié par téléphone, rôles : client, fournisseuse, agent catalogue, logistique, admin |
-| `apps/catalog` | Produits, catégories, propositions de la fournisseuse, calcul du prix |
-| `apps/orders` | Panier, commandes, acompte/solde, lots de fret |
-| `apps/payments` | Orange Money / Moov Money via agrégateur, webhooks signés |
-| `apps/supplier` | Espace fournisseuse : saisie, photos, import Excel, stock, ruptures |
+| `config/reglages/` | `base`, `dev`, `test`, `prod` (variables lues dans `.env`) |
+| `apps/comptes` | Utilisateur identifié par téléphone, rôles : client, fournisseuse, agent catalogue, logistique, admin |
+| `apps/catalogue` | Produits, catégories, propositions de la fournisseuse, calcul du prix |
+| `apps/commandes` | Panier, commandes, acompte/solde, lots de fret |
+| `apps/paiements` | Orange Money / Moov Money via agrégateur, webhooks signés |
+| `apps/fournisseuse` | Espace fournisseuse : saisie, photos, import Excel, stock, ruptures |
 | `apps/sourcing` | Demandes de sourcing (phase 2) |
 | `apps/backoffice` | Taux de change, tarifs de fret, marges, rapports |
 
 ## Production
 
-`DJANGO_SETTINGS_MODULE=config.settings.prod` : HTTPS forcé, stockage S3/MinIO
+`DJANGO_SETTINGS_MODULE=config.reglages.prod` : HTTPS forcé, stockage S3/MinIO
 (bucket public pour les photos, bucket privé à URL signée pour factures et documents de douane).

@@ -1,5 +1,5 @@
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.test"
+DJANGO_SETTINGS_MODULE = "config.reglages.test"
 python_files = ["test_*.py"]
 addopts = "--reuse-db"
 

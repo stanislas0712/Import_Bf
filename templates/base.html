@@ -48,7 +48,7 @@
           <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
         {% endif %}
         <a class="header-action" href="{% url 'orders:list' %}">{% icon "clipboard-list" %}<span class="lbl">Commandes</span></a>
-        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}<span class="lbl">Panier</span>{% include "orders/_cart_badge.html" %}</a>
+        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
       </nav>
     </div>
   </header>
@@ -81,7 +81,7 @@
       </div>
       <div>
         <h4>Paiement</h4>
-        <ul><li>{% include "includes/pay_logos.html" %}</li><li>Acompte à la commande, solde à l'arrivée</li></ul>
+        <ul><li>{% include "communs/pay_logos.html" %}</li><li>Acompte à la commande, solde à l'arrivée</li></ul>
       </div>
       <div>
         <h4>Service client</h4>
@@ -94,7 +94,7 @@
   <nav class="mobile-tabs" aria-label="Navigation mobile">
     <a href="{% url 'catalog:home' %}">{% icon "house" %}Accueil</a>
     <a href="{% url 'catalog:search' %}">{% icon "layout-grid" %}Catégories</a>
-    <a href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}Panier{% include "orders/_cart_badge.html" %}</a>
+    <a href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}Panier{% include "commandes/_cart_badge.html" %}</a>
     <a href="{% url 'orders:list' %}">{% icon "user" %}Compte</a>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>

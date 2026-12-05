@@ -1,0 +1,77 @@
+{% extends "base.html" %}{% load store %}
+
+{% block title %}Commande – {{ SITE_NAME }}{% endblock %}
+
+{% block scripts %}
+{{ amounts_by_method|json_script:"amounts" }}
+<script>
+(function () {
+  var all = JSON.parse(document.getElementById("amounts").textContent);
+  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA"; };
+  document.querySelectorAll("[data-delivery]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var a = all[r.value];
+      document.getElementById("addr").hidden = r.value !== "home";
+      document.getElementById("s-fee").textContent = a.fee ? fmt(a.fee) : "Gratuit (retrait)";
+      document.getElementById("s-total").textContent = fmt(a.total);
+      document.getElementById("s-deposit").textContent = fmt(a.deposit);
+      document.getElementById("s-balance").textContent = fmt(a.balance);
+    });
+  });
+})();
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <h1 class="page-title">Finaliser la commande</h1>
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  <form method="post" class="two-col">
+    {% csrf_token %}
+    <div>
+      <div class="card form-grid">
+        <h3 style="margin:0">1. Mode de remise</h3>
+        <div class="radio-cards">
+          {% for value, label in delivery_choices %}
+            <label>
+              <input type="radio" name="delivery_method" value="{{ value }}" {% if data.delivery_method == value %}checked{% endif %} data-delivery>
+              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{{ home_fee|fcfa }} FCFA · Ouagadougou{% else %}Gratuit · code de retrait par SMS{% endif %}</span></span>
+            </label>
+          {% endfor %}
+        </div>
+        <label id="addr" {% if data.delivery_method != "home" %}hidden{% endif %}>Adresse de livraison
+          <input class="field" name="address" value="{{ data.address }}" placeholder="Quartier, rue, repère…">
+        </label>
+      </div>
+      <div class="card form-grid" style="margin-top:14px">
+        <h3 style="margin:0">2. Destinataire</h3>
+        <label>Nom complet <input class="field" name="contact_name" value="{{ data.contact_name }}" required></label>
+        <label>Téléphone <input class="field" name="contact_phone" value="{{ data.contact_phone }}" required inputmode="tel"></label>
+        <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" placeholder="Précision pour l'agence"></label>
+      </div>
+      <div class="card" style="margin-top:14px">
+        {% for line in lines %}
+          <div class="cart-line">
+            {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% endif %}{% endwith %}
+            <div><div class="name">{{ line.product.name }}</div><div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.quantity }} × {{ line.unit_price_xof|fcfa }} FCFA</div></div>
+            <div class="line-total">{{ line.line_total_xof|fcfa }} FCFA</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <aside class="card summary">
+      <h3>3. Paiement</h3>
+      <div class="row"><span>Sous-total</span><span>{{ subtotal|fcfa }} FCFA</span></div>
+      <div class="row"><span>Livraison</span><span id="s-fee">{% if amounts.fee %}{{ amounts.fee|fcfa }} FCFA{% else %}Gratuit (retrait){% endif %}</span></div>
+      <div class="row total"><span>Total</span><span id="s-total">{{ amounts.total|fcfa }} FCFA</span></div>
+      <div class="deposit">
+        <div class="row"><span>Acompte à payer maintenant</span><b id="s-deposit">{{ amounts.deposit|fcfa }} FCFA</b></div>
+        <div class="row muted"><span>Solde à l'arrivée</span><span id="s-balance">{{ amounts.balance|fcfa }} FCFA</span></div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Confirmer la commande</button>
+      {% include "communs/pay_logos.html" %}
+      <p class="muted" style="margin:0;font-size:12px">Après confirmation, vous payez l'acompte par Mobile Money. La commande part en Chine dès réception.</p>
+    </aside>
+  </form>
+</div>
+{% endblock %}
