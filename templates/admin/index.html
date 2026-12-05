@@ -1,0 +1,6 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+<p style="margin:0 0 16px"><a class="button" href="{% url 'tableau_de_bord' %}">Tableau de bord de l'agence</a></p>
+{{ block.super }}
+{% endblock %}
