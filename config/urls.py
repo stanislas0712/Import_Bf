@@ -14,6 +14,8 @@ admin.site.site_header = "Import Chine – Burkina · Back-office"
 admin.site.site_title = "Back-office"
 
 urlpatterns = [
+    # Double authentification de l'équipe, déclarée avant l'admin pour ne pas être capturée par lui.
+    path(f"{settings.ADMIN_URL}securite/", include("apps.comptes.urls_deux_facteurs")),
     path(settings.ADMIN_URL, admin.site.urls),
     path("health/", healthcheck, name="healthcheck"),
     path("fournisseuse/", include("apps.fournisseuse.urls")),

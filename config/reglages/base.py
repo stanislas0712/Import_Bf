@@ -34,6 +34,8 @@ THIRD_PARTY_APPS = [
     "django_htmx",
     "storages",
     "axes",
+    "django_otp",
+    "django_otp.plugins.otp_totp",
 ]
 LOCAL_APPS = [
     "apps.comptes",
@@ -54,6 +56,9 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Double authentification de l'équipe : code TOTP exigé pour toute page de l'administration.
+    "django_otp.middleware.OTPMiddleware",
+    "apps.comptes.deux_facteurs.StaffTwoFactorMiddleware",
     "apps.comptes.confidentialite.PrivatePagesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -96,6 +101,11 @@ LOGIN_URL = "accounts:login"
 # Adresse de l'administration. En production, choisir un chemin difficile à deviner
 # (ex. « gestion-7f3k2/ ») : les robots qui essaient /admin/ tombent sur une 404.
 ADMIN_URL = env("ADMIN_URL", default="admin/")
+
+# Équipe : session de 4 heures au plus, puis nouvelle connexion (mot de passe + code TOTP).
+STAFF_SESSION_SECONDS = env.int("STAFF_SESSION_SECONDS", default=4 * 3600)
+# Nom affiché dans l'application d'authentification du téléphone.
+OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
 
 # ---------------------------------------------------------------------------
 # Connexions par mot de passe (administration, fournisseuse) : django-axes

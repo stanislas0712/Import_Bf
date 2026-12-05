@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main" style="max-width:480px">
+  <p>Ouvrez votre application d'authentification et saisissez le code à 6 chiffres.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+    <p>
+      <label for="token">Code :</label>
+      <input id="token" name="token" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
+    </p>
+    <input type="submit" value="Valider">
+  </form>
+  <form method="post" action="{% url 'admin:logout' %}">{% csrf_token %}<button type="submit" class="button">Se déconnecter</button></form>
+</div>
+{% endblock %}

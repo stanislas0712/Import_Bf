@@ -1,6 +1,7 @@
 import pytest
 
 from apps.comptes.models import User
+from apps.comptes.tests.outils import login_team
 
 
 @pytest.mark.django_db
@@ -28,6 +29,6 @@ def test_healthcheck(client):
 @pytest.mark.django_db
 def test_admin_user_pages_render(client):
     admin = User.objects.create_superuser(phone="+22670000003", password="s3cret-pass")
-    client.force_login(admin)
+    login_team(client, admin)
     assert client.get("/admin/accounts/user/add/").status_code == 200
     assert client.get(f"/admin/accounts/user/{admin.pk}/change/").status_code == 200

@@ -2,12 +2,13 @@ import pytest
 
 from apps.catalogue.models import Product
 from apps.comptes.models import User
+from apps.comptes.tests.outils import login_team
 
 
 @pytest.fixture
 def admin_client(client, db):
     admin = User.objects.create_superuser(phone="+22670000099", password="s3cret-pass")
-    client.force_login(admin)
+    login_team(client, admin)
     return client
 
 

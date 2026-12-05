@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div id="content-main" style="max-width:560px">
+  <p>Pour protéger l'administration, chaque membre de l'équipe confirme sa connexion avec un code
+     à 6 chiffres donné par une application sur son téléphone.</p>
+  <ol>
+    <li>Installez <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong> ou <strong>FreeOTP</strong>.</li>
+    <li>Dans l'application, ajoutez un compte en scannant ce QR code :</li>
+  </ol>
+  <div style="width:220px;background:#fff;padding:8px">{{ qr_svg }}</div>
+  <p>Impossible de scanner ? Saisissez cette clé : <code>{{ manual_key }}</code></p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if error %}<p class="errornote">{{ error }}</p>{% endif %}
+    <p>
+      <label for="token">3. Code affiché par l'application :</label>
+      <input id="token" name="token" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
+    </p>
+    <input type="submit" value="Activer">
+  </form>
+  <p class="help">Gardez ce téléphone : il sera demandé à chaque connexion. En cas de perte,
+     un administrateur peut supprimer l'appareil dans « TOTP devices ».</p>
+</div>
+{% endblock %}

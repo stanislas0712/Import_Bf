@@ -8,6 +8,7 @@ from django.conf import settings
 from django.contrib.staticfiles import finders
 
 from apps.comptes.models import User
+from apps.comptes.tests.outils import login_team
 from config.securite import build_csp
 
 TEMPLATES = list((Path(settings.BASE_DIR) / "templates").rglob("*.html"))
@@ -26,7 +27,7 @@ def test_security_headers_on_every_page(client, url):
 
 @pytest.mark.django_db
 def test_admin_pages_still_render_with_csp(client):
-    client.force_login(User.objects.create_superuser(phone="+22670000123", password="Mot-de-passe-solide-1"))
+    login_team(client, User.objects.create_superuser(phone="+22670000123", password="Mot-de-passe-solide-1"))
     assert client.get("/admin/catalog/product/add/").status_code == 200
 
 
