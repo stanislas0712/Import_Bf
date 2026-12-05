@@ -11,8 +11,14 @@
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next }}">
-      <label class="sr-only" for="phone">Numéro de téléphone</label>
-      <div class="phone-field"><span>+226</span><input id="phone" name="phone" value="{{ phone }}" placeholder="70 12 34 56" inputmode="tel" autocomplete="tel" required autofocus></div>
+      <label class="sr-only" for="country">Pays</label>
+      <label class="sr-only" for="phone">Numéro de téléphone mobile</label>
+      <div class="phone-field">
+        <select id="country" name="country" autocomplete="tel-country-code">
+          {% for code, name, prefix in countries %}<option value="{{ code }}" {% if code == country %}selected{% endif %}>{{ name }} ({{ prefix }})</option>{% endfor %}
+        </select>
+        <input id="phone" name="phone" value="{{ phone }}" placeholder="70 12 34 56" inputmode="tel" autocomplete="tel-national" required autofocus>
+      </div>
       <button class="btn btn-primary btn-lg btn-block" type="submit">Recevoir le code</button>
       <p class="muted" style="margin:0;font-size:12px">En continuant, vous acceptez que votre numéro serve à suivre vos commandes.</p>
     </form>

@@ -30,7 +30,7 @@
       <div class="card form-grid" style="margin-top:14px">
         <h3 style="margin:0">2. Destinataire</h3>
         <label>Nom complet <input class="field" name="contact_name" value="{{ data.contact_name }}" required></label>
-        <label>Téléphone <input class="field" name="contact_phone" value="{{ data.contact_phone }}" required inputmode="tel"></label>
+        <label>Téléphone <input class="field" name="contact_phone" value="{{ data.contact_phone }}" required inputmode="tel" autocomplete="tel" placeholder="70 12 34 56 ou +225 07 12 34 56 78"></label>
         <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" placeholder="Précision pour l'agence"></label>
       </div>
       <div class="card" style="margin-top:14px">

@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.catalogue.models import Product, ProductVariant
+from apps.comptes.telephone import PhoneError, normalize_phone
 
 from . import services
 from .cart import Cart
@@ -83,6 +84,11 @@ def checkout(request):
         if not data["contact_name"] or not data["contact_phone"]:
             error = "Indiquez le nom et le téléphone du destinataire."
         else:
+            try:
+                data["contact_phone"] = normalize_phone(data["contact_phone"])
+            except PhoneError as exc:
+                error = f"Téléphone du destinataire : {exc}"
+        if not error:
             try:
                 order = services.create_order(client=user, lines=lines, **data)
             except services.OrderError as exc:

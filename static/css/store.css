@@ -284,6 +284,7 @@ textarea.field { height: auto; padding: 10px; }
 .auth form { display: grid; gap: 14px; margin-top: 20px; }
 .phone-field { display: flex; border: 1px solid #d9d9d9; border-radius: 6px; overflow: hidden; height: 46px; }
 .phone-field span { background: #fafafa; border-right: 1px solid #d9d9d9; padding: 0 12px; display: grid; place-items: center; color: var(--ink-2); }
+.phone-field select { border: 0; border-right: 1px solid #d9d9d9; background: #fafafa; padding: 0 8px; color: var(--ink-2); max-width: 46%; font-size: 14px; }
 .phone-field input { border: 0; flex: 1; padding: 0 12px; outline: none; font-size: 16px; min-width: 0; }
 .otp-input { letter-spacing: 12px; font-size: 26px; text-align: center; height: 56px; }
 

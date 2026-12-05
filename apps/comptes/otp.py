@@ -8,7 +8,6 @@ adresse IP sur OTP_SEND_WINDOW.
 import hashlib
 import hmac
 import logging
-import re
 import secrets
 from datetime import timedelta
 
@@ -17,6 +16,7 @@ from django.core.cache import cache
 from django.db.models import F
 from django.utils import timezone
 
+from . import telephone
 from .models import PhoneOTP
 
 logger = logging.getLogger(__name__)
@@ -31,16 +31,12 @@ class OTPError(Exception):
     pass
 
 
-def normalize_phone(raw: str) -> str:
-    """Numéro burkinabè au format international (+226 suivi de 8 chiffres)."""
-    digits = re.sub(r"[^\d+]", "", raw or "")
-    if digits.startswith("00"):
-        digits = "+" + digits[2:]
-    if re.fullmatch(r"\d{8}", digits):
-        digits = "+226" + digits
-    if not re.fullmatch(r"\+\d{8,15}", digits):
-        raise OTPError("Numéro de téléphone invalide. Exemple : 70 12 34 56.")
-    return digits
+def normalize_phone(raw: str, region: str | None = None) -> str:
+    """Numéro mobile réel du Burkina ou d'un pays voisin, au format international."""
+    try:
+        return telephone.normalize_phone(raw, region)
+    except telephone.PhoneError as exc:
+        raise OTPError(str(exc)) from exc
 
 
 def _hash(phone: str, code: str) -> str:

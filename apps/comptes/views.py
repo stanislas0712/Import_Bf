@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from .models import User
 from .net import client_ip
 from .otp import OTPError, normalize_phone, request_otp, verify_otp
+from .telephone import phone_countries
 
 SESSION_PHONE = "otp_phone"
 SESSION_NEXT = "otp_next"
@@ -30,10 +31,12 @@ def login_phone(request):
         return redirect(_safe_next(request, request.GET.get("next")))
     error = None
     phone_input = ""
+    country = "BF"
     if request.method == "POST":
         phone_input = request.POST.get("phone", "")
+        country = request.POST.get("country", "")
         try:
-            phone = normalize_phone(phone_input)
+            phone = normalize_phone(phone_input, country)
             code = request_otp(phone, ip=client_ip(request))
         except OTPError as exc:
             error = str(exc)
@@ -46,7 +49,13 @@ def login_phone(request):
     return render(
         request,
         "comptes/login_phone.html",
-        {"error": error, "phone": phone_input, "next": request.GET.get("next", "")},
+        {
+            "error": error,
+            "phone": phone_input,
+            "next": request.GET.get("next", ""),
+            "countries": phone_countries(),
+            "country": request.POST.get("country", "BF"),
+        },
     )
 
 

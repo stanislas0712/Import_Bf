@@ -87,7 +87,9 @@ def test_order_below_minimum_is_refused(client, product):
     user = User.objects.create_user(phone="+22670000011")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.pk, "quantity": 1})
-    client.post("/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "1"})
+    client.post(
+        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
+    )
     assert not Order.objects.exists()
 
 
@@ -95,7 +97,9 @@ def test_client_cannot_see_someone_elses_order(client, product):
     owner = User.objects.create_user(phone="+22670000012")
     client.force_login(owner)
     client.post("/panier/ajouter/", {"product": product.pk, "quantity": 2})
-    client.post("/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "1"})
+    client.post(
+        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
+    )
     order = Order.objects.get()
     client.force_login(User.objects.create_user(phone="+22670000013"))
     assert client.get(f"/compte/commandes/{order.number}/").status_code == 404
@@ -105,7 +109,9 @@ def test_simulated_payment_disabled_in_production(client, product, settings):
     user = User.objects.create_user(phone="+22670000014")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.pk, "quantity": 2})
-    client.post("/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "1"})
+    client.post(
+        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
+    )
     order = Order.objects.get()
     settings.DEBUG = False
     assert client.post(f"/compte/commandes/{order.number}/payer-simulation/").status_code == 404
@@ -138,3 +144,15 @@ def test_otp_login_creates_client(client, settings):
     response = client.post("/connexion/code/", {"code": code})
     assert response.status_code == 302
     assert User.objects.get(phone="+22670999999").role == User.Role.CLIENT
+
+
+def test_checkout_refuses_a_fake_recipient_phone(client, product):
+    user = User.objects.create_user(phone="+22670000015")
+    client.force_login(user)
+    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 10})
+    response = client.post(
+        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "12"}
+    )
+    assert response.status_code == 200
+    assert "Téléphone du destinataire" in response.content.decode()
+    assert not Order.objects.exists()

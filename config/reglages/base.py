@@ -90,6 +90,10 @@ SITE_NAME = env("SITE_NAME", default="ImportFaso")
 DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
 LOGIN_URL = "accounts:login"
 
+# Pays dont les numéros mobiles sont acceptés (connexion, destinataire de commande) :
+# Burkina Faso et pays voisins. Codes ISO séparés par des virgules dans .env.
+PHONE_ALLOWED_REGIONS = env.list("PHONE_ALLOWED_REGIONS", default=["BF", "CI", "ML", "TG", "NE", "BJ", "GH"])
+
 # Affichage du code SMS à l'écran : uniquement en développement (voir dev.py).
 OTP_SHOW_CODE = False
 
