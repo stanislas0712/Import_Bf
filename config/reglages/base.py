@@ -154,7 +154,7 @@ REST_FRAMEWORK = {
 # ---------------------------------------------------------------------------
 # Celery + Redis : SMS, taux de change, e-mails, redimensionnement d'images
 # ---------------------------------------------------------------------------
-REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+REDIS_URL = env("REDIS_URL", default="redis://127.0.0.1:6379/0")
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
