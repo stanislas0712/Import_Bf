@@ -25,3 +25,6 @@ Cahier_des_charges_*.docx
 
 # Configuration locale de Claude Code
 .claude/launch.json
+
+# Consignes internes (non publiées)
+SECURITY_PROMPT.md
