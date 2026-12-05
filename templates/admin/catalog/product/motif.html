@@ -1,0 +1,26 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Accueil</a> ›
+  <a href="{% url 'admin:catalog_product_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a> ›
+  {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p>Produits concernés :</p>
+  <ul>{% for product in products %}<li>{{ product }} — {{ product.get_status_display }}</li>{% endfor %}</ul>
+  <form method="post">
+    {% csrf_token %}
+    {% for product in products %}<input type="hidden" name="{{ action_checkbox_name }}" value="{{ product.pk }}">{% endfor %}
+    <input type="hidden" name="action" value="{{ action_name }}">
+    <input type="hidden" name="select_across" value="{{ select_across }}">
+    <input type="hidden" name="apply" value="1">
+    {{ form.as_p }}
+    <input type="submit" value="Confirmer">
+    <a href="{% url 'admin:catalog_product_changelist' %}" class="button cancel-link">Annuler</a>
+  </form>
+</div>
+{% endblock %}

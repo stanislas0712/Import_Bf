@@ -1,6 +1,8 @@
 import json
 
+from django import forms
 from django.contrib import admin, messages
+from django.template.response import TemplateResponse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -82,6 +84,53 @@ def _transition_action(to_status, description):
     return action
 
 
+class ReasonForm(forms.Form):
+    reason = forms.CharField(
+        label=_("Motif (visible par la fournisseuse)"),
+        max_length=255,
+        widget=forms.Textarea(attrs={"rows": 3, "cols": 60}),
+        help_text=_("Expliquez quoi corriger : photos, prix, dimensions, description…"),
+    )
+
+
+def _reason_action(to_status, description):
+    """Action avec page intermédiaire : le motif est obligatoire."""
+
+    @admin.action(description=description)
+    def action(modeladmin, request, queryset):
+        form = ReasonForm(request.POST if "apply" in request.POST else None)
+        if form.is_bound and form.is_valid():
+            reason = form.cleaned_data["reason"].strip()
+            done, errors = 0, []
+            for product in queryset:
+                try:
+                    change_status(product, to_status, by=request.user, note=reason)
+                    done += 1
+                except TransitionError as exc:
+                    errors.append(f"{product} : {exc}")
+            if done:
+                modeladmin.message_user(
+                    request, f"{done} produit(s) : {S(to_status).label}.", messages.SUCCESS
+                )
+            for error in errors:
+                modeladmin.message_user(request, error, messages.ERROR)
+            return None
+        context = {
+            **modeladmin.admin_site.each_context(request),
+            "title": description,
+            "opts": modeladmin.model._meta,
+            "products": queryset,
+            "form": form,
+            "action_name": action.__name__,
+            "select_across": request.POST.get("select_across", "0"),
+            "action_checkbox_name": admin.helpers.ACTION_CHECKBOX_NAME,
+        }
+        return TemplateResponse(request, "admin/catalog/product/motif.html", context)
+
+    action.__name__ = f"to_{to_status}_with_reason"
+    return action
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = [
@@ -104,7 +153,9 @@ class ProductAdmin(admin.ModelAdmin):
         _transition_action(S.IN_REVIEW, _("Mettre en révision")),
         _transition_action(S.PRICED, _("Calculer le prix")),
         _transition_action(S.PUBLISHED, _("Publier")),
-        _transition_action(S.SUSPENDED, _("Suspendre")),
+        _reason_action(S.SUSPENDED, _("Suspendre (avec motif)")),
+        _reason_action(S.PROPOSED, _("Renvoyer à la fournisseuse (avec motif)")),
+        _reason_action(S.REJECTED, _("Refuser (avec motif)")),
     ]
     readonly_fields = [
         "status",

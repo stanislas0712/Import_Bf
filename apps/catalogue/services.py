@@ -24,6 +24,10 @@ ALLOWED_TRANSITIONS = {
     S.REJECTED: {S.PROPOSED},
 }
 
+# Passages décidés par l'agence que la fournisseuse doit comprendre : motif obligatoire,
+# affiché dans son espace.
+REASON_REQUIRED = {(S.IN_REVIEW, S.PROPOSED), (S.PROPOSED, S.REJECTED), (S.IN_REVIEW, S.REJECTED)}
+
 # Statuts dont le prix suit automatiquement les changements de taux et de paramètres.
 REPRICED_STATUSES = (S.PRICED, S.PUBLISHED, S.SUSPENDED)
 
@@ -85,6 +89,9 @@ def change_status(product: Product, to_status, *, by=None, note="", ctx: Pricing
     from_status = product.status
     if to_status not in ALLOWED_TRANSITIONS.get(from_status, set()):
         raise TransitionError(f"Passage impossible de « {S(from_status).label} » à « {S(to_status).label} ».")
+    note = (note or "").strip()
+    if (from_status, to_status) in REASON_REQUIRED and not note:
+        raise TransitionError("Indiquez le motif : la fournisseuse le verra dans son espace.")
 
     if to_status == S.PRICED:
         if product.category_id is None:
