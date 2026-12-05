@@ -126,44 +126,4 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
-(function () {
-  // Galerie
-  document.querySelectorAll(".thumbs button").forEach(function (b) {
-    b.addEventListener("mouseenter", show); b.addEventListener("click", show);
-    function show() {
-      document.getElementById("main-img").src = b.dataset.src;
-      document.querySelectorAll(".thumbs button").forEach(function (x) { x.classList.toggle("active", x === b); });
-    }
-  });
-  // Quantité, palier actif et total
-  var cfg = JSON.parse(document.getElementById("pricing").textContent);
-  var qty = document.getElementById("qty");
-  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
-  function base() {
-    var v = document.querySelector("input[name=variant]:checked");
-    return v && v.dataset.price ? parseInt(v.dataset.price, 10) : cfg.base;
-  }
-  function update() {
-    var q = Math.max(cfg.moq, parseInt(qty.value, 10) || cfg.moq);
-    var discount = 0, activeMin = cfg.moq;
-    cfg.tiers.forEach(function (t) { if (q >= t.min) { discount = t.discount; activeMin = t.min; } });
-    var unit = discount ? Math.ceil(base() * (1 - discount) / cfg.step) * cfg.step : base();
-    document.getElementById("total").textContent = fmt(unit * q);
-    document.getElementById("unit").textContent = "(" + fmt(unit) + " FCFA × " + q + ")";
-    var tiers = document.querySelectorAll(".tier"), active = null;
-    tiers.forEach(function (t) { if (q >= parseInt(t.dataset.min, 10)) active = t; t.classList.remove("active"); });
-    if (active) active.classList.add("active");
-  }
-  document.querySelectorAll("[data-step]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      qty.value = Math.max(cfg.moq, (parseInt(qty.value, 10) || cfg.moq) + parseInt(b.dataset.step, 10));
-      update();
-    });
-  });
-  qty.addEventListener("input", update);
-  document.querySelectorAll("input[name=variant]").forEach(function (r) { r.addEventListener("change", update); });
-  update();
-})();
-</script>
 {% endblock %}

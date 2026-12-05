@@ -6,7 +6,9 @@
   <meta name="robots" content="noindex">
   <title>{% block title %}Supplier Center · 供应商中心{% endblock %} – {{ SITE_NAME }}</title>
   <link rel="stylesheet" href="{% static 'css/store.css' %}">
-  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
+  <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/site.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <header class="sc-header">

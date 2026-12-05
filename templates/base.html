@@ -7,8 +7,10 @@
   <title>{% block title %}{{ SITE_NAME }} – Produits de Chine livrés au Burkina{% endblock %}</title>
   <meta name="description" content="{% block description %}Commandez des produits de Chine au prix en FCFA, payez par Orange Money ou Moov Money, recevez-les à Ouagadougou.{% endblock %}">
   <link rel="stylesheet" href="{% static 'css/store.css' %}">
-  {# Page légère pour la 3G : pas de framework CSS, HTMX seulement (~14 Ko gzip). #}
-  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  {# Page légère pour la 3G : pas de framework CSS ; HTMX (~14 Ko gzip) servi par le site, pas de CDN. #}
+  <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
+  <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/site.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -98,14 +100,6 @@
     <a href="{% url 'orders:list' %}">{% icon "user" %}Compte</a>
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>
-  <script>
-    document.addEventListener("cart-added", function () {
-      var t = document.getElementById("toast");
-      t.querySelector(".toast-text").textContent = "Ajouté au panier";
-      t.classList.add("show");
-      setTimeout(function () { t.classList.remove("show"); }, 1800);
-    });
-  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

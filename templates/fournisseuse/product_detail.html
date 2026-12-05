@@ -35,7 +35,7 @@
       <p class="muted" style="margin:0;font-size:13px">The agency is reviewing or selling this product: only the stock can be changed. · 产品审核中或已上架，仅可修改库存。</p>
     {% endif %}
     {% if product.status == "published" %}
-      <form method="post" action="{% url 'supplier:out_of_stock' product.pk %}" onsubmit="return confirm('Stop selling this product? · 确定停售吗？')">
+      <form method="post" action="{% url 'supplier:out_of_stock' product.pk %}" data-confirm="Stop selling this product? · 确定停售吗？">
         {% csrf_token %}<button class="btn btn-block" type="submit">Report out of stock · 报告缺货</button>
       </form>
     {% endif %}

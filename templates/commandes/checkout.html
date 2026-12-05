@@ -4,22 +4,6 @@
 
 {% block scripts %}
 {{ amounts_by_method|json_script:"amounts" }}
-<script>
-(function () {
-  var all = JSON.parse(document.getElementById("amounts").textContent);
-  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " FCFA"; };
-  document.querySelectorAll("[data-delivery]").forEach(function (r) {
-    r.addEventListener("change", function () {
-      var a = all[r.value];
-      document.getElementById("addr").hidden = r.value !== "home";
-      document.getElementById("s-fee").textContent = a.fee ? fmt(a.fee) : "Gratuit (retrait)";
-      document.getElementById("s-total").textContent = fmt(a.total);
-      document.getElementById("s-deposit").textContent = fmt(a.deposit);
-      document.getElementById("s-balance").textContent = fmt(a.balance);
-    });
-  });
-})();
-</script>
 {% endblock %}
 
 {% block content %}
