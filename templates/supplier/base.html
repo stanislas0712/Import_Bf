@@ -1,0 +1,34 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Supplier Center · 供应商中心{% endblock %} – {{ SITE_NAME }}</title>
+  <link rel="stylesheet" href="{% static 'css/store.css' %}">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <header class="sc-header">
+    <div class="wrap">
+      <a class="logo" href="{% url 'supplier:dashboard' %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span>Supplier Center<small>供应商中心</small></span></a>
+      {% if user.role == "supplier" %}
+        <nav>
+          <a href="{% url 'supplier:dashboard' %}">My products · 我的产品</a>
+          <a href="{% url 'supplier:new' %}">Add product · 添加产品</a>
+          <a href="{% url 'supplier:import' %}">Excel import · 批量导入</a>
+        </nav>
+        <div class="right">
+          <span>{{ user.get_short_name }}</span>
+          <form method="post" action="{% url 'supplier:logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Log out · 退出</button></form>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+  <div class="wrap">
+    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+  </div>
+  <main class="wrap" style="padding-bottom:40px">{% block content %}{% endblock %}</main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

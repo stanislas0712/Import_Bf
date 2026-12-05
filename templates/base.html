@@ -1,0 +1,111 @@
+{% load static store %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ff6a00">
+  <title>{% block title %}{{ SITE_NAME }} – Produits de Chine livrés au Burkina{% endblock %}</title>
+  <meta name="description" content="{% block description %}Commandez des produits de Chine au prix en FCFA, payez par Orange Money ou Moov Money, recevez-les à Ouagadougou.{% endblock %}">
+  <link rel="stylesheet" href="{% static 'css/store.css' %}">
+  {# Page légère pour la 3G : pas de framework CSS, HTMX seulement (~14 Ko gzip). #}
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <div class="topbar">
+    <div class="wrap">
+      <span>Produits sourcés en Chine · Livrés à Ouagadougou · Paiement Orange Money &amp; Moov Money</span>
+      <nav>
+        <a href="{% url 'catalog:search' %}?revendeur=1">Prix revendeurs</a>
+        <a href="#aide">Aide</a>
+        <span class="with-icon">{% icon "globe" "icon-sm" %}Français · FCFA</span>
+      </nav>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="wrap">
+      <a class="logo" href="{% url 'catalog:home' %}" aria-label="{{ SITE_NAME }} – accueil">
+        <span class="logo-mark">{{ SITE_NAME|first }}</span>
+        <span>{{ SITE_NAME }}<small>Chine → Burkina Faso</small></span>
+      </a>
+      <form class="search" action="{% url 'catalog:search' %}" role="search">
+        <label class="sr-only" for="search-cat">Catégorie</label>
+        <select id="search-cat" name="categorie">
+          <option value="">Toutes catégories</option>
+          {% for item in menu_categories %}
+            <option value="{{ item.category.slug }}" {% if request.GET.categorie == item.category.slug %}selected{% endif %}>{{ item.category.name }}</option>
+          {% endfor %}
+        </select>
+        <label class="sr-only" for="search-q">Rechercher</label>
+        <input id="search-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="Que recherchez-vous ? ex. écouteurs, chaussures, casque moto…" autocomplete="off">
+        <button type="submit">{% icon "search" %}<span>Rechercher</span></button>
+      </form>
+      <nav class="header-actions">
+        {% if user.is_authenticated %}
+          <a class="header-action" href="{% url 'orders:list' %}">{% icon "user" %}<span class="lbl">{{ user.get_short_name|truncatechars:12 }}</span></a>
+        {% else %}
+          <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
+        {% endif %}
+        <a class="header-action" href="{% url 'orders:list' %}">{% icon "clipboard-list" %}<span class="lbl">Commandes</span></a>
+        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}<span class="lbl">Panier</span>{% include "orders/_cart_badge.html" %}</a>
+      </nav>
+    </div>
+  </header>
+
+  <nav class="subnav" aria-label="Navigation principale">
+    <div class="wrap">
+      <a class="all-cats" href="{% url 'catalog:search' %}">{% icon "menu" %}Toutes les catégories</a>
+      {% for item in menu_categories %}<a class="hide-sm" href="{% url 'catalog:category' item.category.slug %}">{{ item.category.name }}</a>{% endfor %}
+      <a href="{% url 'catalog:search' %}?revendeur=1"><span class="pill">Prix dégressifs</span></a>
+    </div>
+  </nav>
+
+  {% if messages %}
+    <div class="wrap">
+      {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+    </div>
+  {% endif %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer" id="aide">
+    <div class="wrap cols">
+      <div>
+        <h4>{{ SITE_NAME }}</h4>
+        <ul><li>Produits achetés en Chine par notre partenaire</li><li>Importés et dédouanés par nos soins</li><li>Remis à Ouagadougou</li></ul>
+      </div>
+      <div>
+        <h4>Comment commander</h4>
+        <ul><li>1. Choisissez vos produits</li><li>2. Payez l'acompte (Mobile Money)</li><li>3. Payez le solde à l'arrivée</li><li>4. Retrait ou livraison avec code</li></ul>
+      </div>
+      <div>
+        <h4>Paiement</h4>
+        <ul><li><div class="pay-logos"><span class="om">Orange Money</span><span class="moov">Moov Money</span></div></li><li>Acompte à la commande, solde à l'arrivée</li></ul>
+      </div>
+      <div>
+        <h4>Service client</h4>
+        <ul><li><a href="{% url 'orders:list' %}">Suivre une commande</a></li><li>Réclamation produit non conforme</li><li>Ouagadougou, Burkina Faso</li></ul>
+      </div>
+    </div>
+    <div class="legal">© {% now "Y" %} {{ SITE_NAME }} · Prix en FCFA, livraison au Burkina Faso</div>
+  </footer>
+
+  <nav class="mobile-tabs" aria-label="Navigation mobile">
+    <a href="{% url 'catalog:home' %}">{% icon "house" %}Accueil</a>
+    <a href="{% url 'catalog:search' %}">{% icon "layout-grid" %}Catégories</a>
+    <a href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}Panier{% include "orders/_cart_badge.html" %}</a>
+    <a href="{% url 'orders:list' %}">{% icon "user" %}Compte</a>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>
+  <script>
+    document.addEventListener("cart-added", function () {
+      var t = document.getElementById("toast");
+      t.querySelector(".toast-text").textContent = "Ajouté au panier";
+      t.classList.add("show");
+      setTimeout(function () { t.classList.remove("show"); }, 1800);
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

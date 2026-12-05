@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load store %}
+
+{% block title %}Mon panier – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <h1 class="page-title">Mon panier</h1>
+  {% if lines %}
+  <div class="two-col">
+    <div class="card">
+      {% for line in lines %}
+        <div class="cart-line">
+          {% with img=line.product.images.all.0 %}<a href="{% url 'catalog:product' line.product.slug %}">{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% endif %}</a>{% endwith %}
+          <div>
+            <a class="name" href="{% url 'catalog:product' line.product.slug %}">{{ line.product.name }}</a>
+            <div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.unit_price_xof|fcfa }} FCFA / pièce{% if line.product.estimated_days_max %} · arrivée en {{ line.product.estimated_days_min }}–{{ line.product.estimated_days_max }} j{% endif %}</div>
+            {% if line.tier %}<div class="good">Prix revendeur appliqué (−{% widthratio line.tier.discount_rate 1 100 %} %)</div>{% endif %}
+            {% if line.below_minimum %}<div class="warn">Minimum {{ line.product.min_order_qty }} pièces pour ce produit.</div>{% endif %}
+            <form method="post" action="{% url 'orders:cart_update' line.key %}">
+              {% csrf_token %}
+              <label class="sr-only" for="q{{ forloop.counter }}">Quantité</label>
+              <input class="field qty" id="q{{ forloop.counter }}" type="number" name="quantity" min="1" value="{{ line.quantity }}">
+              <button class="btn" style="height:34px;padding:0 14px" type="submit">Mettre à jour</button>
+              <button class="link-btn" type="submit" name="remove" value="1">Retirer</button>
+            </form>
+          </div>
+          <div class="line-total">{{ line.line_total_xof|fcfa }} FCFA</div>
+        </div>
+      {% endfor %}
+    </div>
+    <aside class="card summary">
+      <h3>Récapitulatif</h3>
+      <div class="row"><span>Sous-total</span><b>{{ subtotal|fcfa }} FCFA</b></div>
+      <div class="row muted"><span>Livraison</span><span>choisie à l'étape suivante</span></div>
+      <div class="row total"><span>Total</span><span>{{ subtotal|fcfa }} FCFA</span></div>
+      <div class="deposit">À payer maintenant : <b>acompte d'environ {% widthratio deposit_rate 1 100 %} %</b>. Le solde est demandé à l'arrivée au Burkina.</div>
+      <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>
+      <div class="pay-logos"><span class="om">Orange Money</span><span class="moov">Moov Money</span></div>
+    </aside>
+  </div>
+  {% else %}
+    <div class="empty">
+      {% icon "shopping-cart" %}
+      <h2>Votre panier est vide</h2>
+      <p class="muted">Parcourez le catalogue et ajoutez des produits.</p>
+      <a class="btn btn-primary" href="{% url 'catalog:home' %}">Continuer mes achats</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

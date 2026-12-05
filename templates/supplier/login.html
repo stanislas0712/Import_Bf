@@ -1,0 +1,18 @@
+{% extends "supplier/base.html" %}
+
+{% block title %}Log in · 登录{% endblock %}
+
+{% block content %}
+<div class="card auth">
+  <h1>Supplier log in <span class="zh">· 供应商登录</span></h1>
+  <p class="muted" style="margin:0">Account created by the agency. · 账户由代理创建。</p>
+  {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="form-grid" style="padding:0">{{ form.username.label }}<input class="field" name="username" value="{{ form.username.value|default:'' }}" placeholder="+86 138 0000 0000" autocomplete="username" required autofocus></label>
+    <label class="form-grid" style="padding:0">{{ form.password.label }}<input class="field" type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Log in · 登录</button>
+  </form>
+</div>
+{% endblock %}

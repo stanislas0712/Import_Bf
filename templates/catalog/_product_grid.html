@@ -1,0 +1,20 @@
+{% load store %}{% if page.object_list %}
+  <div class="grid grid-5">{% for p in page.object_list %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Pages">
+    {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">‹</a>{% endif %}
+    {% for n in page.paginator.page_range %}
+      {% if n == page.number %}<span class="current">{{ n }}</span>
+      {% elif n > page.number|add:-3 and n < page.number|add:3 %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ n }}">{{ n }}</a>{% endif %}
+    {% endfor %}
+    {% if page.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}">›</a>{% endif %}
+  </nav>
+  {% endif %}
+{% else %}
+  <div class="empty">
+    {% icon "search" %}
+    <h2>Aucun produit trouvé</h2>
+    <p class="muted">Essayez un autre mot-clé ou retirez des filtres.</p>
+    <a class="btn btn-outline" href="{% url 'catalog:search' %}">Voir tout le catalogue</a>
+  </div>
+{% endif %}

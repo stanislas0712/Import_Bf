@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Django
+.env
+media/
+staticfiles/
+*.sqlite3
+
+# Office (fichiers de verrouillage Word)
+~$*
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Documents internes (non publiés)
+Cahier_des_charges_*.docx
+
+# Configuration locale de Claude Code
+.claude/launch.json

@@ -1,0 +1,131 @@
+"""Circuit d'une fiche produit et recalcul des prix.
+
+Proposée → En révision → Prix calculé → Publiée ⇄ Suspendue
+                ↘ Refusée / renvoyée à la fournisseuse
+"""
+
+from django.db import transaction
+from django.utils import timezone
+from django.utils.text import slugify
+
+from .models import Product, ProductStatusLog
+from .pricing import PricingContext, PricingError, compute_price
+
+S = Product.Status
+
+ALLOWED_TRANSITIONS = {
+    S.PROPOSED: {S.IN_REVIEW, S.REJECTED},
+    S.IN_REVIEW: {S.PRICED, S.PROPOSED, S.REJECTED},
+    S.PRICED: {S.PUBLISHED, S.IN_REVIEW},
+    S.PUBLISHED: {S.SUSPENDED},
+    S.SUSPENDED: {S.PUBLISHED, S.IN_REVIEW},
+    S.REJECTED: {S.PROPOSED},
+}
+
+# Statuts dont le prix suit automatiquement les changements de taux et de paramètres.
+REPRICED_STATUSES = (S.PRICED, S.PUBLISHED, S.SUSPENDED)
+
+
+class TransitionError(Exception):
+    pass
+
+
+def apply_price(product: Product, ctx: PricingContext) -> int | None:
+    """Calcule et enregistre le prix du produit et de ses variantes. Renvoie l'ancien prix."""
+    old_price = product.price_xof
+    dims = (product.length_cm, product.width_cm, product.height_cm)
+    result = compute_price(
+        price_cny=product.price_cny,
+        weight_kg=product.weight_kg,
+        dimensions_cm=dims,
+        category=product.category,
+        ctx=ctx,
+    )
+    product.price_xof = result.price_xof
+    product.estimated_cost_xof = result.cost_xof
+    product.pricing_breakdown = result.breakdown
+    product.estimated_days_min = result.days_min
+    product.estimated_days_max = result.days_max
+    product.priced_at = timezone.now()
+
+    for variant in product.variants.all():
+        if variant.price_cny is None:
+            variant.price_xof = None
+        else:
+            variant.price_xof = compute_price(
+                price_cny=variant.price_cny,
+                weight_kg=product.weight_kg,
+                dimensions_cm=dims,
+                category=product.category,
+                ctx=ctx,
+            ).price_xof
+        variant.save(update_fields=["price_xof"])
+    return old_price
+
+
+def _check_can_publish(product: Product):
+    missing = []
+    if not product.name:
+        missing.append("nom en français")
+    if product.category_id is None:
+        missing.append("catégorie")
+    if product.price_xof is None:
+        missing.append("prix calculé")
+    if not product.images.exists():
+        missing.append("au moins une photo")
+    if missing:
+        raise TransitionError("Impossible de publier : " + ", ".join(missing) + ".")
+
+
+@transaction.atomic
+def change_status(product: Product, to_status, *, by=None, note="", ctx: PricingContext | None = None):
+    """Fait passer le produit au statut demandé en vérifiant les règles du circuit."""
+    from_status = product.status
+    if to_status not in ALLOWED_TRANSITIONS.get(from_status, set()):
+        raise TransitionError(f"Passage impossible de « {S(from_status).label} » à « {S(to_status).label} ».")
+
+    if to_status == S.PRICED:
+        if product.category_id is None:
+            raise TransitionError("Choisir une catégorie avant de calculer le prix.")
+        try:
+            apply_price(product, ctx or PricingContext.load())
+        except PricingError as exc:
+            raise TransitionError(str(exc)) from exc
+        product.price_alert = False
+    elif to_status == S.PUBLISHED:
+        _check_can_publish(product)
+        if product.published_at is None:
+            product.published_at = timezone.now()
+        if not product.slug:
+            product.slug = f"{slugify(product.name)[:250]}-{product.pk}"
+    elif to_status == S.IN_REVIEW and by is not None and getattr(by, "is_agency_staff", False):
+        product.reviewed_by = by
+
+    product.status = to_status
+    product.status_reason = note if to_status in (S.PROPOSED, S.REJECTED, S.SUSPENDED) else ""
+    product.save()
+    ProductStatusLog.objects.create(
+        product=product, from_status=from_status, to_status=to_status, changed_by=by, note=note
+    )
+    return product
+
+
+def reprice_products(queryset=None):
+    """Recalcule les prix après un changement de taux, de fret ou de paramètres.
+
+    Signale (price_alert) les produits dont le prix varie au-delà du seuil.
+    Renvoie la liste des produits signalés.
+    """
+    ctx = PricingContext.load()
+    threshold = ctx.settings.price_alert_threshold
+    if queryset is None:
+        queryset = Product.objects.filter(status__in=REPRICED_STATUSES)
+    alerts = []
+    for product in queryset.select_related("category").prefetch_related("variants"):
+        with transaction.atomic():
+            old = apply_price(product, ctx)
+            if old and abs(product.price_xof - old) / old > threshold:
+                product.price_alert = True
+                alerts.append(product)
+            product.save()
+    return alerts

@@ -1,0 +1,169 @@
+{% extends "base.html" %}{% load store %}
+
+{% block title %}{{ product.name }} – {{ product.price_xof|fcfa }} FCFA – {{ SITE_NAME }}{% endblock %}
+{% block description %}{{ product.description|truncatechars:150 }}{% endblock %}
+{% block head %}
+  {% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
+  <meta property="og:type" content="product">
+  <meta property="og:url" content="{{ share_url }}">
+  <meta property="og:description" content="{{ product.description|truncatechars:150 }}">
+  <meta property="og:title" content="{{ product.name }} – {{ product.price_xof|fcfa }} FCFA">
+{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <nav class="crumbs" aria-label="Fil d'Ariane">
+    <a href="{% url 'catalog:home' %}">Accueil</a>
+    {% for c in breadcrumb %}<span>›</span><a href="{% url 'catalog:category' c.slug %}">{{ c.name }}</a>{% endfor %}
+  </nav>
+
+  <div class="pdp">
+    <div>
+      <div class="pdp-main">
+        <div class="gallery">
+          <div class="thumbs">
+            {% for img in images %}
+              <button type="button" class="{% if forloop.first %}active{% endif %}" data-src="{{ img.image.url }}" aria-label="Photo {{ forloop.counter }}"><img src="{{ img.thumb_url }}" alt="" loading="lazy" width="64" height="64"></button>
+            {% endfor %}
+          </div>
+          <div class="main-img">{% if images %}<img id="main-img" src="{{ images.0.image.url }}" alt="{{ images.0.alt_text|default:product.name }}" width="460" height="460">{% endif %}</div>
+        </div>
+
+        <div>
+          <h1>{{ product.name }}</h1>
+          <div class="pdp-meta">
+            {% if product.stock %}<span class="ok with-icon">{% icon "check" "icon-sm" %}En stock chez le fournisseur ({{ product.stock }})</span>{% endif %}
+            <span>Min. commande : <b>{{ product.min_order_qty }} pièce{{ product.min_order_qty|pluralize }}</b></span>
+            <span>Réf. {{ product.pk }}</span>
+          </div>
+
+          <div class="tiers" id="tiers">
+            {% for t in tiers %}
+              <div class="tier" data-min="{{ t.min }}">
+                <div class="qty">{% if t.max %}{{ t.min }} – {{ t.max }} pièces{% else %}≥ {{ t.min }} pièce{{ t.min|pluralize }}{% endif %}</div>
+                <div class="price">{{ t.price|fcfa }} <small>FCFA</small></div>
+              </div>
+            {% endfor %}
+          </div>
+          {% if tiers|length > 1 %}<p class="tier-note">Prix unitaire dégressif selon la quantité commandée.</p>{% endif %}
+
+          <form method="post" action="{% url 'orders:cart_add' %}" id="buy-form">
+            {% csrf_token %}
+            <input type="hidden" name="product" value="{{ product.pk }}">
+            {% if variants %}
+              <div class="opt">
+                <span class="opt-label">Variante</span>
+                <div class="variants">
+                  {% for v in variants %}
+                    <label><input type="radio" name="variant" value="{{ v.pk }}" data-price="{{ v.effective_price_xof }}" {% if forloop.first %}checked{% endif %}><span>{{ v }}</span></label>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+            <div class="opt">
+              <label class="opt-label" for="qty">Quantité</label>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="Moins">−</button>
+                <input id="qty" type="number" name="quantity" min="{{ product.min_order_qty }}" value="{{ product.min_order_qty }}" inputmode="numeric">
+                <button type="button" data-step="1" aria-label="Plus">+</button>
+              </div>
+              <div class="total-line">Total : <b id="total">{{ tiers.0.price|fcfa }}</b> FCFA <span class="muted" id="unit"></span></div>
+            </div>
+
+            <div class="ship-box">
+              {% if product.estimated_days_max %}<div>{% icon "plane" %}<span>Arrivée estimée à Ouagadougou : <b>{{ product.estimated_days_min }} à {{ product.estimated_days_max }} jours</b> après paiement de l'acompte</span></div>{% endif %}
+              <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l'arrivée · <span class="pay-logos" style="display:inline-flex;vertical-align:middle"><span class="om">Orange Money</span><span class="moov">Moov Money</span></span></span></div>
+              <div>{% icon "truck" %}<span>Retrait gratuit à l'agence ou livraison à domicile</span></div>
+            </div>
+
+            <div class="cta">
+              <button class="btn btn-primary btn-lg" type="submit" name="buy_now" value="1">Commander maintenant</button>
+              <button class="btn btn-outline btn-lg" type="submit" hx-post="{% url 'orders:cart_add' %}" hx-swap="none">Ajouter au panier</button>
+            </div>
+            <div class="cta" style="margin-top:10px">
+              <a class="btn btn-wa" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener">{% icon "message-circle" %}Partager sur WhatsApp</a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <section class="pdp-tabs">
+        <nav><span>Détails du produit</span></nav>
+        <div class="content">
+          <table class="specs">
+            <tr><th>Catégorie</th><td>{{ product.category.name }}</td></tr>
+            <tr><th>Poids unitaire</th><td>{{ product.weight_kg|num }} kg</td></tr>
+            {% if product.length_cm %}<tr><th>Dimensions (L × l × h)</th><td>{{ product.length_cm|num }} × {{ product.width_cm|num }} × {{ product.height_cm|num }} cm</td></tr>{% endif %}
+            <tr><th>Quantité minimale</th><td>{{ product.min_order_qty }} pièce{{ product.min_order_qty|pluralize }}</td></tr>
+            <tr><th>Origine</th><td>Chine → Burkina Faso</td></tr>
+            {% if variants %}<tr><th>Variantes</th><td>{{ variants|join:", " }}</td></tr>{% endif %}
+          </table>
+          {% if product.description %}<div class="description">{{ product.description }}</div>{% endif %}
+        </div>
+      </section>
+    </div>
+
+    <aside class="card side-card">
+      <div class="seller">
+        <span class="logo-mark">{{ SITE_NAME|first }}</span>
+        <div><h3>{{ SITE_NAME }}</h3><span class="muted">Importateur · Ouagadougou</span></div>
+      </div>
+      <div class="guarantee">{% icon "shield-check" %}<div><b>Paiement protégé</b><span class="muted">Vous ne payez le solde qu'à l'arrivée du produit au Burkina.</span></div></div>
+      <div class="guarantee">{% icon "tag" %}<div><b>Prix tout compris</b><span class="muted">Achat en Chine, transport et dédouanement inclus.</span></div></div>
+      <div class="guarantee">{% icon "package" %}<div><b>Remise sécurisée</b><span class="muted">Colis remis contre un code envoyé par SMS.</span></div></div>
+      <div class="guarantee">{% icon "message-circle" %}<div><b>Non conforme ?</b><span class="muted">Réclamation, avoir ou remboursement.</span></div></div>
+    </aside>
+  </div>
+
+  {% if related %}
+  <section class="section">
+    <div class="section-head"><h2>Produits similaires</h2></div>
+    <div class="grid">{% for p in related %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+</div>
+{{ pricing_js|json_script:"pricing" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // Galerie
+  document.querySelectorAll(".thumbs button").forEach(function (b) {
+    b.addEventListener("mouseenter", show); b.addEventListener("click", show);
+    function show() {
+      document.getElementById("main-img").src = b.dataset.src;
+      document.querySelectorAll(".thumbs button").forEach(function (x) { x.classList.toggle("active", x === b); });
+    }
+  });
+  // Quantité, palier actif et total
+  var cfg = JSON.parse(document.getElementById("pricing").textContent);
+  var qty = document.getElementById("qty");
+  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+  function base() {
+    var v = document.querySelector("input[name=variant]:checked");
+    return v && v.dataset.price ? parseInt(v.dataset.price, 10) : cfg.base;
+  }
+  function update() {
+    var q = Math.max(cfg.moq, parseInt(qty.value, 10) || cfg.moq);
+    var discount = 0, activeMin = cfg.moq;
+    cfg.tiers.forEach(function (t) { if (q >= t.min) { discount = t.discount; activeMin = t.min; } });
+    var unit = discount ? Math.ceil(base() * (1 - discount) / cfg.step) * cfg.step : base();
+    document.getElementById("total").textContent = fmt(unit * q);
+    document.getElementById("unit").textContent = "(" + fmt(unit) + " FCFA × " + q + ")";
+    var tiers = document.querySelectorAll(".tier"), active = null;
+    tiers.forEach(function (t) { if (q >= parseInt(t.dataset.min, 10)) active = t; t.classList.remove("active"); });
+    if (active) active.classList.add("active");
+  }
+  document.querySelectorAll("[data-step]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      qty.value = Math.max(cfg.moq, (parseInt(qty.value, 10) || cfg.moq) + parseInt(b.dataset.step, 10));
+      update();
+    });
+  });
+  qty.addEventListener("input", update);
+  document.querySelectorAll("input[name=variant]").forEach(function (r) { r.addEventListener("change", update); });
+  update();
+})();
+</script>
+{% endblock %}

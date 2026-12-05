@@ -1,0 +1,97 @@
+{% extends "base.html" %}{% load store %}
+
+{% block content %}
+<div class="wrap">
+  <section class="hero">
+    <nav class="card cat-menu" aria-label="Catégories">
+      <h3>Catégories</h3>
+      <ul>
+        {% for item in menu_categories %}
+          <li><a href="{% url 'catalog:category' item.category.slug %}"><span class="cat-icon">{% icon item.category|cat_icon %}</span>{{ item.category.name }}{% icon "chevron-right" "chev" %}</a></li>
+        {% endfor %}
+        <li><a href="{% url 'catalog:search' %}"><span class="cat-icon">{% icon "layout-grid" %}</span>Tout le catalogue{% icon "chevron-right" "chev" %}</a></li>
+      </ul>
+    </nav>
+
+    <div class="banner">
+      <span class="eyebrow">Importé de Chine pour vous</span>
+      <h1>Les prix d'usine chinois, payés en FCFA, livrés à Ouaga.</h1>
+      <p>Prix tout compris : achat, transport, dédouanement. Payez un acompte par Mobile Money, le solde à l'arrivée.</p>
+      <div><a class="btn btn-lg" href="{% url 'catalog:search' %}">Découvrir le catalogue</a></div>
+      <div class="banner-steps">
+        <span><b>1</b>Commandez</span>
+        <span><b>2</b>Payez l'acompte</span>
+        <span><b>3</b>Suivez le fret</span>
+        <span><b>4</b>Récupérez à Ouaga</span>
+      </div>
+    </div>
+
+    <aside class="card welcome">
+      <div class="avatar">{% icon "user" "icon-lg" %}</div>
+      {% if user.is_authenticated %}
+        <h3>Bonjour {{ user.get_short_name }}</h3>
+        <a class="btn btn-primary" href="{% url 'orders:list' %}">Mes commandes</a>
+        <a class="btn" href="{% url 'orders:cart' %}">Mon panier</a>
+      {% else %}
+        <h3>Bienvenue sur {{ SITE_NAME }}</h3>
+        <p class="muted" style="margin:0">Connectez-vous avec votre numéro de téléphone, sans mot de passe.</p>
+        <a class="btn btn-primary" href="{% url 'accounts:login' %}">Se connecter</a>
+        <a class="btn" href="{% url 'accounts:login' %}">Créer un compte</a>
+      {% endif %}
+      <div class="perks">
+        <div>{% icon "shield-check" %}<span>Paiement sécurisé Orange Money &amp; Moov Money</span></div>
+        <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l'arrivée</span></div>
+        <div>{% icon "truck" %}<span>Retrait à l'agence ou livraison à domicile</span></div>
+      </div>
+    </aside>
+  </section>
+
+  {% if deals %}
+  <section class="section panel">
+    <div class="section-head">
+      <div><h2 class="with-icon">{% icon "badge-percent" %}Prix revendeurs</h2><p>Plus vous commandez, moins vous payez par pièce.</p></div>
+      <a class="link" href="{% url 'catalog:search' %}?revendeur=1">Voir tout ›</a>
+    </div>
+    <div class="grid">{% for p in deals %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head"><h2>Parcourir par catégorie</h2></div>
+    <div class="cat-tiles">
+      {% for item in menu_categories %}
+        <a class="cat-tile" href="{% url 'catalog:category' item.category.slug %}"><span class="cat-icon">{% icon item.category|cat_icon %}</span>{{ item.category.name }}</a>
+      {% endfor %}
+    </div>
+  </section>
+
+  {% if new_arrivals %}
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Nouveautés</h2><p>Les derniers produits proposés par notre partenaire en Chine.</p></div>
+      <a class="link" href="{% url 'catalog:search' %}?tri=nouveautes">Voir tout ›</a>
+    </div>
+    <div class="grid">{% for p in new_arrivals %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </section>
+  {% else %}
+  <div class="empty section">{% icon "package" %}<h2>Le catalogue arrive bientôt</h2><p class="muted">Les premiers produits sont en cours de validation.</p></div>
+  {% endif %}
+
+  {% for s in sections %}
+  <section class="section panel">
+    <div class="section-head">
+      <h2 class="with-icon">{% icon s.category|cat_icon %}{{ s.category.name }}</h2>
+      <a class="link" href="{% url 'catalog:category' s.category.slug %}">Voir plus ›</a>
+    </div>
+    <div class="grid">{% for p in s.products %}{% include "catalog/_product_card.html" %}{% endfor %}</div>
+  </section>
+  {% endfor %}
+
+  <section class="section trust">
+    <div>{% icon "tag" %}<p style="margin:0"><b>Prix tout compris</b><span>Achat, fret et douane inclus, en FCFA</span></p></div>
+    <div>{% icon "shield-check" %}<p style="margin:0"><b>Paiement protégé</b><span>Acompte, puis solde seulement à l'arrivée</span></p></div>
+    <div>{% icon "plane" %}<p style="margin:0"><b>Suivi à chaque étape</b><span>De l'achat en Chine jusqu'à Ouagadougou</span></p></div>
+    <div>{% icon "message-circle" %}<p style="margin:0"><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
+  </section>
+</div>
+{% endblock %}

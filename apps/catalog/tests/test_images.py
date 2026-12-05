@@ -1,0 +1,71 @@
+import io
+
+import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from PIL import Image
+
+from apps.catalog.images import to_webp
+from apps.catalog.models import ProductImage
+
+
+def _upload(name, size, fmt):
+    buffer = io.BytesIO()
+    Image.new("RGB", size, (200, 80, 20)).save(buffer, fmt)
+    return SimpleUploadedFile(name, buffer.getvalue())
+
+
+def _dimensions(field):
+    field.open("rb")
+    try:
+        return Image.open(field).size
+    finally:
+        field.close()
+
+
+@pytest.mark.django_db
+def test_admin_upload_is_converted_and_gets_a_thumbnail(product):
+    """Une photo ajoutée hors espace fournisseuse (admin) est aussi convertie."""
+    image = ProductImage.objects.create(product=product, image=_upload("big.png", (2400, 1800), "PNG"))
+    assert image.image.name.endswith(".webp")
+    assert max(_dimensions(image.image)) == 1200
+    assert max(_dimensions(image.thumbnail)) == 400
+    assert "/thumbs/" in image.thumb_url
+
+
+@pytest.mark.django_db
+def test_supplier_webp_is_not_compressed_twice(product):
+    converted = to_webp(_upload("photo.jpg", (2000, 1000), "JPEG"))
+    original = converted.read()
+    image = ProductImage.objects.create(product=product, image=converted)
+    image.image.open("rb")
+    assert image.image.read() == original
+    image.image.close()
+
+
+@pytest.mark.django_db
+def test_unreadable_photo_is_kept_without_thumbnail(product):
+    image = ProductImage.objects.create(product=product, image=SimpleUploadedFile("a.jpg", b"x"))
+    assert not image.thumbnail
+    assert image.thumb_url == image.image.url
+
+
+@pytest.mark.django_db
+def test_backfill_command_creates_missing_thumbnails(product):
+    image = ProductImage.objects.create(product=product, image=_upload("a.png", (800, 800), "PNG"))
+    ProductImage.objects.filter(pk=image.pk).update(thumbnail="")
+    call_command("make_thumbnails")
+    image.refresh_from_db()
+    assert image.thumbnail and max(_dimensions(image.thumbnail)) == 400
+
+
+@pytest.mark.django_db
+def test_catalog_cards_use_thumbnails(client, pricing_params, product):
+    from apps.catalog.models import Product
+    from apps.catalog.services import change_status
+
+    ProductImage.objects.create(product=product, image=_upload("a.png", (1600, 1600), "PNG"))
+    for status in (Product.Status.IN_REVIEW, Product.Status.PRICED, Product.Status.PUBLISHED):
+        change_status(product, status)
+    html = client.get("/produits/").content.decode()
+    assert "/thumbs/" in html

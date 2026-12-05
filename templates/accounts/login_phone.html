@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Connexion – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Connexion ou inscription</h1>
+    <p class="muted" style="margin:0">Pas de mot de passe : nous vous envoyons un code par SMS.</p>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="sr-only" for="phone">Numéro de téléphone</label>
+      <div class="phone-field"><span>+226</span><input id="phone" name="phone" value="{{ phone }}" placeholder="70 12 34 56" inputmode="tel" autocomplete="tel" required autofocus></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Recevoir le code</button>
+      <p class="muted" style="margin:0;font-size:12px">En continuant, vous acceptez que votre numéro serve à suivre vos commandes.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

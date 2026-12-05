@@ -1,0 +1,50 @@
+{% extends "supplier/base.html" %}
+
+{% block title %}{{ product.name_original }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs"><a href="{% url 'supplier:dashboard' %}">My products · 我的产品</a><span>›</span><span>#{{ product.pk }}</span></nav>
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+  <h1 class="page-title" style="margin:0">{{ product.name_original }}</h1>
+  <span class="st st-{{ product.status }}" style="font-size:14px">{{ product.label_en }} · {{ product.label_zh }}</span>
+</div>
+{% if product.status_reason %}<div class="alert alert-error">Agency comment · 代理意见 : {{ product.status_reason }}</div>{% endif %}
+
+<div class="two-col" style="margin-top:14px">
+  <div class="card form-grid">
+    <div class="photos">{% for img in product.images.all %}<img src="{{ img.thumb_url }}" alt="" width="110" height="110">{% empty %}<span class="warn">No photo · 无照片</span>{% endfor %}</div>
+    <table class="specs">
+      <tr><th>Price CNY · 采购价</th><td>¥ {{ product.price_cny }}</td></tr>
+      <tr><th>Min. order · 起订量</th><td>{{ product.min_order_qty }}</td></tr>
+      <tr><th>Weight · 重量</th><td>{{ product.weight_kg }} kg</td></tr>
+      <tr><th>Size · 尺寸</th><td>{{ product.length_cm }} × {{ product.width_cm }} × {{ product.height_cm }} cm</td></tr>
+      {% if product.variants.all %}<tr><th>Options · 规格</th><td>{% for v in product.variants.all %}{{ v.label_original }}{% if v.price_cny %} (¥ {{ v.price_cny }}){% endif %} – {{ v.stock }} pcs{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+    </table>
+    {% if product.description_original %}<div class="description">{{ product.description_original }}</div>{% endif %}
+  </div>
+
+  <aside class="card summary">
+    <h3>Stock · 库存</h3>
+    <form class="stock-form" method="post" action="{% url 'supplier:stock' product.pk %}">
+      {% csrf_token %}<input type="hidden" name="back" value="{{ request.path }}">
+      <input class="field" type="number" min="0" name="stock" value="{{ product.stock }}" aria-label="Stock"><button class="btn" type="submit">Update · 更新</button>
+    </form>
+    {% if product.editable %}
+      <a class="btn btn-primary btn-block" href="{% url 'supplier:edit' product.pk %}">Edit product · 编辑产品</a>
+    {% else %}
+      <p class="muted" style="margin:0;font-size:13px">The agency is reviewing or selling this product: only the stock can be changed. · 产品审核中或已上架，仅可修改库存。</p>
+    {% endif %}
+    {% if product.status == "published" %}
+      <form method="post" action="{% url 'supplier:out_of_stock' product.pk %}" onsubmit="return confirm('Stop selling this product? · 确定停售吗？')">
+        {% csrf_token %}<button class="btn btn-block" type="submit">Report out of stock · 报告缺货</button>
+      </form>
+    {% endif %}
+    <h3 style="margin-top:8px">History · 记录</h3>
+    <ul class="history">
+      {% for h in history %}
+        <li><span class="muted">{{ h.log.created_at|date:"Y-m-d H:i" }}</span><span><b>{{ h.label.0 }} · {{ h.label.1 }}</b>{% if h.log.note %}<br><span class="muted">{{ h.log.note }}</span>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

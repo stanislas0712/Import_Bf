@@ -1,0 +1,130 @@
+"""Commandes clients : cycle de vie du cahier des charges (§ 3).
+
+    Commandée, acompte en attente → Acompte payé → Transmise à la fournisseuse
+    → Achetée en Chine → Expédiée (lot de fret) → Arrivée au Burkina, solde demandé
+    → Solde payé → Remise au client
+    (Annulée possible avant l'achat en Chine : rupture, ou acompte jamais payé.)
+
+Les montants sont des entiers en FCFA (pas de centimes). Chaque ligne garde
+une copie du nom et du prix au moment de la commande.
+"""
+
+import secrets
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.utils.translation import gettext_lazy as _
+
+
+class Order(models.Model):
+    class Status(models.TextChoices):
+        PENDING_DEPOSIT = "pending_deposit", _("Commandée, acompte en attente")
+        DEPOSIT_PAID = "deposit_paid", _("Acompte payé")
+        SENT_TO_SUPPLIER = "sent_to_supplier", _("Transmise à la fournisseuse")
+        PURCHASED = "purchased", _("Achetée en Chine")
+        SHIPPED = "shipped", _("Expédiée")
+        ARRIVED = "arrived", _("Arrivée au Burkina, solde demandé")
+        BALANCE_PAID = "balance_paid", _("Solde payé")
+        DELIVERED = "delivered", _("Remise au client")
+        CANCELLED = "cancelled", _("Annulée")
+
+    class Delivery(models.TextChoices):
+        PICKUP = "pickup", _("Retrait à l'agence (Ouagadougou)")
+        HOME = "home", _("Livraison à domicile")
+
+    number = models.CharField(_("numéro"), max_length=20, unique=True, editable=False)
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("client"), on_delete=models.PROTECT, related_name="orders"
+    )
+    status = models.CharField(
+        _("statut"), max_length=20, choices=Status.choices, default=Status.PENDING_DEPOSIT, db_index=True
+    )
+    delivery_method = models.CharField(
+        _("mode de remise"), max_length=10, choices=Delivery.choices, default=Delivery.PICKUP
+    )
+    contact_name = models.CharField(_("nom du destinataire"), max_length=150)
+    contact_phone = models.CharField(_("téléphone du destinataire"), max_length=20)
+    address = models.CharField(_("adresse de livraison"), max_length=255, blank=True)
+    note = models.CharField(_("note du client"), max_length=255, blank=True)
+
+    subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"))
+    delivery_fee_xof = models.PositiveIntegerField(_("frais de livraison (FCFA)"), default=0)
+    total_xof = models.PositiveIntegerField(_("total (FCFA)"))
+    deposit_xof = models.PositiveIntegerField(_("acompte (FCFA)"))
+    estimated_days_max = models.PositiveSmallIntegerField(
+        _("délai max annoncé (jours)"), null=True, blank=True
+    )
+
+    created_at = models.DateTimeField(_("commandée le"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("commande")
+        verbose_name_plural = _("commandes")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.number
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = "CB-" + secrets.token_hex(4).upper()
+        super().save(*args, **kwargs)
+
+    @property
+    def balance_xof(self):
+        return self.total_xof - self.deposit_xof
+
+    @property
+    def item_count(self):
+        return sum(item.quantity for item in self.items.all())
+
+
+class OrderItem(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(
+        "catalog.Product", verbose_name=_("produit"), on_delete=models.PROTECT, related_name="order_items"
+    )
+    variant = models.ForeignKey(
+        "catalog.ProductVariant",
+        verbose_name=_("variante"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="order_items",
+    )
+    product_name = models.CharField(_("produit (copie)"), max_length=255)
+    variant_label = models.CharField(_("variante (copie)"), max_length=120, blank=True)
+    unit_price_xof = models.PositiveIntegerField(_("prix unitaire (FCFA)"))
+    quantity = models.PositiveIntegerField(_("quantité"), validators=[MinValueValidator(1)])
+
+    class Meta:
+        verbose_name = _("ligne de commande")
+        verbose_name_plural = _("lignes de commande")
+
+    def __str__(self):
+        return f"{self.quantity} × {self.product_name}"
+
+    @property
+    def line_total_xof(self):
+        return self.unit_price_xof * self.quantity
+
+
+class OrderStatusLog(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="status_logs")
+    from_status = models.CharField(max_length=20, choices=Order.Status.choices, blank=True)
+    to_status = models.CharField(max_length=20, choices=Order.Status.choices)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    note = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("changement de statut")
+        verbose_name_plural = _("historique des statuts")
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return f"{self.order} : {self.from_status or '—'} → {self.to_status}"

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Code de connexion – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Entrez le code reçu</h1>
+    <p class="muted" style="margin:0">Code à 6 chiffres envoyé au <b>{{ phone }}</b>.</p>
+    {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <label class="sr-only" for="code">Code</label>
+      <input class="field otp-input" id="code" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" required autofocus>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Se connecter</button>
+      <a class="link" href="{% url 'accounts:login' %}">Changer de numéro ou renvoyer un code</a>
+    </form>
+  </div>
+</div>
+{% endblock %}
