@@ -94,6 +94,9 @@ LOGIN_URL = "accounts:login"
 # Burkina Faso et pays voisins. Codes ISO séparés par des virgules dans .env.
 PHONE_ALLOWED_REGIONS = env.list("PHONE_ALLOWED_REGIONS", default=["BF", "CI", "ML", "TG", "NE", "BJ", "GH"])
 
+# Nombre maximal de codes SMS envoyés par heure, tous numéros confondus.
+OTP_GLOBAL_HOURLY_MAX = env.int("OTP_GLOBAL_HOURLY_MAX", default=300)
+
 # Affichage du code SMS à l'écran : uniquement en développement (voir dev.py).
 OTP_SHOW_CODE = False
 

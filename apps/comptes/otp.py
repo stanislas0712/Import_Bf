@@ -7,6 +7,7 @@ adresse IP sur OTP_SEND_WINDOW.
 
 import hashlib
 import hmac
+import ipaddress
 import logging
 import secrets
 from datetime import timedelta
@@ -43,21 +44,45 @@ def _hash(phone: str, code: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), f"{phone}:{code}".encode(), hashlib.sha256).hexdigest()
 
 
-def _hit_limit(key: str) -> bool:
+def _hit_limit(key: str, limit: int = OTP_MAX_SENDS, window: int = OTP_SEND_WINDOW) -> bool:
     """Incrémente le compteur ; True si la limite d'envois est dépassée."""
-    cache.add(key, 0, OTP_SEND_WINDOW)
+    cache.add(key, 0, window)
     try:
         count = cache.incr(key)
     except ValueError:
-        cache.set(key, 1, OTP_SEND_WINDOW)
+        cache.set(key, 1, window)
         count = 1
-    return count > OTP_MAX_SENDS
+    return count > limit
+
+
+def ip_bucket(ip: str) -> str:
+    """Clé de limitation d'une adresse : l'IPv4 telle quelle, l'IPv6 par réseau /64.
+
+    Un abonné IPv6 reçoit tout un /64 : sans regroupement, il changerait d'adresse
+    à chaque demande et ne serait jamais limité.
+    """
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return ip
+    if address.version == 6:
+        if address.ipv4_mapped:
+            return str(address.ipv4_mapped)
+        return str(ipaddress.ip_network(f"{address}/64", strict=False))
+    return str(address)
 
 
 def request_otp(phone: str, ip: str | None = None) -> str:
     """Crée et envoie un code. Renvoie le code (affiché uniquement en développement)."""
-    if _hit_limit(f"otp-send:phone:{phone}") or (ip and _hit_limit(f"otp-send:ip:{ip}")):
+    if (ip and _hit_limit(f"otp-send:ip:{ip_bucket(ip)}")) or _hit_limit(f"otp-send:phone:{phone}"):
         raise OTPError("Trop de codes demandés. Réessayez dans 10 minutes.")
+    # Plafond global : borne la facture SMS si des milliers de numéros et d'adresses
+    # sont utilisés à la fois (fraude « SMS pumping »).
+    if _hit_limit("otp-send:global", settings.OTP_GLOBAL_HOURLY_MAX, 3600):
+        logger.warning(
+            "Plafond global d'envoi de codes SMS atteint (%s par heure).", settings.OTP_GLOBAL_HOURLY_MAX
+        )
+        raise OTPError("Service momentanément saturé. Réessayez dans quelques minutes.")
     code = f"{secrets.randbelow(1_000_000):06d}"
     PhoneOTP.objects.filter(phone=phone, used_at__isnull=True).update(used_at=timezone.now())
     PhoneOTP.objects.create(phone=phone, code_hash=_hash(phone, code), expires_at=timezone.now() + OTP_TTL)
