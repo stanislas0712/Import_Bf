@@ -63,7 +63,7 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
                 f"« {line.product.name} » : minimum {line.product.min_order_qty} pièces par commande."
             )
     if delivery_method == Order.Delivery.HOME and not address.strip():
-        raise OrderError("Indiquez l'adresse de livraison.")
+        raise OrderError("Indiquez l’adresse de livraison.")
 
     subtotal = sum(line.line_total_xof for line in lines)
     fee = delivery_fee(delivery_method)

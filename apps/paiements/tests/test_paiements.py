@@ -400,7 +400,7 @@ def test_manual_refund_requires_a_proof(paid_order):
 
 def test_no_refund_after_purchase_in_china(paid_order):
     Order.objects.filter(pk=paid_order.pk).update(status=OS.PURCHASED)
-    with pytest.raises(services.PaymentError, match="avant l'achat"):
+    with pytest.raises(services.PaymentError, match="avant l’achat"):
         services.cancel_and_refund(paid_order, by=None, mode="credit", reason="Changement d'avis")
 
 
@@ -459,5 +459,5 @@ def test_payments_and_credits_are_read_only_in_admin(paid_order, team):
 def test_order_page_offers_mobile_money_payment(logged, order):
     html = logged.get(f"/compte/commandes/{order.number}/").content.decode()
     assert f"/paiement/commande/{order.number}/" in html
-    assert "Payer l&#x27;acompte par Mobile Money" in html or "Payer l'acompte par Mobile Money" in html
+    assert "Payer l’acompte par Mobile Money" in html
     assert "payer-simulation" not in html

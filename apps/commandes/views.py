@@ -96,7 +96,7 @@ def checkout(request):
             else:
                 cart.clear()
                 messages.success(
-                    request, f"Commande {order.number} enregistrée. Payez l'acompte pour la valider."
+                    request, f"Commande {order.number} enregistrée. Payez l’acompte pour la valider."
                 )
                 return redirect("orders:detail", number=order.number)
     subtotal = cart.subtotal(lines)

@@ -11,7 +11,7 @@ from phonenumbers import NumberParseException, PhoneNumberFormat, PhoneNumberTyp
 
 COUNTRY_NAMES = {
     "BF": "Burkina Faso",
-    "CI": "Côte d'Ivoire",
+    "CI": "Côte d’Ivoire",
     "ML": "Mali",
     "TG": "Togo",
     "NE": "Niger",
@@ -54,7 +54,7 @@ def normalize_phone(raw: str, region: str | None = None) -> str:
     except NumberParseException as exc:
         raise PhoneError("Numéro de téléphone invalide. Exemple : 70 12 34 56.") from exc
     if not phonenumbers.is_valid_number(number):
-        raise PhoneError("Ce numéro n'existe pas. Vérifiez le pays et les chiffres.")
+        raise PhoneError("Ce numéro n’existe pas. Vérifiez le pays et les chiffres.")
     if phonenumbers.region_code_for_number(number) not in regions:
         names = ", ".join(COUNTRY_NAMES.get(r, r) for r in regions)
         raise PhoneError(f"Nous servons uniquement les numéros de : {names}.")

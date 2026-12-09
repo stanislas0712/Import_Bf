@@ -18,12 +18,12 @@
   <div class="module">
     <h2>Encaissements</h2>
     <table style="width:100%">
-      <tr><td>Acomptes encaissés</td><td class="n big">{{ orders.deposits|fcfa }} FCFA</td></tr>
-      <tr><td>Soldes encaissés</td><td class="n">{{ orders.balances|fcfa }} FCFA</td></tr>
-      <tr><td>Soldes demandés, en attente ({{ orders.balances_due_count }})</td><td class="n">{{ orders.balances_due|fcfa }} FCFA</td></tr>
-      <tr><td>Soldes à venir (commandes en cours)</td><td class="n">{{ orders.balances_to_come|fcfa }} FCFA</td></tr>
+      <tr><td>Acomptes encaissés</td><td class="n big">{{ orders.deposits|fcfa }}</td></tr>
+      <tr><td>Soldes encaissés</td><td class="n">{{ orders.balances|fcfa }}</td></tr>
+      <tr><td>Soldes demandés, en attente ({{ orders.balances_due_count }})</td><td class="n">{{ orders.balances_due|fcfa }}</td></tr>
+      <tr><td>Soldes à venir (commandes en cours)</td><td class="n">{{ orders.balances_to_come|fcfa }}</td></tr>
     </table>
-    <p class="help" style="padding:0 10px">D'après les statuts des commandes, en attendant le branchement des paiements Mobile Money.</p>
+    <p class="help" style="padding:0 10px">D’après les statuts des commandes, en attendant le branchement des paiements Mobile Money.</p>
   </div>
   <div class="module">
     <h2>Commandes par statut</h2>
@@ -42,7 +42,7 @@
       <tr><td><a href="{{ catalog.price_alerts_url }}">Alertes de variation de prix</a></td><td class="n {% if catalog.price_alerts %}big{% endif %}">{{ catalog.price_alerts }}</td></tr>
     </table>
     <p class="help" style="padding:0 10px">
-      {% if catalog.rate %}Taux en vigueur : 1 CNY = {{ catalog.rate.cny_to_xof|fcfa }} FCFA (depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}).{% else %}Aucun taux de change saisi.{% endif %}
+      {% if catalog.rate %}Taux en vigueur : 1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA (depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}).{% else %}Aucun taux de change saisi.{% endif %}
       {% if catalog.alert_threshold is not None %}Alerte au-delà de {% widthratio catalog.alert_threshold 1 100 %} % de variation.{% endif %}
     </p>
   </div>
@@ -53,10 +53,10 @@
     <table style="width:100%">
       {% for entry in journal %}
       <tr><td>{{ entry.created_at|date:"d/m H:i" }}</td><td>{{ entry.get_action_display }}</td><td>{{ entry.object_repr }}</td><td>{{ entry.actor|default:"—" }}</td></tr>
-      {% empty %}<tr><td>Rien pour l'instant.</td></tr>{% endfor %}
+      {% empty %}<tr><td>Rien pour l’instant.</td></tr>{% endfor %}
     </table>
   </div>
   {% endif %}
-  {% if not orders and not catalog and journal is None %}<p>Vous n'avez accès à aucune donnée du tableau de bord.</p>{% endif %}
+  {% if not orders and not catalog and journal is None %}<p>Vous n’avez accès à aucune donnée du tableau de bord.</p>{% endif %}
 </div>
 {% endblock %}

@@ -10,7 +10,7 @@
 
 {% block content %}
 <div id="content-main">
-  <p>Produits concernés :</p>
+  <p>Produits concernés :</p>
   <ul>{% for product in products %}<li>{{ product }} — {{ product.get_status_display }}</li>{% endfor %}</ul>
   <form method="post">
     {% csrf_token %}

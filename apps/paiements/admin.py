@@ -33,7 +33,7 @@ class PaymentAdmin(admin.ModelAdmin):
         "paid_at",
     ]
 
-    @admin.display(description="réponse de l'agrégateur")
+    @admin.display(description="réponse de l’agrégateur")
     def raw_display(self, obj):
         if not obj.raw_response:
             return "—"

@@ -56,5 +56,5 @@ def record(action, *, actor=None, obj=None, changes=None, note="", request=None)
                 ip_address=_ip(request),
             )
     except Exception:  # pragma: no cover - le journal ne doit pas casser une action métier
-        logger.exception("Écriture impossible dans le journal d'audit (%s).", action)
+        logger.exception("Écriture impossible dans le journal d’audit (%s).", action)
         return None

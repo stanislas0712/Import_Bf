@@ -82,7 +82,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
         order = Order.objects.select_for_update().get(pk=order.pk)
         kind = kind_for(order)
         if kind is None:
-            raise PaymentError("Rien à payer pour cette commande pour l'instant.")
+            raise PaymentError("Rien à payer pour cette commande pour l’instant.")
         if operator not in Payment.Operator.values:
             operator = Payment.Operator.OTHER
 
@@ -92,7 +92,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
         due = due_amount(order, kind)
         use = min(Credit.balance(order.client), due)
         if use > 0:
-            label = "l'acompte" if kind == K.DEPOSIT else "le solde"
+            label = "l’acompte" if kind == K.DEPOSIT else "le solde"
             Credit.objects.create(
                 client=order.client,
                 amount_xof=-use,
@@ -103,7 +103,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
             )
             due -= use
         if due == 0:
-            orders.change_status(order, PAID_STATUS[kind], by=by, note="Payé avec l'avoir du client")
+            orders.change_status(order, PAID_STATUS[kind], by=by, note="Payé avec l’avoir du client")
             journal.record(journal.Action.PAYMENT, actor=by, obj=order, changes={"avoir_utilise": use})
             return None, None
 
@@ -284,7 +284,7 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
         raise PaymentError("Indiquez la référence du remboursement Mobile Money (preuve).")
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status not in REFUNDABLE_STATUSES:
-        raise PaymentError("Remboursement possible seulement avant l'achat en Chine.")
+        raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
     paid = list(order.payments.select_for_update().filter(status=PS.SUCCEEDED).exclude(kind=K.REFUND))
     amount = sum(p.amount_xof for p in paid) + credit_used(order, K.DEPOSIT) + credit_used(order, K.BALANCE)
 

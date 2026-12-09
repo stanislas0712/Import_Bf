@@ -16,16 +16,16 @@
     </div>
   </div>
   {% if gap is not None %}
-    <p style="margin:0 0 12px">Écart avec le taux en vigueur : <b>{% if gap > 0 %}+{% endif %}{{ gap|num }} %</b>
+    <p style="margin:0 0 12px">Écart avec le taux en vigueur : <b>{% if gap > 0 %}+{% endif %}{{ gap|num }} %</b>
       {% if gap >= 2 or gap <= -2 %}<span style="color:#ba2121"> — vos prix ne suivent plus le marché, pensez à appliquer le nouveau taux.</span>{% else %}<span style="color:#447e36"> — vos prix sont à jour.</span>{% endif %}
     </p>
   {% endif %}
-  <p class="help" style="margin:0 0 12px">Le franc CFA est fixé à l'euro (1 € = 655,957 FCFA) : le taux est calculé à partir du cours euro → yuan publié chaque jour par la Banque centrale européenne. Il est relevé automatiquement chaque matin ; appliquer un taux recalcule tous les prix du catalogue.</p>
+  <p class="help" style="margin:0 0 12px">Le franc CFA est fixé à l’euro (1 € = 655,957 FCFA) : le taux est calculé à partir du cours euro → yuan publié chaque jour par la Banque centrale européenne. Il est relevé automatiquement chaque matin ; appliquer un taux recalcule tous les prix du catalogue.</p>
   {% if can_add %}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     {% if quote %}
       <form method="post" action="{% url 'admin:backoffice_rate_apply' quote.pk %}" style="margin:0">{% csrf_token %}<input type="submit" class="default" value="Appliquer le taux du marché" style="float:none;margin:0"></form>
-      <a class="button" href="{{ edit_url }}">Modifier avant d'appliquer</a>
+      <a class="button" href="{{ edit_url }}">Modifier avant d’appliquer</a>
     {% endif %}
     <form method="post" action="{% url 'admin:backoffice_rate_refresh' %}" style="margin:0">{% csrf_token %}<input type="submit" value="Chercher le taux maintenant"></form>
   </div>

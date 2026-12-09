@@ -10,7 +10,7 @@
 
 {% block content %}
 <div id="content-main">
-  <p>Commandes concernées (remboursement possible seulement avant l'achat en Chine) :</p>
+  <p>Commandes concernées (remboursement possible seulement avant l’achat en Chine) :</p>
   <ul>{% for order in orders %}<li>{{ order.number }} — {{ order.get_status_display }} — {{ order.client }}</li>{% endfor %}</ul>
   <form method="post">
     {% csrf_token %}

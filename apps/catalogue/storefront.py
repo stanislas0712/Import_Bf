@@ -33,9 +33,9 @@ def base_price(product: Product, variant=None) -> int | None:
 
 
 def max_discount(product: Product) -> Decimal:
-    """Remise maximale sans vendre à perte.
+    """Réduction maximale sans vendre à perte.
 
-    Le prix vaut au moins coût × (1 + m) ; une remise r garde le prix au-dessus du
+    Le prix vaut au moins coût × (1 + m) ; une réduction r garde le prix au-dessus du
     coût tant que r ≤ m / (1 + m). m est lu dans le détail du dernier calcul.
     """
     m = (product.pricing_breakdown or {}).get("m")
@@ -108,7 +108,7 @@ def reseller_filter():
 def with_price_range(queryset):
     """Annote `from_price` : le prix « à partir de » des cartes, calculé par la base.
 
-    Même formule que lowest_price : prix × (1 − remise du dernier palier, plafonnée à
+    Même formule que lowest_price : prix × (1 − réduction du dernier palier, plafonnée à
     m / (1 + m)), arrondi au pas supérieur ; sans palier, le prix de base.
     """
     from django.db.models import Case, DecimalField, Exists, F, IntegerField, OuterRef, Subquery, Value, When

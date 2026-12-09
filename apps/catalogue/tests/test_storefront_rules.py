@@ -40,7 +40,7 @@ def test_admin_refuses_a_discount_that_sells_at_a_loss(pricing_params, product):
     change_status(product, S.IN_REVIEW)
     change_status(product, S.PRICED)
     tier = ProductPriceTier(product=product, min_qty=10, discount_rate=Decimal("0.5"))
-    with pytest.raises(ValidationError, match="Remise maximale"):
+    with pytest.raises(ValidationError, match="Réduction maximale"):
         tier.full_clean()
     ProductPriceTier(product=product, min_qty=10, discount_rate=Decimal("0.15")).full_clean()
 

@@ -68,7 +68,7 @@ class FreightRate(VersionedSetting):
 
     mode = models.CharField(_("mode"), max_length=10, choices=FreightMode.choices)
     price_per_kg_xof = models.PositiveIntegerField(
-        _("prix au kg (FCFA)"), default=0, help_text=_("Utilisé pour l'aérien.")
+        _("prix au kg (FCFA)"), default=0, help_text=_("Utilisé pour l’aérien.")
     )
     price_per_cbm_xof = models.PositiveIntegerField(
         _("prix au m³ (FCFA)"), default=0, help_text=_("Utilisé pour le maritime.")
@@ -113,7 +113,7 @@ class PricingSettings(VersionedSetting):
         help_text=_("Taux par défaut ; une catégorie peut avoir le sien."),
     )
     margin_rate = models.DecimalField(
-        _("m · marge de l'agence"),
+        _("m · marge de l’agence"),
         max_digits=5,
         decimal_places=4,
         validators=RATE_VALIDATORS,
@@ -129,7 +129,7 @@ class PricingSettings(VersionedSetting):
         help_text=_("Le prix est arrondi au multiple supérieur."),
     )
     price_alert_threshold = models.DecimalField(
-        _("seuil d'alerte de variation"),
+        _("seuil d’alerte de variation"),
         max_digits=5,
         decimal_places=4,
         default=Decimal("0.05"),
@@ -137,9 +137,9 @@ class PricingSettings(VersionedSetting):
         help_text=_("Un produit recalculé dont le prix varie de plus de ce taux est signalé."),
     )
     processing_days = models.PositiveSmallIntegerField(
-        _("délai d'achat en Chine (jours)"),
+        _("délai d’achat en Chine (jours)"),
         default=5,
-        help_text=_("Ajouté au transit pour le délai d'arrivée estimé."),
+        help_text=_("Ajouté au transit pour le délai d’arrivée estimé."),
     )
     deposit_rate = models.DecimalField(
         _("acompte à la commande"),
@@ -147,7 +147,7 @@ class PricingSettings(VersionedSetting):
         decimal_places=4,
         default=Decimal("0.5"),
         validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(Decimal("1"))],
-        help_text=_("Part du total payée à la commande ; doit couvrir au moins le prix d'achat en Chine."),
+        help_text=_("Part du total payée à la commande ; doit couvrir au moins le prix d’achat en Chine."),
     )
 
     class Meta(VersionedSetting.Meta):

@@ -23,7 +23,7 @@ from django_otp import login as otp_login
 from django_otp import user_has_device
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-DEVICE_NAME = "Application d'authentification"
+DEVICE_NAME = "Application d’authentification"
 
 
 def is_team_member(user) -> bool:
@@ -71,7 +71,7 @@ def setup(request):
                 otp_login(request, device)
                 messages.success(request, "Double authentification activée.")
                 return redirect(_next_url(request))
-            error = "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez."
+            error = "Code incorrect. Vérifiez l’heure de votre téléphone et réessayez."
     # Clé à saisir à la main si le QR code ne passe pas (base32, comme dans le QR code).
     manual_key = b32encode(device.bin_key).decode().rstrip("=")
     context = {
@@ -101,7 +101,7 @@ def verify(request):
             for device in TOTPDevice.objects.select_for_update().filter(user=user, confirmed=True):
                 allowed, _ = device.verify_is_allowed()
                 if not allowed:
-                    error = "Trop d'essais. Patientez quelques instants avant de réessayer."
+                    error = "Trop d’essais. Patientez quelques instants avant de réessayer."
                     break
                 if device.verify_token(token):
                     otp_login(request, device)

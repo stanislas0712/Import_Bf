@@ -47,9 +47,9 @@ class Payment(models.Model):
     status = models.CharField(
         _("statut"), max_length=10, choices=Status.choices, default=Status.INITIATED, db_index=True
     )
-    failure_reason = models.CharField(_("motif d'échec"), max_length=255, blank=True)
+    failure_reason = models.CharField(_("motif d’échec"), max_length=255, blank=True)
     # Réponse de l'agrégateur, sans clé ni donnée sensible (voir providers.sanitize).
-    raw_response = models.JSONField(_("réponse de l'agrégateur"), default=dict, blank=True)
+    raw_response = models.JSONField(_("réponse de l’agrégateur"), default=dict, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name=_("initié par"),

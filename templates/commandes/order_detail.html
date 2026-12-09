@@ -26,33 +26,33 @@
           {% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
           <div>
             {% if item.product.slug %}<a class="name" href="{% url 'catalog:product' item.product.slug %}">{{ item.product_name }}</a>{% else %}<span class="name">{{ item.product_name }}</span>{% endif %}
-            <div class="meta">{% if item.variant_label %}{{ item.variant_label }} · {% endif %}{{ item.quantity }} × {{ item.unit_price_xof|fcfa }} FCFA</div>
+            <div class="meta">{% if item.variant_label %}{{ item.variant_label }} · {% endif %}{{ item.quantity }} × {{ item.unit_price_xof|fcfa }}</div>
           </div>
-          <div class="line-total">{{ item.line_total_xof|fcfa }} FCFA</div>
+          <div class="line-total">{{ item.line_total_xof|fcfa }}</div>
         </div>
       {% endfor %}
       <div class="form-grid" style="border-top:1px solid var(--line)">
         <div><b>{{ order.get_delivery_method_display }}</b>{% if order.address %} · {{ order.address }}{% endif %}</div>
-        <div class="muted">{{ order.contact_name }} · {{ order.contact_phone }}{% if order.estimated_days_max %} · arrivée estimée sous {{ order.estimated_days_max }} jours après l'acompte{% endif %}</div>
+        <div class="muted">{{ order.contact_name }} · {{ order.contact_phone }}{% if order.estimated_days_max %} · arrivée estimée sous {{ order.estimated_days_max }} jours après l’acompte{% endif %}</div>
       </div>
     </div>
     <aside class="card summary">
       <h3>Paiement</h3>
-      <div class="row"><span>Sous-total</span><span>{{ order.subtotal_xof|fcfa }} FCFA</span></div>
-      <div class="row"><span>Livraison</span><span>{{ order.delivery_fee_xof|fcfa }} FCFA</span></div>
-      <div class="row total"><span>Total</span><span>{{ order.total_xof|fcfa }} FCFA</span></div>
+      <div class="row"><span>Sous-total</span><span>{{ order.subtotal_xof|fcfa }}</span></div>
+      <div class="row"><span>Livraison</span><span>{{ order.delivery_fee_xof|fcfa }}</span></div>
+      <div class="row total"><span>Total</span><span>{{ order.total_xof|fcfa }}</span></div>
       <div class="deposit">
-        <div class="row"><span>Acompte</span><b>{{ order.deposit_xof|fcfa }} FCFA</b></div>
-        <div class="row"><span>Solde à l'arrivée</span><span>{{ order.balance_xof|fcfa }} FCFA</span></div>
+        <div class="row"><span>Acompte</span><b>{{ order.deposit_xof|fcfa }}</b></div>
+        <div class="row"><span>Solde à l’arrivée</span><span>{{ order.balance_xof|fcfa }}</span></div>
       </div>
       {% if order.status == "pending_deposit" or order.status == "arrived" %}
         <div class="alert alert-info" style="margin:0">
-          {% if order.status == "pending_deposit" %}Payez l'acompte de <b>{{ order.deposit_xof|fcfa }} FCFA</b> pour lancer l'achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ order.balance_xof|fcfa }} FCFA</b>.{% endif %}
+          {% if order.status == "pending_deposit" %}Payez l’acompte de <b>{{ order.deposit_xof|fcfa }}</b> pour lancer l’achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ order.balance_xof|fcfa }}</b>.{% endif %}
         </div>
         {% if pending_payment %}
           <div class="alert alert-info" style="margin:0">Un paiement est en cours de confirmation. <a href="{% url 'payments:status' pending_payment.reference %}">Voir son état</a></div>
         {% endif %}
-        {% if credit > 0 %}<p class="muted" style="margin:0">Votre avoir de <b>{{ credit|fcfa }} FCFA</b> sera déduit automatiquement.</p>{% endif %}
+        {% if credit > 0 %}<p class="muted" style="margin:0">Votre avoir de <b>{{ credit|fcfa }}</b> sera déduit automatiquement.</p>{% endif %}
         <form method="post" action="{% url 'payments:start' order.number %}" class="pay-form">
           {% csrf_token %}
           <fieldset style="border:0;padding:0;margin:0">
@@ -60,12 +60,12 @@
             {% for value, label in operators %}<label style="display:block;margin:4px 0"><input type="radio" name="operator" value="{{ value }}" {% if forloop.first %}checked{% endif %}> {{ label }}</label>{% endfor %}
           </fieldset>
           {% include "communs/pay_logos.html" %}
-          <button class="btn btn-primary btn-block" type="submit">Payer {% if order.status == "pending_deposit" %}l'acompte{% else %}le solde{% endif %} par Mobile Money</button>
+          <button class="btn btn-primary btn-block" type="submit">Payer {% if order.status == "pending_deposit" %}l’acompte{% else %}le solde{% endif %} par Mobile Money</button>
         </form>
       {% endif %}
       {% if payments %}
         <h3 style="margin-top:14px">Historique des paiements</h3>
-        {% for p in payments %}<div class="row"><span>{{ p.get_kind_display }} · {{ p.created_at|date:"d/m H:i" }}</span><span>{{ p.amount_xof|fcfa }} FCFA · {{ p.get_status_display }}</span></div>{% endfor %}
+        {% for p in payments %}<div class="row"><span>{{ p.get_kind_display }} · {{ p.created_at|date:"d/m H:i" }}</span><span>{{ p.amount_xof|fcfa }} · {{ p.get_status_display }}</span></div>{% endfor %}
       {% endif %}
     </aside>
   </div>

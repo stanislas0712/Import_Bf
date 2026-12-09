@@ -9,6 +9,8 @@ from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 from django.utils.html import format_html
 
+from apps.catalogue import formats
+
 register = template.Library()
 logger = logging.getLogger(__name__)
 
@@ -55,7 +57,7 @@ def icon(name, css_class="", label=""):
     if name not in available_icons():
         if getattr(settings, "ICONS_STRICT", settings.DEBUG):
             raise template.TemplateSyntaxError(
-                f"Icône inconnue « {name} » : l'ajouter puis lancer `manage.py build_icons`."
+                f"Icône inconnue « {name} » : l’ajouter puis lancer `manage.py build_icons`."
             )
         logger.error("Icône inconnue : %s", name)
         name = FALLBACK_ICON
@@ -80,13 +82,20 @@ def icon(name, css_class="", label=""):
 
 @register.filter
 def fcfa(value):
-    """12500 → « 12 500 » (séparateur des milliers à la française)."""
-    if value in (None, ""):
-        return "—"
-    try:
-        return f"{int(value):,}".replace(",", " ")
-    except (TypeError, ValueError):
-        return value
+    """12500 → « 12 500 FCFA » (espace fine insécable, espace insécable avant FCFA)."""
+    return formats.fcfa(value)
+
+
+@register.filter
+def nombre(value):
+    """12500 → « 12 500 », sans l'unité (bornes d'une fourchette de prix)."""
+    return formats.nombre(value)
+
+
+@register.filter
+def fr_typo(value):
+    """Typographie française : espaces insécables, apostrophe ’, tiret – des intervalles."""
+    return formats.fr_typo(str(value)) if value not in (None, "") else value
 
 
 @register.filter

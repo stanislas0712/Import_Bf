@@ -19,7 +19,7 @@
           {% for value, label in delivery_choices %}
             <label>
               <input type="radio" name="delivery_method" value="{{ value }}" {% if data.delivery_method == value %}checked{% endif %} data-delivery>
-              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{{ home_fee|fcfa }} FCFA · Ouagadougou{% else %}Gratuit · code de retrait par SMS{% endif %}</span></span>
+              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{{ home_fee|fcfa }} · Ouagadougou{% else %}Gratuit · code de remise par SMS{% endif %}</span></span>
             </label>
           {% endfor %}
         </div>
@@ -31,31 +31,31 @@
         <h3 style="margin:0">2. Destinataire</h3>
         <label>Nom complet <input class="field" name="contact_name" value="{{ data.contact_name }}" required></label>
         <label>Téléphone <input class="field" name="contact_phone" value="{{ data.contact_phone }}" required inputmode="tel" autocomplete="tel" placeholder="70 12 34 56 ou +225 07 12 34 56 78"></label>
-        <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" placeholder="Précision pour l'agence"></label>
+        <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" placeholder="Précision pour l’agence"></label>
       </div>
       <div class="card" style="margin-top:14px">
         {% for line in lines %}
           <div class="cart-line">
             {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
-            <div><div class="name">{{ line.product.name }}</div><div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.quantity }} × {{ line.unit_price_xof|fcfa }} FCFA</div></div>
-            <div class="line-total">{{ line.line_total_xof|fcfa }} FCFA</div>
+            <div><div class="name">{{ line.product.name }}</div><div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.quantity }} × {{ line.unit_price_xof|fcfa }}</div></div>
+            <div class="line-total">{{ line.line_total_xof|fcfa }}</div>
           </div>
         {% endfor %}
       </div>
     </div>
     <aside class="card summary">
       <h3>3. Paiement</h3>
-      <div class="row"><span>Sous-total</span><span>{{ subtotal|fcfa }} FCFA</span></div>
-      <div class="row"><span>Livraison</span><span id="s-fee">{% if amounts.fee %}{{ amounts.fee|fcfa }} FCFA{% else %}Gratuit (retrait){% endif %}</span></div>
-      <div class="row total"><span>Total</span><span id="s-total">{{ amounts.total|fcfa }} FCFA</span></div>
+      <div class="row"><span>Sous-total</span><span>{{ subtotal|fcfa }}</span></div>
+      <div class="row"><span>Livraison</span><span id="s-fee">{% if amounts.fee %}{{ amounts.fee|fcfa }}{% else %}Gratuit (retrait){% endif %}</span></div>
+      <div class="row total"><span>Total</span><span id="s-total">{{ amounts.total|fcfa }}</span></div>
       <div class="deposit">
-        <div class="row"><span>Acompte à payer maintenant</span><b id="s-deposit">{{ amounts.deposit|fcfa }} FCFA</b></div>
-        <div class="row muted"><span>Solde à l'arrivée</span><span id="s-balance">{{ amounts.balance|fcfa }} FCFA</span></div>
+        <div class="row"><span>Acompte à payer maintenant</span><b id="s-deposit">{{ amounts.deposit|fcfa }}</b></div>
+        <div class="row muted"><span>Solde à l’arrivée</span><span id="s-balance">{{ amounts.balance|fcfa }}</span></div>
       </div>
       {% include "communs/prix_tout_compris.html" %}
       <button class="btn btn-primary btn-lg btn-block" type="submit">Confirmer la commande</button>
       {% include "communs/pay_logos.html" %}
-      <p class="muted" style="margin:0;font-size:12px">Après confirmation, vous payez l'acompte par Mobile Money. La commande part en Chine dès réception.</p>
+      <p class="muted" style="margin:0;font-size:12px">Après confirmation, vous payez l’acompte par Mobile Money. La commande part en Chine dès réception.</p>
     </aside>
   </form>
 </div>

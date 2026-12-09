@@ -6,7 +6,7 @@
 <div class="wrap">
   <div class="card auth">
     <h1>Connexion ou inscription</h1>
-    <p class="muted" style="margin:0">Pas de mot de passe : nous vous envoyons un code par SMS.</p>
+    <p class="muted" style="margin:0">Pas de mot de passe : nous vous envoyons un code par SMS.</p>
     {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
     <form method="post">
       {% csrf_token %}

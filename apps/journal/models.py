@@ -12,11 +12,11 @@ class AuditLog(models.Model):
     class Action(models.TextChoices):
         PRICING_SETTING = "pricing_setting", _("Réglage de prix (taux, fret, paramètres)")
         REPRICE = "reprice", _("Recalcul des prix")
-        PRODUCT_STATUS = "product_status", _("Statut d'un produit")
-        PRODUCT_EDIT = "product_edit", _("Modification d'un produit")
-        ORDER_STATUS = "order_status", _("Statut d'une commande")
-        USER_RIGHTS = "user_rights", _("Rôle ou droits d'un compte")
-        STAFF_LOGIN = "staff_login", _("Connexion de l'équipe")
+        PRODUCT_STATUS = "product_status", _("Statut d’un produit")
+        PRODUCT_EDIT = "product_edit", _("Modification d’un produit")
+        ORDER_STATUS = "order_status", _("Statut d’une commande")
+        USER_RIGHTS = "user_rights", _("Rôle ou droits d’un compte")
+        STAFF_LOGIN = "staff_login", _("Connexion de l’équipe")
         LOCKOUT = "lockout", _("Blocage après échecs de connexion")
         TWO_FACTOR = "two_factor", _("Double authentification")
         PAYMENT = "payment", _("Paiement")
@@ -32,7 +32,7 @@ class AuditLog(models.Model):
         related_name="+",
     )
     action = models.CharField(_("action"), max_length=30, choices=Action.choices, db_index=True)
-    object_type = models.CharField(_("type d'objet"), max_length=60, blank=True)
+    object_type = models.CharField(_("type d’objet"), max_length=60, blank=True)
     object_id = models.CharField(_("identifiant"), max_length=40, blank=True, db_index=True)
     object_repr = models.CharField(_("objet"), max_length=200, blank=True)
     changes = models.JSONField(_("avant / après"), default=dict, blank=True)
@@ -41,7 +41,7 @@ class AuditLog(models.Model):
 
     class Meta:
         verbose_name = _("entrée du journal")
-        verbose_name_plural = _("journal d'audit")
+        verbose_name_plural = _("journal d’audit")
         ordering = ["-created_at", "-id"]
 
     def __str__(self):

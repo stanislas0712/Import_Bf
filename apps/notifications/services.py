@@ -4,17 +4,17 @@ from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
 
+from apps.catalogue.formats import fcfa_sms
 from apps.comptes.confidentialite import mask_phone
 
 from .models import SmsLog
 
 # SMS envoyé au client à chaque étape clé de sa commande (pas pour « transmise à la fournisseuse »).
 ORDER_MESSAGES = {
-    "deposit_paid": "acompte de {deposit} FCFA reçu pour la commande {number}. "
-    "Nous lançons l'achat en Chine.",
+    "deposit_paid": "acompte de {deposit} reçu pour la commande {number}. Nous lançons l'achat en Chine.",
     "purchased": "commande {number} achetée en Chine. Nous vous prévenons dès l'expédition.",
     "shipped": "commande {number} expédiée vers le Burkina.",
-    "arrived": "commande {number} arrivée à Ouagadougou. Payez le solde de {balance} FCFA : {url}",
+    "arrived": "commande {number} arrivée à Ouagadougou. Payez le solde de {balance} : {url}",
     "delivered": "commande {number} remise. Merci pour votre confiance !",
     "cancelled": "commande {number} annulée. Le montant déjà payé vous est rendu. Détails : {url}",
 }
@@ -43,10 +43,6 @@ def queue_sms(phone: str, message: str, *, kind, user=None, order=None, sensitiv
     return log
 
 
-def _fcfa(value: int) -> str:
-    return f"{value:,}".replace(",", " ")
-
-
 def order_message(order, status) -> str | None:
     template = (
         BALANCE_PAID.get(order.delivery_method) if status == "balance_paid" else ORDER_MESSAGES.get(status)
@@ -60,8 +56,8 @@ def order_message(order, status) -> str | None:
     )
     text = template.format(
         number=order.number,
-        deposit=_fcfa(order.deposit_xof),
-        balance=_fcfa(order.balance_xof),
+        deposit=fcfa_sms(order.deposit_xof),
+        balance=fcfa_sms(order.balance_xof),
         url=url or "votre espace client",
     )
     return f"{settings.SITE_NAME} : {text}"

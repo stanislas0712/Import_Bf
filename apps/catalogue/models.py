@@ -27,7 +27,7 @@ class Category(models.Model):
         blank=True,
         related_name="children",
     )
-    position = models.PositiveSmallIntegerField(_("ordre d'affichage"), default=0)
+    position = models.PositiveSmallIntegerField(_("ordre d’affichage"), default=0)
     is_active = models.BooleanField(_("active"), default=True)
     # Surcharges facultatives de la formule de prix (héritées des catégories parentes).
     customs_rate = models.DecimalField(
@@ -103,10 +103,10 @@ class Product(models.Model):
     )
 
     # Saisie fournisseuse (anglais ou chinois)
-    name_original = models.CharField(_("nom d'origine"), max_length=255)
-    description_original = models.TextField(_("description d'origine"), blank=True)
+    name_original = models.CharField(_("nom d’origine"), max_length=255)
+    description_original = models.TextField(_("description d’origine"), blank=True)
     price_cny = models.DecimalField(
-        _("prix d'achat (CNY)"), max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]
+        _("prix d’achat (CNY)"), max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]
     )
     weight_kg = models.DecimalField(
         _("poids (kg)"), max_digits=8, decimal_places=3, validators=[MinValueValidator(0)]
@@ -245,11 +245,11 @@ class ProductVariant(models.Model):
     """Déclinaison (couleur, taille…). Hérite du prix du produit si price_cny est vide."""
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
-    label_original = models.CharField(_("libellé d'origine"), max_length=120)
+    label_original = models.CharField(_("libellé d’origine"), max_length=120)
     label = models.CharField(_("libellé (fr)"), max_length=120, blank=True)
     sku = models.CharField(_("référence"), max_length=64, blank=True)
     price_cny = models.DecimalField(
-        _("prix d'achat spécifique (CNY)"),
+        _("prix d’achat spécifique (CNY)"),
         max_digits=10,
         decimal_places=2,
         null=True,
@@ -297,17 +297,17 @@ class ProductStatusLog(models.Model):
 class ProductPriceTier(models.Model):
     """Prix dégressif par quantité pour les revendeurs (cahier des charges, § 9).
 
-    Le palier s'applique dès `min_qty` pièces : prix unitaire = prix de vente × (1 − remise).
+    Le palier s'applique dès `min_qty` pièces : prix unitaire = prix de vente × (1 − réduction).
     """
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_tiers")
     min_qty = models.PositiveIntegerField(_("à partir de (pièces)"), validators=[MinValueValidator(2)])
     discount_rate = models.DecimalField(
-        _("remise"),
+        _("réduction"),
         max_digits=4,
         decimal_places=3,
         validators=[MinValueValidator(0)],
-        help_text=_("En fraction : 0,05 = 5 % de remise."),
+        help_text=_("En fraction : 0,05 = 5 % de réduction."),
     )
 
     class Meta:
@@ -321,7 +321,7 @@ class ProductPriceTier(models.Model):
 
     def clean(self):
         if self.discount_rate is not None and self.discount_rate >= 1:
-            raise ValidationError({"discount_rate": _("La remise doit être inférieure à 100 %.")})
+            raise ValidationError({"discount_rate": _("La réduction doit être inférieure à 100 %.")})
         if self.discount_rate is not None and self.product_id and self.product.pricing_breakdown:
             from .storefront import max_discount
 
@@ -330,7 +330,7 @@ class ProductPriceTier(models.Model):
                 raise ValidationError(
                     {
                         "discount_rate": _(
-                            "Remise maximale %(max)s : au-delà, le produit "
+                            "Réduction maximale %(max)s : au-delà, le produit "
                             "serait vendu sous son coût de revient."
                         )
                         % {"max": f"{limit:.1%}"}

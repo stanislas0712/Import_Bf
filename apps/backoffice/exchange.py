@@ -80,7 +80,7 @@ def fetch_market_rate() -> ExchangeRateQuote:
             market_date=market_date,
         )
     logger.warning("Taux de change introuvable : %s", " ; ".join(errors))
-    raise ExchangeRateUnavailable("Aucune source de taux n'a répondu. Réessayez plus tard.")
+    raise ExchangeRateUnavailable("Aucune source de taux n’a répondu. Réessayez plus tard.")
 
 
 def gap_percent(quote, current):

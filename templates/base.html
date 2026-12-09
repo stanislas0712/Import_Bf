@@ -39,7 +39,7 @@
           {% endfor %}
         </select>
         <label class="sr-only" for="search-q">Rechercher</label>
-        <input id="search-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="Que recherchez-vous ? ex. écouteurs, chaussures, casque moto…" autocomplete="off">
+        <input id="search-q" type="search" name="q" value="{{ q|default:'' }}" placeholder="Que recherchez-vous ? ex. écouteurs, chaussures, casque moto…" autocomplete="off">
         <button type="submit">{% icon "search" %}<span>Rechercher</span></button>
       </form>
       <nav class="header-actions">
@@ -78,11 +78,11 @@
       </div>
       <div>
         <h4>Comment commander</h4>
-        <ul><li>1. Choisissez vos produits</li><li>2. Payez l'acompte (Mobile Money)</li><li>3. Payez le solde à l'arrivée</li><li>4. Retrait ou livraison avec code</li></ul>
+        <ul><li>1. Choisissez vos produits</li><li>2. Payez l’acompte (Mobile Money)</li><li>3. Payez le solde à l’arrivée</li><li>4. Retrait à l’agence ou livraison, avec le code de remise</li></ul>
       </div>
       <div>
         <h4>Paiement</h4>
-        <ul><li>{% include "communs/pay_logos.html" %}</li><li>Acompte à la commande, solde à l'arrivée</li></ul>
+        <ul><li>{% include "communs/pay_logos.html" %}</li><li>Acompte à la commande, solde à l’arrivée</li></ul>
       </div>
       <div>
         <h4>Service client</h4>

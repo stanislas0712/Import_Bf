@@ -4,7 +4,10 @@
 (function () {
   "use strict";
 
-  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+  // Même format que le filtre |fcfa (apps/catalogue/formats.py) : espace fine insécable
+  // entre les milliers, espace insécable avant FCFA.
+  var fmt = function (n) { return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " "); };
+  var money = function (n) { return fmt(n) + " FCFA"; };
 
   function readJSON(id) {
     var el = document.getElementById(id);
@@ -50,8 +53,8 @@
       var unit = null;
       steps().forEach(function (s) { if (q >= s[0]) unit = s[1]; });
       if (unit === null) return;
-      document.getElementById("total").textContent = fmt(unit * q);
-      document.getElementById("unit").textContent = "(" + fmt(unit) + " FCFA × " + q + ")";
+      document.getElementById("total").textContent = money(unit * q);
+      document.getElementById("unit").textContent = "(" + money(unit) + " × " + q + ")";
       var active = null;
       document.querySelectorAll(".tier").forEach(function (t) {
         if (q >= parseInt(t.dataset.min, 10)) active = t;
@@ -74,7 +77,6 @@
   function checkoutPage() {
     var all = readJSON("amounts");
     if (!all) return;
-    var money = function (n) { return fmt(n) + " FCFA"; };
     document.querySelectorAll("[data-delivery]").forEach(function (r) {
       r.addEventListener("change", function () {
         var a = all[r.value];

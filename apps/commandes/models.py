@@ -30,7 +30,7 @@ class Order(models.Model):
         CANCELLED = "cancelled", _("Annulée")
 
     class Delivery(models.TextChoices):
-        PICKUP = "pickup", _("Retrait à l'agence (Ouagadougou)")
+        PICKUP = "pickup", _("Retrait à l’agence (Ouagadougou)")
         HOME = "home", _("Livraison à domicile")
 
     number = models.CharField(_("numéro"), max_length=20, unique=True, editable=False)
