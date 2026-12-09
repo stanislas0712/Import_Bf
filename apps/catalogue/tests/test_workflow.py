@@ -25,7 +25,8 @@ def test_full_flow_from_proposal_to_publication(pricing_params, product, agent):
     product.refresh_from_db()
     assert product.status == S.PUBLISHED
     assert product.reviewed_by == agent
-    assert product.slug == f"coque-de-telephone-{product.pk}"
+    assert product.slug == "coque-de-telephone"
+    assert product.reference.startswith("IF-") and str(product.pk) not in product.slug
     assert product.published_at is not None
     assert [log.to_status for log in product.status_logs.order_by("pk")] == [
         S.IN_REVIEW,

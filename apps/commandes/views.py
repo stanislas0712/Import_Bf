@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -33,9 +34,13 @@ def cart_view(request):
 
 @require_POST
 def cart_add(request):
-    product = get_object_or_404(Product, pk=request.POST.get("product"), status=Product.Status.PUBLISHED)
+    product = get_object_or_404(
+        Product, reference=request.POST.get("product", ""), status=Product.Status.PUBLISHED
+    )
     variant = None
     if request.POST.get("variant"):
+        if not request.POST["variant"].isdigit():
+            raise Http404
         variant = get_object_or_404(
             ProductVariant, pk=request.POST["variant"], product=product, is_active=True
         )

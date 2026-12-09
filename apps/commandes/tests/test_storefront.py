@@ -71,7 +71,7 @@ def test_unpublished_product_is_hidden(client, product):
 def test_checkout_creates_order_with_deposit(client, product):
     user = User.objects.create_user(phone="+22670000010")
     client.force_login(user)
-    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 10})
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
     response = client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "Awa", "contact_phone": "+22670000010"}
     )
@@ -86,7 +86,7 @@ def test_checkout_creates_order_with_deposit(client, product):
 def test_order_below_minimum_is_refused(client, product):
     user = User.objects.create_user(phone="+22670000011")
     client.force_login(user)
-    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 1})
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 1})
     client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
     )
@@ -96,7 +96,7 @@ def test_order_below_minimum_is_refused(client, product):
 def test_client_cannot_see_someone_elses_order(client, product):
     owner = User.objects.create_user(phone="+22670000012")
     client.force_login(owner)
-    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 2})
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
     client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
     )
@@ -108,7 +108,7 @@ def test_client_cannot_see_someone_elses_order(client, product):
 def test_simulated_payment_disabled_in_production(client, product, settings):
     user = User.objects.create_user(phone="+22670000014")
     client.force_login(user)
-    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 2})
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
     client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
     )
@@ -149,7 +149,7 @@ def test_otp_login_creates_client(client, settings):
 def test_checkout_refuses_a_fake_recipient_phone(client, product):
     user = User.objects.create_user(phone="+22670000015")
     client.force_login(user)
-    client.post("/panier/ajouter/", {"product": product.pk, "quantity": 10})
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
     response = client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "12"}
     )

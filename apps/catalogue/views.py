@@ -1,7 +1,7 @@
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from .models import Category, Product, ProductImage, ProductVariant
 from .storefront import (
@@ -175,12 +175,16 @@ def product_list(request, slug=None):
 
 
 def product_detail(request, slug):
-    product = get_object_or_404(
-        published_products().prefetch_related(
-            Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True))
-        ),
-        slug=slug,
+    product = (
+        published_products()
+        .prefetch_related(Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True)))
+        .filter(slug=slug)
+        .first()
     )
+    if product is None:
+        # Ancienne adresse terminée par l'identifiant : redirection permanente.
+        moved = get_object_or_404(Product.objects.filter(status=Product.Status.PUBLISHED), legacy_slug=slug)
+        return redirect("catalog:product", slug=moved.slug, permanent=True)
     variants = list(product.variants.all())
     first_variant = variants[0] if variants else None
     related = _decorate(

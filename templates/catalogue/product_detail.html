@@ -34,7 +34,7 @@
           <div class="pdp-meta">
             {% if product.stock %}<span class="ok with-icon">{% icon "check-lg" "icon-sm" %}En stock chez le fournisseur ({{ product.stock }})</span>{% endif %}
             <span>Min. commande : <b>{{ product.min_order_qty }} pièce{{ product.min_order_qty|pluriel }}</b></span>
-            <span>Réf. {{ product.pk }}</span>
+            <span>Réf. {{ product.reference }}</span>
           </div>
 
           <div class="tiers" id="tiers">
@@ -49,7 +49,7 @@
 
           <form method="post" action="{% url 'orders:cart_add' %}" id="buy-form">
             {% csrf_token %}
-            <input type="hidden" name="product" value="{{ product.pk }}">
+            <input type="hidden" name="product" value="{{ product.reference }}">
             {% if variants %}
               <div class="opt">
                 <span class="opt-label">Variante</span>

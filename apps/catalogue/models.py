@@ -1,3 +1,5 @@
+import secrets
+
 from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector
@@ -75,6 +77,14 @@ class Category(models.Model):
         return None
 
 
+# Référence publique : pas de caractères ambigus (0/O, 1/I/L), pas d'identifiant de base.
+REFERENCE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+
+
+def new_product_reference() -> str:
+    return "IF-" + "".join(secrets.choice(REFERENCE_ALPHABET) for _ in range(6))
+
+
 class Product(models.Model):
     """Fiche produit, de la proposition de la fournisseuse à la publication.
 
@@ -121,6 +131,11 @@ class Product(models.Model):
     name = models.CharField(_("nom (fr)"), max_length=255, blank=True)
     description = models.TextField(_("description (fr)"), blank=True)
     slug = models.SlugField(_("slug"), max_length=280, unique=True, null=True, blank=True)
+    reference = models.CharField(_("référence"), max_length=12, unique=True, editable=False)
+    # Ancienne adresse (…-<id>) : redirigée en 301 vers la nouvelle.
+    legacy_slug = models.SlugField(
+        _("ancien slug"), max_length=280, unique=True, null=True, blank=True, editable=False
+    )
     category = models.ForeignKey(
         Category,
         verbose_name=_("catégorie"),
@@ -172,6 +187,13 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name or self.name_original
+
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = new_product_reference()
+            while Product.objects.filter(reference=self.reference).exists():
+                self.reference = new_product_reference()
+        super().save(*args, **kwargs)
 
     @property
     def is_visible(self):

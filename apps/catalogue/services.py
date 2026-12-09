@@ -69,6 +69,14 @@ def apply_price(product: Product, ctx: PricingContext) -> int | None:
     return old_price
 
 
+def unique_product_slug(product: Product) -> str:
+    """Slug tiré du nom, sans identifiant ; en cas de doublon, la référence publique."""
+    base = slugify(product.name)[:250] or "produit"
+    if not Product.objects.filter(slug=base).exclude(pk=product.pk).exists():
+        return base
+    return f"{base}-{product.reference.lower()}"
+
+
 def _check_can_publish(product: Product, require_photo: bool = True):
     missing = []
     if not product.name:
@@ -114,7 +122,7 @@ def change_status(
         if product.published_at is None:
             product.published_at = timezone.now()
         if not product.slug:
-            product.slug = f"{slugify(product.name)[:250]}-{product.pk}"
+            product.slug = unique_product_slug(product)
     elif to_status == S.IN_REVIEW and by is not None and getattr(by, "is_agency_staff", False):
         product.reviewed_by = by
 
