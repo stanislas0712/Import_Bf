@@ -8,6 +8,6 @@
     <div class="price card-price">{% if p.from_price != p.price_xof %}{{ p.from_price|fcfa }}–{% endif %}{{ p.price_xof|fcfa }}&nbsp;<small>FCFA</small></div>
     <div class="all-in-tag">Tout compris, rendu Ouaga</div>
     <div class="moq">Min. commande : {{ p.min_order_qty }} pièce{{ p.min_order_qty|pluriel }}</div>
-    {% if p.estimated_days_max %}<div class="eta">{% icon "plane" %}Arrivée en {{ p.estimated_days_min }}–{{ p.estimated_days_max }} jours</div>{% endif %}
+    {% if p.estimated_days_max %}<div class="eta">{% icon "airplane" %}Arrivée en {{ p.estimated_days_min }}–{{ p.estimated_days_max }} jours</div>{% endif %}
   </div>
 </a>

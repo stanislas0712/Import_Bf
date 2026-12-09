@@ -11,7 +11,7 @@
   <div class="card timeline" aria-label="Suivi de la commande">
     {% for step in timeline %}
       <div class="step {% if step.done %}done{% endif %} {% if step.current %}current{% endif %}">
-        <div class="dot">{% if step.done %}{% icon "check" "icon-sm" %}{% else %}{{ forloop.counter }}{% endif %}</div>
+        <div class="dot">{% if step.done %}{% icon "check-lg" "icon-sm" %}{% else %}{{ forloop.counter }}{% endif %}</div>
         {{ step.label }}
         {% if step.date %}<div class="muted">{{ step.date|date:"d/m" }}</div>{% endif %}
       </div>

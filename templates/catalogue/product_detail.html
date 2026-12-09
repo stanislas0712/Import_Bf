@@ -32,7 +32,7 @@
         <div>
           <h1>{{ product.name }}</h1>
           <div class="pdp-meta">
-            {% if product.stock %}<span class="ok with-icon">{% icon "check" "icon-sm" %}En stock chez le fournisseur ({{ product.stock }})</span>{% endif %}
+            {% if product.stock %}<span class="ok with-icon">{% icon "check-lg" "icon-sm" %}En stock chez le fournisseur ({{ product.stock }})</span>{% endif %}
             <span>Min. commande : <b>{{ product.min_order_qty }} pièce{{ product.min_order_qty|pluriel }}</b></span>
             <span>Réf. {{ product.pk }}</span>
           </div>
@@ -72,8 +72,8 @@
             {% include "communs/prix_tout_compris.html" with court=True %}
 
             <div class="ship-box">
-              {% if product.estimated_days_max %}<div>{% icon "plane" %}<span>Arrivée estimée à Ouagadougou : <b>{{ product.estimated_days_min }} à {{ product.estimated_days_max }} jours</b> après paiement de l'acompte</span></div>{% endif %}
-              <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l'arrivée · {% include "communs/pay_logos.html" with inline=True %}</span></div>
+              {% if product.estimated_days_max %}<div>{% icon "airplane" %}<span>Arrivée estimée à Ouagadougou : <b>{{ product.estimated_days_min }} à {{ product.estimated_days_max }} jours</b> après paiement de l'acompte</span></div>{% endif %}
+              <div>{% icon "wallet2" %}<span>Acompte à la commande, solde à l'arrivée · {% include "communs/pay_logos.html" with inline=True %}</span></div>
               <div>{% icon "truck" %}<span>Retrait gratuit à l'agence ou livraison à domicile</span></div>
             </div>
 
@@ -82,7 +82,7 @@
               <button class="btn btn-outline btn-lg" type="submit" hx-post="{% url 'orders:cart_add' %}" hx-swap="none">Ajouter au panier</button>
             </div>
             <div class="cta" style="margin-top:10px">
-              <a class="btn btn-wa" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener">{% icon "message-circle" %}Partager sur WhatsApp</a>
+              <a class="btn btn-wa" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener">{% icon "chat-dots" %}Partager sur WhatsApp</a>
             </div>
           </form>
         </div>
@@ -111,8 +111,8 @@
       </div>
       <div class="guarantee">{% icon "shield-check" %}<div><b>Paiement protégé</b><span class="muted">Vous ne payez le solde qu'à l'arrivée du produit au Burkina.</span></div></div>
       <div class="guarantee">{% icon "tag" %}<div><b>Prix tout compris</b><span class="muted">Achat en Chine, transport, douane, taxes et transitaire inclus. <a href="{% url 'catalog:pricing' %}">Détail</a></span></div></div>
-      <div class="guarantee">{% icon "package" %}<div><b>Remise sécurisée</b><span class="muted">Colis remis contre un code envoyé par SMS.</span></div></div>
-      <div class="guarantee">{% icon "message-circle" %}<div><b>Non conforme ?</b><span class="muted">Réclamation, avoir ou remboursement.</span></div></div>
+      <div class="guarantee">{% icon "box-seam" %}<div><b>Remise sécurisée</b><span class="muted">Colis remis contre un code envoyé par SMS.</span></div></div>
+      <div class="guarantee">{% icon "chat-dots" %}<div><b>Non conforme ?</b><span class="muted">Réclamation, avoir ou remboursement.</span></div></div>
     </aside>
   </div>
 

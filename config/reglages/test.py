@@ -7,3 +7,5 @@ CELERY_TASK_ALWAYS_EAGER = True
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 # Django force DEBUG=False pendant les tests : l'agrégateur simulé est autorisé explicitement.
 PAYMENT_ALLOW_SIMULATED = True
+# Icône inconnue = erreur en test (en production : icône neutre + journal).
+ICONS_STRICT = True

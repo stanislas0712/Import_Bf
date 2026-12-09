@@ -1,55 +1,81 @@
+import logging
 import re
 from functools import lru_cache
 from pathlib import Path
 
 from django import template
+from django.conf import settings
 from django.contrib.staticfiles import finders
 from django.templatetags.static import static
 from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 
 register = template.Library()
+logger = logging.getLogger(__name__)
 
-# Icône Lucide (static/icones/sprite.svg) selon un mot du slug de la catégorie.
-# L'ordre compte : la première correspondance l'emporte.
+# Icône Bootstrap Icons (static/icones/sprite.svg, construit par `manage.py build_icons`)
+# selon un mot du slug de la catégorie. L'ordre compte : la première correspondance l'emporte.
 CATEGORY_ICONS = {
-    "telephone": "smartphone",
+    "telephone": "phone",
     "ecouteur": "headphones",
     "chargeur": "battery-charging",
-    "mode": "shirt",
-    "chaussure": "footprints",
-    "cosmetique": "sparkles",
-    "beaute": "sparkles",
-    "electromenager": "plug",
-    "cuisine": "cooking-pot",
-    "moto": "motorbike",
+    "mode": "bag",
     "sac": "handbag",
     "montre": "watch",
+    "cosmetique": "stars",
+    "beaute": "stars",
+    "electromenager": "plug",
+    "cuisine": "cup-hot",
+    "moto": "bicycle",
 }
-DEFAULT_CATEGORY_ICON = "package"
+DEFAULT_CATEGORY_ICON = "box-seam"
+# Rendue en production à la place d'un nom inconnu (l'erreur part dans le journal).
+FALLBACK_ICON = "square"
+# Icônes appelées depuis le code Python ou réservées (avis, photo absente).
+EXTRA_ICONS = {"check-lg", "image", "star", "star-fill", "star-half"}
 
 SPRITE = "icones/sprite.svg"
+PREFIX = "bi-"
 
 
 @lru_cache
 def available_icons() -> frozenset:
     path = finders.find(SPRITE)
-    return (
-        frozenset(re.findall(r'<symbol id="([^"]+)"', Path(path).read_text("utf8"))) if path else frozenset()
-    )
+    if not path:
+        return frozenset()
+    return frozenset(re.findall(rf'<symbol id="{PREFIX}([^"]+)"', Path(path).read_text("utf8")))
 
 
 @register.simple_tag
 def icon(name, css_class="", label=""):
-    """Icône du sprite Lucide : {% icon "shopping-cart" %}, {% icon "check" "icon-sm" %}.
+    """Icône du sprite Bootstrap Icons : {% icon "cart3" %}, {% icon "check-lg" "icon-sm" %}.
 
     Décorative par défaut (masquée aux lecteurs d'écran) ; avec label, elle est annoncée.
+    Nom inconnu : erreur en développement et en test, icône neutre + journal en production.
     """
     if name not in available_icons():
-        raise template.TemplateSyntaxError(f"Icône inconnue « {name} » : l'ajouter à {SPRITE}.")
+        if getattr(settings, "ICONS_STRICT", settings.DEBUG):
+            raise template.TemplateSyntaxError(
+                f"Icône inconnue « {name} » : l'ajouter puis lancer `manage.py build_icons`."
+            )
+        logger.error("Icône inconnue : %s", name)
+        name = FALLBACK_ICON
     classes = f"icon {css_class}".strip()
-    a11y = format_html('role="img" aria-label="{}"', label) if label else mark_safe('aria-hidden="true"')  # nosec B308 (texte constant)
-    return format_html('<svg class="{}" {}><use href="{}#{}"/></svg>', classes, a11y, static(SPRITE), name)
+    if label:
+        return format_html(
+            '<svg class="{}" role="img" aria-label="{}" focusable="false"><use href="{}#{}{}"></use></svg>',
+            classes,
+            label,
+            static(SPRITE),
+            PREFIX,
+            name,
+        )
+    return format_html(
+        '<svg class="{}" aria-hidden="true" focusable="false"><use href="{}#{}{}"></use></svg>',
+        classes,
+        static(SPRITE),
+        PREFIX,
+        name,
+    )
 
 
 @register.filter

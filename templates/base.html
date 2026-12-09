@@ -44,19 +44,19 @@
       </form>
       <nav class="header-actions">
         {% if user.is_authenticated %}
-          <a class="header-action" href="{% url 'orders:list' %}">{% icon "user" %}<span class="lbl">{{ user.get_short_name|truncatechars:12 }}</span></a>
+          <a class="header-action" href="{% url 'orders:list' %}">{% icon "person" %}<span class="lbl">{{ user.get_short_name|truncatechars:12 }}</span></a>
         {% else %}
-          <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
+          <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "person" %}<span class="lbl">Se connecter</span></a>
         {% endif %}
-        <a class="header-action" href="{% url 'orders:list' %}">{% icon "clipboard-list" %}<span class="lbl">Commandes</span></a>
-        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
+        <a class="header-action" href="{% url 'orders:list' %}">{% icon "receipt" %}<span class="lbl">Commandes</span></a>
+        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "cart3" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
       </nav>
     </div>
   </header>
 
   <nav class="subnav" aria-label="Navigation principale">
     <div class="wrap">
-      <a class="all-cats" href="{% url 'catalog:search' %}">{% icon "menu" %}Toutes les catégories</a>
+      <a class="all-cats" href="{% url 'catalog:search' %}">{% icon "list" %}Toutes les catégories</a>
       {% for item in menu_categories %}<a class="hide-sm" href="{% url 'catalog:category' item.category.slug %}">{{ item.category.name }}</a>{% endfor %}
       <a href="{% url 'catalog:search' %}?revendeur=1"><span class="pill">Prix dégressifs</span></a>
     </div>
@@ -94,11 +94,11 @@
 
   <nav class="mobile-tabs" aria-label="Navigation mobile">
     <a href="{% url 'catalog:home' %}">{% icon "house" %}Accueil</a>
-    <a href="{% url 'catalog:search' %}">{% icon "layout-grid" %}Catégories</a>
-    <a href="{% url 'orders:cart' %}">{% icon "shopping-cart" %}Panier{% include "commandes/_cart_badge.html" %}</a>
-    <a href="{% url 'orders:list' %}">{% icon "user" %}Compte</a>
+    <a href="{% url 'catalog:search' %}">{% icon "grid" %}Catégories</a>
+    <a href="{% url 'orders:cart' %}">{% icon "cart3" %}Panier{% include "commandes/_cart_badge.html" %}</a>
+    <a href="{% url 'orders:list' %}">{% icon "person" %}Compte</a>
   </nav>
-  <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check-lg" "icon-sm" %}<span class="toast-text"></span></div>
   {% block scripts %}{% endblock %}
 </body>
 </html>
