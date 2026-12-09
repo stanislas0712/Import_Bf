@@ -24,7 +24,7 @@
         <span class="status {{ order.status }}">{{ order.get_status_display }}</span>
       </div>
       <div class="order-items">
-        {% for item in order.items.all|slice:":5" %}{% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="{{ item.product_name }}" width="64" height="64">{% endif %}{% endwith %}{% endfor %}
+        {% for item in order.items.all|slice:":5" %}{% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="{{ item.product_name }}" width="64" height="64">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}{% endfor %}
         <div style="margin-left:auto;text-align:right">
           <div>Total <b>{{ order.total_xof|fcfa }} FCFA</b></div>
           <a class="btn btn-outline" style="height:34px;margin-top:6px" href="{% url 'orders:detail' order.number %}">Suivre la commande</a>

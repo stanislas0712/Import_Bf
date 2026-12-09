@@ -1,6 +1,6 @@
 {% load store %}<a class="product-card" href="{% url 'catalog:product' p.slug %}">
   <div class="thumb">
-    {% if p.cover %}<img src="{{ p.cover.thumb_url }}" alt="{{ p.cover.alt_text|default:p.name }}" loading="lazy" width="300" height="300">{% endif %}
+    {% if p.cover %}<img src="{{ p.cover.thumb_url }}" alt="{{ p.cover.alt_text|default:p.name }}" loading="lazy" width="300" height="300">{% else %}{% include "catalogue/_photo_vide.html" %}{% endif %}
     {% if p.reseller %}<span class="tag">Prix dégressif</span>{% endif %}
   </div>
   <div class="body">

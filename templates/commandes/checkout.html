@@ -36,7 +36,7 @@
       <div class="card" style="margin-top:14px">
         {% for line in lines %}
           <div class="cart-line">
-            {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% endif %}{% endwith %}
+            {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
             <div><div class="name">{{ line.product.name }}</div><div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.quantity }} × {{ line.unit_price_xof|fcfa }} FCFA</div></div>
             <div class="line-total">{{ line.line_total_xof|fcfa }} FCFA</div>
           </div>

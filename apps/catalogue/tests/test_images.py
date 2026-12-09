@@ -69,3 +69,36 @@ def test_catalog_cards_use_thumbnails(client, pricing_params, product):
         change_status(product, status)
     html = client.get("/produits/").content.decode()
     assert "/thumbs/" in html
+
+
+# --- Aucune image générée : emplacement neutre tant que la fournisseuse n'a pas envoyé de photo --
+
+
+@pytest.mark.django_db
+def test_publishing_still_requires_a_photo(pricing_params, product):
+    from apps.catalogue.services import TransitionError, change_status
+
+    change_status(product, product.Status.IN_REVIEW)
+    change_status(product, product.Status.PRICED)
+    with pytest.raises(TransitionError, match="au moins une photo"):
+        change_status(product, product.Status.PUBLISHED)
+
+
+@pytest.mark.django_db
+def test_product_without_photo_shows_placeholder(client, pricing_params, product):
+    from apps.catalogue.services import change_status
+
+    change_status(product, product.Status.IN_REVIEW)
+    change_status(product, product.Status.PRICED)
+    change_status(product, product.Status.PUBLISHED, require_photo=False)
+    for url in ("/produits/", f"/p/{product.slug}/"):
+        html = client.get(url).content.decode()
+        assert "Photo à venir" in html
+        assert "#bi-image" in html
+
+
+@pytest.mark.django_db
+def test_seed_demo_creates_no_image(settings):
+    settings.DEBUG = True
+    call_command("seed_demo")
+    assert ProductImage.objects.count() == 0

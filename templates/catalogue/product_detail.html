@@ -26,7 +26,7 @@
               <button type="button" class="{% if forloop.first %}active{% endif %}" data-src="{{ img.image.url }}" aria-label="Photo {{ forloop.counter }}"><img src="{{ img.thumb_url }}" alt="" loading="lazy" width="64" height="64"></button>
             {% endfor %}
           </div>
-          <div class="main-img">{% if images %}<img id="main-img" src="{{ images.0.image.url }}" alt="{{ images.0.alt_text|default:product.name }}" width="460" height="460">{% endif %}</div>
+          <div class="main-img">{% if images %}<img id="main-img" src="{{ images.0.image.url }}" alt="{{ images.0.alt_text|default:product.name }}" width="460" height="460">{% else %}{% include "catalogue/_photo_vide.html" %}{% endif %}</div>
         </div>
 
         <div>

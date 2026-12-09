@@ -23,7 +23,7 @@
     <div class="card">
       {% for item in order.items.all %}
         <div class="cart-line">
-          {% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% endif %}{% endwith %}
+          {% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
           <div>
             {% if item.product.slug %}<a class="name" href="{% url 'catalog:product' item.product.slug %}">{{ item.product_name }}</a>{% else %}<span class="name">{{ item.product_name }}</span>{% endif %}
             <div class="meta">{% if item.variant_label %}{{ item.variant_label }} · {% endif %}{{ item.quantity }} × {{ item.unit_price_xof|fcfa }} FCFA</div>

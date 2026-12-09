@@ -6,16 +6,13 @@ Crée les paramètres de prix, une fournisseuse (identifiants : DEMO_SUPPLIER_*)
 les catégories de départ du cahier des charges (§ 9) et ~30 produits publiés avec photos générées.
 """
 
-import io
 import random
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
-from PIL import Image, ImageDraw, ImageFont
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
 from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier, ProductVariant
@@ -376,52 +373,15 @@ PRODUCTS = [
 DEMO_SUPPLIER_PHONE = "+8613800000000"
 DEMO_SUPPLIER_PASSWORD = "demo-fournisseuse-2026"
 
-PALETTE = ["#ff6a00", "#1f6feb", "#e4393c", "#00a870", "#7b5cff", "#f5a623", "#222222"]
 
-
-def _font(size):
-    for path in ("C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf", "DejaVuSans-Bold.ttf"):
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
-
-
-def make_image(title, bg, accent, index):
-    """Visuel de démonstration (WebP léger) : fond pastel, forme produit et nom."""
-    size = 600
-    img = Image.new("RGB", (size, size), bg)
-    draw = ImageDraw.Draw(img)
-    rnd = random.Random(f"{title}{index}")
-    cx, cy = size // 2 + rnd.randint(-30, 30), 250 + rnd.randint(-20, 20)
-    r = 140 + rnd.randint(-20, 30)
-    draw.ellipse((cx - r - 30, cy - r - 30, cx + r + 30, cy + r + 30), fill="#ffffff")
-    shape = (index + len(title)) % 3
-    if shape == 0:
-        draw.rounded_rectangle((cx - r, cy - r * 0.8, cx + r, cy + r * 0.8), radius=40, fill=accent)
-    elif shape == 1:
-        draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=accent)
-    else:
-        draw.polygon([(cx, cy - r), (cx + r, cy + r * 0.8), (cx - r, cy + r * 0.8)], fill=accent)
-    draw.ellipse((cx - r * 0.35, cy - r * 0.35, cx + r * 0.35, cy + r * 0.35), fill="#ffffff")
-    words, lines, line = title.split(), [], ""
-    font = _font(34)
-    for word in words:
-        trial = f"{line} {word}".strip()
-        if draw.textlength(trial, font=font) > size - 80:
-            lines.append(line)
-            line = word
-        else:
-            line = trial
-    lines.append(line)
-    y = 450
-    for text in lines[:3]:
-        draw.text(((size - draw.textlength(text, font=font)) / 2, y), text, font=font, fill="#333333")
-        y += 42
-    buffer = io.BytesIO()
-    img.save(buffer, "WEBP", quality=70)
-    return ContentFile(buffer.getvalue())
+def _remove_generated_images():
+    """Supprime les anciens visuels générés (media/products/…/demo-*.webp) et leurs lignes."""
+    old = ProductImage.objects.filter(image__contains="/demo-")
+    for image in old:
+        image.image.delete(save=False)
+        if image.thumbnail:
+            image.thumbnail.delete(save=False)
+    old.delete()
 
 
 class Command(BaseCommand):
@@ -441,6 +401,7 @@ class Command(BaseCommand):
         if not supplier.password or not supplier.has_usable_password():
             supplier.set_password(DEMO_SUPPLIER_PASSWORD)
             supplier.save(update_fields=["password"])
+        _remove_generated_images()
         if reset:
             Product.objects.filter(supplier=supplier, order_items__isnull=True).delete()
 
@@ -466,8 +427,8 @@ class Command(BaseCommand):
                 mode=FreightMode.SEA, price_per_cbm_xof=260000, transit_days_min=45, transit_days_max=70
             )
 
-        subcats, colors = {}, {}
-        for position, (name, slug, color, children) in enumerate(CATEGORIES):
+        subcats = {}
+        for position, (name, slug, _color, children) in enumerate(CATEGORIES):
             parent, _ = Category.objects.get_or_create(
                 slug=slug, defaults={"name": name, "position": position}
             )
@@ -477,10 +438,9 @@ class Command(BaseCommand):
                     defaults={"name": child, "parent": parent, "position": i},
                 )
                 subcats[child] = sub
-                colors[child] = color
 
         created = 0
-        for i, (cat, name, desc, cny, kg, dims, moq, tiers, variants) in enumerate(PRODUCTS):
+        for cat, name, desc, cny, kg, dims, moq, tiers, variants in PRODUCTS:
             existing = Product.objects.filter(name=name).first()
             if existing:
                 # Relance : on remet le produit dans sa catégorie (sous-catégories réorganisées).
@@ -503,21 +463,17 @@ class Command(BaseCommand):
                 stock=random.Random(name).randint(40, 500),
                 category=subcats[cat],
             )
-            for n in range(3):
-                accent = PALETTE[(i + n * 2) % len(PALETTE)]
-                image = ProductImage(product=product, position=n, alt_text=name)
-                image.image.save(
-                    f"demo-{product.pk}-{n}.webp", make_image(name, colors[cat], accent, n), save=False
-                )
-                image.save()
             for min_qty, discount in tiers:
                 ProductPriceTier.objects.create(
                     product=product, min_qty=min_qty, discount_rate=Decimal(discount)
                 )
             for label in variants:
                 ProductVariant.objects.create(product=product, label_original=label, label=label, stock=50)
-            for status in (Product.Status.IN_REVIEW, Product.Status.PRICED, Product.Status.PUBLISHED):
-                change_status(product, status)
+            # Pas de photo inventée : la fiche affiche « Photo à venir » jusqu'aux vraies photos
+            # de la fournisseuse. Publication sans photo réservée à la démo (DEBUG).
+            change_status(product, Product.Status.IN_REVIEW)
+            change_status(product, Product.Status.PRICED)
+            change_status(product, Product.Status.PUBLISHED, require_photo=False)
             created += 1
 
         from django.core.cache import cache

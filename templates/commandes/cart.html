@@ -10,7 +10,7 @@
     <div class="card">
       {% for line in lines %}
         <div class="cart-line">
-          {% with img=line.product.images.all.0 %}<a href="{% url 'catalog:product' line.product.slug %}">{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% endif %}</a>{% endwith %}
+          {% with img=line.product.images.all.0 %}<a href="{% url 'catalog:product' line.product.slug %}">{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}</a>{% endwith %}
           <div>
             <a class="name" href="{% url 'catalog:product' line.product.slug %}">{{ line.product.name }}</a>
             <div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.unit_price_xof|fcfa }} FCFA / pièce{% if line.product.estimated_days_max %} · arrivée en {{ line.product.estimated_days_min }}–{{ line.product.estimated_days_max }} j{% endif %}</div>

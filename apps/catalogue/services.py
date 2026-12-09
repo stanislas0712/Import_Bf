@@ -69,7 +69,7 @@ def apply_price(product: Product, ctx: PricingContext) -> int | None:
     return old_price
 
 
-def _check_can_publish(product: Product):
+def _check_can_publish(product: Product, require_photo: bool = True):
     missing = []
     if not product.name:
         missing.append("nom en français")
@@ -77,14 +77,22 @@ def _check_can_publish(product: Product):
         missing.append("catégorie")
     if product.price_xof is None:
         missing.append("prix calculé")
-    if not product.images.exists():
+    if require_photo and not product.images.exists():
         missing.append("au moins une photo")
     if missing:
         raise TransitionError("Impossible de publier : " + ", ".join(missing) + ".")
 
 
 @transaction.atomic
-def change_status(product: Product, to_status, *, by=None, note="", ctx: PricingContext | None = None):
+def change_status(
+    product: Product,
+    to_status,
+    *,
+    by=None,
+    note="",
+    ctx: PricingContext | None = None,
+    require_photo: bool = True,
+):
     """Fait passer le produit au statut demandé en vérifiant les règles du circuit."""
     from_status = product.status
     if to_status not in ALLOWED_TRANSITIONS.get(from_status, set()):
@@ -102,7 +110,7 @@ def change_status(product: Product, to_status, *, by=None, note="", ctx: Pricing
             raise TransitionError(str(exc)) from exc
         product.price_alert = False
     elif to_status == S.PUBLISHED:
-        _check_can_publish(product)
+        _check_can_publish(product, require_photo)
         if product.published_at is None:
             product.published_at = timezone.now()
         if not product.slug:
