@@ -56,7 +56,7 @@
           <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
         {% endif %}
         <a class="header-action hide-sm" href="{% url 'orders:list' %}">{% icon "receipt" %}<span class="lbl">Commandes</span></a>
-        <a class="header-action" href="{% url 'orders:cart' %}">{% icon "cart-shopping" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
+        <a class="header-action" href="{% url 'orders:cart' %}" data-cart-link x-data="cartLink" x-on:click.prevent="open">{% icon "cart-shopping" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
       </nav>
     </div>
   </header>
@@ -102,10 +102,18 @@
   <nav class="mobile-tabs" aria-label="Navigation mobile">
     <a href="{% url 'catalog:home' %}">{% icon "house" %}Accueil</a>
     <a href="{% url 'catalog:search' %}">{% icon "table-cells-large" %}Catégories</a>
-    <a href="{% url 'orders:cart' %}">{% icon "cart-shopping" %}Panier{% include "commandes/_cart_badge.html" %}</a>
+    <a href="{% url 'orders:cart' %}" data-cart-link x-data="cartLink" x-on:click.prevent="open">{% icon "cart-shopping" %}Panier{% include "commandes/_cart_badge.html" %}</a>
     <a href="{% url 'orders:list' %}">{% icon "user" %}Compte</a>
   </nav>
-  <div class="toast" id="toast" role="status" aria-live="polite">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>
+  {# Panier latéral : contenu chargé à l'ouverture (orders:cart_drawer). Sans JavaScript, /panier/. #}
+  <dialog class="drawer" id="tiroir-panier" aria-labelledby="tiroir-titre" data-url="{% url 'orders:cart_drawer' %}" x-data="cartDrawer" x-on:open-cart.window="show" x-on:click="backdrop" x-on:close="closed">
+    <div class="drawer-body" id="tiroir-contenu" aria-busy="true">
+      <div class="drawer-head"><h2 id="tiroir-titre">Mon panier</h2></div>
+      <div class="skeleton-list" aria-hidden="true"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
+    </div>
+  </dialog>
+  <div class="sr-only" id="annonce" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" aria-hidden="true">{% icon "check" "icon-sm" %}<span class="toast-text"></span></div>
   {% block scripts %}{% endblock %}
 </body>
 </html>

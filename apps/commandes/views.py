@@ -22,15 +22,25 @@ def _qty(value, default=1):
         return default
 
 
-def cart_view(request):
+def _cart_context(request):
     cart = Cart(request)
     lines = cart.lines()
     subtotal = cart.subtotal(lines)
-    return render(
-        request,
-        "commandes/cart.html",
-        {"lines": lines, "subtotal": subtotal, "deposit": services.compute_deposit(lines, subtotal)},
-    )
+    return {
+        "lines": lines,
+        "subtotal": subtotal,
+        "deposit": services.compute_deposit(lines, subtotal),
+        "cart_count": cart.count,
+    }
+
+
+def cart_view(request):
+    return render(request, "commandes/cart.html", _cart_context(request))
+
+
+def cart_drawer(request):
+    """Contenu du panier latéral (chargé par htmx). Sans JavaScript, le lien mène à /panier/."""
+    return render(request, "commandes/_tiroir.html", _cart_context(request))
 
 
 @require_POST
@@ -65,6 +75,8 @@ def cart_update(request, key):
         cart.remove(key)
     else:
         cart.set(key, _qty(request.POST.get("quantity")))
+    if request.htmx and request.POST.get("from") == "tiroir":
+        return render(request, "commandes/_tiroir.html", {**_cart_context(request), "oob": True})
     return redirect("orders:cart")
 
 

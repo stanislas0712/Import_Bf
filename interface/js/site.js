@@ -4,6 +4,7 @@
    composants sont déclarés ici avec Alpine.data et les attributs n'appellent que leurs noms. */
 import Alpine from "@alpinejs/csp";
 
+import { registerCart } from "./panier.js";
 import "./photos.js";
 
 const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
@@ -28,6 +29,7 @@ Alpine.data("theme", () => ({
   },
 }));
 
+registerCart(Alpine);
 window.Alpine = Alpine;
 Alpine.start();
 
@@ -37,11 +39,21 @@ document.addEventListener("submit", (e) => {
   if (msg && !window.confirm(msg)) e.preventDefault();
 }, true);
 
-// Notification « Ajouté au panier » (événement HTMX envoyé par le serveur)
-document.addEventListener("cart-added", () => {
-  const t = document.getElementById("toast");
-  if (!t) return;
-  t.querySelector(".toast-text").textContent = "Ajouté au panier";
-  t.classList.add("show");
-  setTimeout(() => t.classList.remove("show"), 1800);
-});
+// En-tête compact au défilement : la recherche reste accessible. Écart entre les deux
+// seuils pour éviter qu'il ne clignote quand la page change de hauteur.
+const header = document.querySelector(".header");
+if (header) {
+  let compact = false;
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const y = window.scrollY;
+    if (!compact && y > 140) compact = true;
+    else if (compact && y < 40) compact = false;
+    header.classList.toggle("is-compact", compact);
+  };
+  window.addEventListener("scroll", () => {
+    if (!queued) { queued = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+}

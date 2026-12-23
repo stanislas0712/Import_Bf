@@ -1,0 +1,41 @@
+{% load store %}{# Contenu du panier latéral (base.html, <dialog id="tiroir-panier">), rechargé par htmx. #}
+<div class="drawer-head">
+  <h2 id="tiroir-titre">Mon panier{% if cart_count %} <span class="muted">· {{ cart_count }} article{{ cart_count|pluriel }}</span>{% endif %}</h2>
+  <button class="drawer-close" type="button" x-on:click="close" aria-label="Fermer le panier">{% icon "xmark" %}</button>
+</div>
+{% if lines %}
+  <ul class="drawer-lines">
+    {% for line in lines %}
+      <li class="drawer-line">
+        {% with img=line.product.images.all.0 %}<a href="{% url 'catalog:product' line.product.slug %}" tabindex="-1">{% if img %}<img src="{{ img.thumb_url }}" alt="" width="64" height="64" loading="lazy">{% else %}<span class="photo-vide photo-vide-xs">{% icon "image" %}</span>{% endif %}</a>{% endwith %}
+        <div class="drawer-line-body">
+          <a class="name" href="{% url 'catalog:product' line.product.slug %}">{{ line.product.name }}</a>
+          <div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.unit_price_xof|fcfa }} / pièce</div>
+          {% if line.discount_rate %}<div class="good">Prix revendeur (−{% widthratio line.discount_rate 1 100 %} %)</div>{% endif %}
+          {% if line.below_minimum %}<div class="warn">Minimum {{ line.product.min_order_qty }} pièces.</div>{% endif %}
+          <form class="drawer-qty" method="post" action="{% url 'orders:cart_update' line.key %}" hx-post="{% url 'orders:cart_update' line.key %}" hx-target="#tiroir-contenu" hx-swap="innerHTML">
+            {% csrf_token %}<input type="hidden" name="from" value="tiroir">
+            <button class="stepper-btn" type="submit" name="quantity" value="{{ line.quantity|add:'-1' }}" aria-label="Retirer une pièce de {{ line.product.name }}">−</button>
+            <span class="drawer-q" aria-label="Quantité">{{ line.quantity }}</span>
+            <button class="stepper-btn" type="submit" name="quantity" value="{{ line.quantity|add:'1' }}" aria-label="Ajouter une pièce de {{ line.product.name }}">+</button>
+            <button class="link-btn" type="submit" name="remove" value="1">Retirer</button>
+          </form>
+        </div>
+        <b class="drawer-total">{{ line.line_total_xof|fcfa }}</b>
+      </li>
+    {% endfor %}
+  </ul>
+  <div class="drawer-foot">
+    <div class="row total"><span>Total</span><b>{{ subtotal|fcfa }}</b></div>
+    <div class="deposit">À payer maintenant : <b>acompte de {{ deposit|fcfa }}</b>. Le solde est demandé à l’arrivée au Burkina.</div>
+    <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>
+    <a class="btn btn-block" href="{% url 'orders:cart' %}">Voir le panier</a>
+  </div>
+{% else %}
+  <div class="drawer-empty">
+    {% icon "cart-shopping" "icon-lg" %}
+    <p>Votre panier est vide.</p>
+    <a class="btn btn-primary" href="{% url 'catalog:search' %}">Voir le catalogue</a>
+  </div>
+{% endif %}
+{% if oob %}{% include "commandes/_cart_badge.html" %}{% endif %}

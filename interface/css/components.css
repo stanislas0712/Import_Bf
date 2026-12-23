@@ -204,3 +204,74 @@ textarea.field { height: auto; padding: 10px; }
   .mobile-tabs .badge { right: calc(50% - 22px); top: -4px; }
   body { padding-bottom: 64px; }
 }
+
+/* ---------- En-tête compact au défilement (interface/js/site.js) ---------- */
+@supports ((backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px))) {
+  .header { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px); }
+}
+.header { transition: box-shadow var(--dur); }
+.header.is-compact { box-shadow: var(--shadow); }
+.header .logo { transform-origin: left center; transition: transform var(--dur) var(--ease); }
+.header .logo small { transition: opacity var(--dur-fast); }
+@media (min-width: 641px) {
+  .header.is-compact .wrap { height: 60px; }
+  .header.is-compact .logo { transform: scale(.86); }
+  .header.is-compact .logo small { opacity: 0; }
+}
+@media (max-width: 640px) {
+  /* Téléphone : seule la recherche reste ; panier et compte sont dans la barre du bas. */
+  .header.is-compact .logo, .header.is-compact .header-actions { display: none; }
+}
+
+/* ---------- Panier latéral (dialog, interface/js/panier.js) ---------- */
+html.drawer-open { overflow: hidden; }
+.drawer { margin: 0 0 0 auto; padding: 0; border: 0; width: min(420px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); }
+.drawer::backdrop { background: rgba(0, 0, 0, .45); }
+.drawer[open] { animation: tiroir-entree var(--dur) var(--ease-out); }
+.drawer[open]::backdrop { animation: fondu var(--dur) ease; }
+@keyframes tiroir-entree { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+.drawer-body { display: flex; flex-direction: column; height: 100%; }
+.drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); }
+.drawer-head h2 { margin: 0; font-size: var(--fs-lg); }
+.drawer-close { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: none; display: grid; place-items: center; }
+.drawer-close:hover { background: var(--surface-2); }
+.drawer-lines { list-style: none; margin: 0; padding: 0 var(--sp-5); overflow-y: auto; flex: 1; }
+.drawer-line { display: grid; grid-template-columns: 64px 1fr auto; gap: var(--sp-3); padding: var(--sp-4) 0; border-bottom: 1px solid var(--line); align-items: start; }
+.drawer-line img { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-3); }
+.drawer-line .name { font-weight: var(--fw-semibold); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.drawer-line .meta { font-size: var(--fs-sm); color: var(--text-3); }
+.drawer-total { white-space: nowrap; }
+.drawer-qty { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); }
+.stepper-btn { width: 36px; height: 36px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); font-size: var(--fs-lg); line-height: 1; display: grid; place-items: center; transition: background-color var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.stepper-btn:hover { background: var(--surface-2); }
+.stepper-btn:active { transform: scale(.9); }
+.drawer-q { min-width: 2ch; text-align: center; font-weight: var(--fw-semibold); }
+.drawer-qty .link-btn { margin-left: auto; min-height: 36px; }
+.drawer-foot { padding: var(--sp-4) var(--sp-5) calc(var(--sp-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; gap: 10px; background: var(--surface); }
+.drawer-foot .row { display: flex; justify-content: space-between; font-size: var(--fs-lg); }
+.drawer-foot .deposit { background: var(--brand-soft); border-radius: var(--radius-sm); padding: 10px var(--sp-3); font-size: var(--fs-sm); }
+.drawer-foot .deposit b { color: var(--brand-text); }
+.drawer-empty { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--sp-3); padding: var(--sp-8); color: var(--text-3); text-align: center; }
+.photo-vide-xs { width: 64px; height: 64px; border-radius: var(--radius-sm); }
+.photo-vide-xs .icon { width: 22px; height: 22px; }
+
+/* Squelettes de chargement */
+.skeleton-list { display: grid; gap: var(--sp-4); padding: var(--sp-5); }
+.skeleton { display: block; height: 64px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface-3) 25%, var(--surface-2) 50%, var(--surface-3) 75%); background-size: 200% 100%; animation: reflet 1.2s linear infinite; }
+@keyframes reflet { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Photo qui vole vers le panier */
+.fly-ghost { position: fixed; z-index: 60; margin: 0; border-radius: var(--radius); object-fit: cover; pointer-events: none; box-shadow: var(--shadow-lg); will-change: transform, opacity; }
+
+/* ---------- Retours visuels htmx ---------- */
+.htmx-request.btn, .htmx-request .btn, form.htmx-request button { opacity: .7; cursor: progress; }
+.htmx-added { animation: fondu var(--dur) ease; }
+
+/* ---------- Transitions entre pages (View Transitions API ; sinon aucune) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .header { view-transition-name: entete; }
+  .mobile-tabs { view-transition-name: onglets; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+}
