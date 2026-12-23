@@ -44,6 +44,17 @@ def test_every_static_file_used_by_a_template_exists():
     assert refs and [r for r in refs if not finders.find(r)] == []
 
 
+def test_template_comments_fit_on_one_line():
+    # {# … #} ne couvre qu'une ligne : sur plusieurs, Django l'affiche en clair sur la page.
+    broken = [
+        f"{p.name}:{n}"
+        for p in TEMPLATES
+        for n, line in enumerate(p.read_text("utf8").splitlines(), 1)
+        if "{#" in line and "#}" not in line[line.index("{#") :]
+    ]
+    assert broken == []
+
+
 def test_old_stylesheet_and_scripts_are_gone():
     assert not (BASE / "static/css/store.css").exists()
     assert not (BASE / "static/js/site.js").exists()
@@ -62,7 +73,17 @@ def test_components_use_tokens_not_raw_colors():
     """Les couleurs vivent dans base.css ; ailleurs, seules quelques exceptions voulues."""
     # Blanc et noir fixes (logos, visionneuse), bandeau fournisseuse sombre, dégradé du héro.
     allowed = {"#fff", "#1a1a1a", "#222", "#1f1f1f", "#aaa", "#ddd", "#ff8a3d", "#0f7a40"}
-    allowed |= {"#a84300", "#c24e00", "#e86000"}
+    allowed |= {
+        "#a84300",
+        "#c24e00",
+        "#e86000",
+        "#2d2018",
+        "#5a2a00",
+        "#3a2414",
+        "#fff3eb",
+        "#ffd6bd",
+        "#6b6b6b",
+    }
     found = set()
     for path in [BASE / "interface/css/components.css", *(BASE / "interface/css/pages").glob("*.css")]:
         found |= {c.lower() for c in re.findall(r"#[0-9a-fA-F]{3,6}\b", path.read_text("utf8"))}

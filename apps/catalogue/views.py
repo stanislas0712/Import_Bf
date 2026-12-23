@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from . import accueil
 from .formats import fcfa
 from .models import Category, Product, ProductImage, ProductVariant
 from .storefront import (
@@ -76,22 +77,23 @@ def _int_param(request, name):
 
 def home(request):
     products = published_products()
-    top_categories = (
-        Category.objects.filter(parent__isnull=True, is_active=True)
-        .prefetch_related("children")
-        .order_by("position", "name")
-    )
+    categories = accueil.top_categories()
     sections = []
-    for category in top_categories:
+    for category in categories:
         ids = [category.pk, *[c.pk for c in category.children.all() if c.is_active]]
         items = _decorate(list(products.filter(category_id__in=ids).order_by("-published_at")[:8]))
         if items:
             sections.append({"category": category, "products": items})
+    deals = _decorate(list(products.filter(reseller_filter()).order_by("?")[:10]))
+    summaries = accueil.category_summaries(categories)
     context = {
         "new_arrivals": _decorate(list(products.order_by("-published_at")[:12])),
-        "deals": _decorate(list(products.filter(reseller_filter()).order_by("?")[:8])),
+        "deals": deals,
         "sections": sections,
-        "top_categories": top_categories,
+        "top_categories": categories,
+        "bento": summaries,
+        "slides": accueil.hero_slides(summaries, bool(deals)),
+        "stats": accueil.stats(),
     }
     return render(request, "catalogue/home.html", context)
 

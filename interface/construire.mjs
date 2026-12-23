@@ -11,7 +11,7 @@ const common = { banner, bundle: true, minify: true, legalComments: "linked", lo
 const builds = [
   {
     ...common,
-    entryPoints: ["interface/js/theme.js", "interface/js/site.js", "interface/js/produit.js", "interface/js/commande.js"],
+    entryPoints: ["interface/js/theme.js", "interface/js/site.js", "interface/js/accueil.js", "interface/js/produit.js", "interface/js/commande.js"],
     outdir: "static/js/dist",
     format: "iife",
   },

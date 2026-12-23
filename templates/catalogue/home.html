@@ -15,18 +15,48 @@
       </ul>
     </nav>
 
-    <div class="banner">
-      <span class="eyebrow">Importé de Chine pour vous</span>
-      <h1>Les prix d’usine chinois, payés en FCFA, livrés à Ouaga.</h1>
-      <p>Prix tout compris : achat, transport, dédouanement. Payez un acompte par Mobile Money, le solde à l’arrivée.</p>
-      <div><a class="btn btn-lg" href="{% url 'catalog:search' %}">Découvrir le catalogue</a></div>
-      <div class="banner-steps">
-        <span><b>1</b>Commandez</span>
-        <span><b>2</b>Payez l’acompte</span>
-        <span><b>3</b>Suivez le fret</span>
-        <span><b>4</b>Récupérez à Ouaga</span>
+    {% comment %}Carrousel : défilement au doigt sans JavaScript (scroll-snap) ; avec, boutons, points et
+       défilement automatique (arrêté au survol, au focus, hors écran et si moins de mouvement).{% endcomment %}
+    <section class="carousel hero-carousel" aria-roledescription="carrousel" aria-label="À la une" x-data="carousel" data-autoplay="6000">
+      <div class="carousel-track" x-ref="track">
+        {% for slide in slides %}
+          <div class="slide banner banner-{{ slide.kind }}" role="group" aria-roledescription="diapositive" aria-label="{{ forloop.counter }} sur {{ slides|length }}">
+            {% if slide.kind == "intro" %}
+              <span class="eyebrow">Importé de Chine pour vous</span>
+              <h1>Les prix d’usine chinois, payés en FCFA, livrés à Ouaga.</h1>
+              <p>Prix tout compris : achat, transport, dédouanement. Payez un acompte par Mobile Money, le solde à l’arrivée.</p>
+              <form class="hero-search" action="{% url 'catalog:search' %}" role="search">
+                <label class="sr-only" for="hero-q">Rechercher un produit</label>
+                <input id="hero-q" type="search" name="q" placeholder="Écouteurs, chaussures, casque moto…" autocomplete="off">
+                <button class="btn" type="submit">{% icon "magnifying-glass" %}Rechercher</button>
+              </form>
+            {% elif slide.kind == "deals" %}
+              <span class="eyebrow">Prix revendeurs</span>
+              <h2>Achetez en gros, payez moins par pièce.</h2>
+              <p>Le prix baisse avec la quantité : idéal pour revendre au marché ou en boutique.</p>
+              <div><a class="btn btn-lg" href="{% url 'catalog:search' %}?revendeur=1">Voir les prix dégressifs</a></div>
+              <span class="slide-art" aria-hidden="true">{% icon "percent" %}</span>
+            {% else %}
+              <span class="eyebrow">Catégorie</span>
+              <h2>{{ slide.category.name }}</h2>
+              <p>{{ slide.count }} produit{{ slide.count|pluriel }} en ligne{% if slide.lowest %}, dès {{ slide.lowest|fcfa }} tout compris{% endif %}.</p>
+              <div><a class="btn btn-lg" href="{% url 'catalog:category' slide.category.slug %}">Voir les produits</a></div>
+              <span class="slide-art" aria-hidden="true">{% icon slide.category|cat_icon %}</span>
+            {% endif %}
+          </div>
+        {% endfor %}
       </div>
-    </div>
+      {% if slides|length > 1 %}
+      <div class="carousel-controls" hidden>
+        <button class="carousel-btn" type="button" x-on:click="prev" aria-label="Diapositive précédente">{% icon "chevron-left" %}</button>
+        <div class="carousel-dots">
+          {% for slide in slides %}<button type="button" data-index="{{ forloop.counter0 }}" x-on:click="dot" aria-label="Aller à la diapositive {{ forloop.counter }}"{% if forloop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+        </div>
+        <button class="carousel-btn" type="button" x-on:click="next" aria-label="Diapositive suivante">{% icon "chevron-right" %}</button>
+        <button class="carousel-btn carousel-play" type="button" x-on:click="toggle" :aria-label="toggleLabel">{% icon "pause" "icon-pause" %}{% icon "play" "icon-play" %}</button>
+      </div>
+      {% endif %}
+    </section>
 
     <aside class="card welcome">
       <div class="avatar">{% icon "user" "icon-lg" %}</div>
@@ -36,7 +66,7 @@
         <a class="btn" href="{% url 'orders:cart' %}">Mon panier</a>
       {% else %}
         <h3>Bienvenue sur {{ SITE_NAME }}</h3>
-        <p class="muted" style="margin:0">Connectez-vous avec votre numéro de téléphone, sans mot de passe.</p>
+        <p class="muted">Connectez-vous avec votre numéro de téléphone, sans mot de passe.</p>
         <a class="btn btn-primary" href="{% url 'accounts:login' %}">Se connecter</a>
         <a class="btn" href="{% url 'accounts:login' %}">Créer un compte</a>
       {% endif %}
@@ -48,24 +78,54 @@
     </aside>
   </section>
 
+  <section class="section how" aria-labelledby="how-title">
+    <div class="section-head"><div><h2 id="how-title">Comment ça marche</h2><p>De la commande au retrait, vous savez toujours où en est votre colis.</p></div><a class="link" href="{% url 'catalog:pricing' %}">Nos prix, tout compris ›</a></div>
+    <ol class="how-steps">
+      <li class="how-step reveal"><span class="how-icon">{% icon "cart-shopping" %}</span><span class="how-n">1</span><h3>Je commande</h3><p>Je choisis mes produits au prix tout compris, affiché en FCFA.</p></li>
+      <li class="how-step reveal"><span class="how-icon">{% icon "mobile-screen-button" %}</span><span class="how-n">2</span><h3>Je paie l’acompte</h3><p>Par Orange Money ou Moov Money. La commande part chez notre partenaire en Chine.</p>{% include "communs/pay_logos.html" %}</li>
+      <li class="how-step reveal"><span class="how-icon">{% icon "plane" %}</span><span class="how-n">3</span><h3>Achat et transit</h3><p>Le produit est acheté, expédié puis dédouané ; je suis chaque étape et je reçois un SMS.</p></li>
+      <li class="how-step reveal"><span class="how-icon">{% icon "box-open" %}</span><span class="how-n">4</span><h3>Je paie le solde et je retire</h3><p>À l’arrivée à Ouagadougou, je paie le solde puis je retire à l’agence ou je me fais livrer, avec mon code de remise.</p></li>
+    </ol>
+  </section>
+
   {% if deals %}
-  <section class="section panel">
+  <section class="section panel deals" aria-labelledby="deals-title" x-data="carousel">
     <div class="section-head">
-      <div><h2 class="with-icon">{% icon "percent" %}Prix revendeurs</h2><p>Plus vous commandez, moins vous payez par pièce.</p></div>
-      <a class="link" href="{% url 'catalog:search' %}?revendeur=1">Voir tout ›</a>
+      <div><h2 id="deals-title" class="with-icon">{% icon "percent" %}Prix revendeurs</h2><p>Plus vous commandez, moins vous payez par pièce.</p></div>
+      <div class="deals-nav">
+        <div class="carousel-controls" hidden>
+          <button class="carousel-btn" type="button" x-on:click="prev" aria-label="Produits précédents">{% icon "chevron-left" %}</button>
+          <button class="carousel-btn" type="button" x-on:click="next" aria-label="Produits suivants">{% icon "chevron-right" %}</button>
+        </div>
+        <a class="link" href="{% url 'catalog:search' %}?revendeur=1">Voir tout ›</a>
+      </div>
     </div>
-    <div class="grid">{% for p in deals %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
+    <div class="carousel-track deal-track" x-ref="track">{% for p in deals %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
   </section>
   {% endif %}
 
-  <section class="section">
-    <div class="section-head"><h2>Parcourir par catégorie</h2></div>
-    <div class="cat-tiles">
-      {% for item in menu_categories %}
-        <a class="cat-tile" href="{% url 'catalog:category' item.category.slug %}"><span class="cat-icon">{% icon item.category|cat_icon %}</span>{{ item.category.name }}</a>
+  {% if bento %}
+  <section class="section" aria-labelledby="bento-title">
+    <div class="section-head"><h2 id="bento-title">Parcourir par catégorie</h2><a class="link" href="{% url 'catalog:search' %}">Tout le catalogue ›</a></div>
+    <div class="bento">
+      {% for b in bento %}
+        <a class="bento-tile" href="{% url 'catalog:category' b.category.slug %}">
+          <span class="cat-icon">{% icon b.category|cat_icon %}</span>
+          <span class="bento-name">{{ b.category.name }}</span>
+          <span class="bento-meta">{{ b.count }} produit{{ b.count|pluriel }}{% if b.lowest %} · dès {{ b.lowest|fcfa }}{% endif %}</span>
+        </a>
       {% endfor %}
     </div>
   </section>
+  {% endif %}
+
+  {% if stats %}
+  <section class="section stats" aria-label="{{ SITE_NAME }} en chiffres">
+    <div><b data-count="{{ stats.delivered }}">{{ stats.delivered|nombre }}</b><span>commandes remises à nos clients</span></div>
+    <div><b data-count="{{ stats.products }}">{{ stats.products|nombre }}</b><span>produits en ligne</span></div>
+    {% if stats.delay_days %}<div><b><span data-count="{{ stats.delay_days }}">{{ stats.delay_days }}</span> jours</b><span>délai moyen constaté, de l’acompte à l’arrivée</span></div>{% endif %}
+  </section>
+  {% endif %}
 
   {% if new_arrivals %}
   <section class="section">
@@ -90,10 +150,12 @@
   {% endfor %}
 
   <section class="section trust">
-    <div>{% icon "tag" %}<p style="margin:0"><b>Prix tout compris</b><span>Achat, fret et douane inclus, en FCFA</span></p></div>
-    <div>{% icon "shield-halved" %}<p style="margin:0"><b>Paiement protégé</b><span>Acompte, puis solde seulement à l’arrivée</span></p></div>
-    <div>{% icon "plane" %}<p style="margin:0"><b>Suivi à chaque étape</b><span>De l’achat en Chine jusqu’à Ouagadougou</span></p></div>
-    <div>{% icon "comment-dots" %}<p style="margin:0"><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
+    <div>{% icon "tag" %}<p><b>Prix tout compris</b><span>Achat, fret et douane inclus, en FCFA</span></p></div>
+    <div>{% icon "shield-halved" %}<p><b>Paiement protégé</b><span>Acompte, puis solde seulement à l’arrivée</span></p></div>
+    <div>{% icon "plane" %}<p><b>Suivi à chaque étape</b><span>De l’achat en Chine jusqu’à Ouagadougou</span></p></div>
+    <div>{% icon "comment-dots" %}<p><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
   </section>
 </div>
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'js/dist/accueil.js' %}" defer></script>{% endblock %}

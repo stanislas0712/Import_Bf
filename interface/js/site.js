@@ -30,8 +30,17 @@ Alpine.data("theme", () => ({
 }));
 
 registerCart(Alpine);
+// Démarrage au DOMContentLoaded, qui suit toujours l'exécution des scripts « defer » : les
+// scripts de page (chargés après celui-ci) déclarent leurs composants avec window.Alpine.data
+// avant. (Pendant un script « defer », readyState vaut déjà « interactive ».)
 window.Alpine = Alpine;
-Alpine.start();
+let started = false;
+const start = () => { if (!started) { started = true; Alpine.start(); } };
+if (document.readyState === "complete") start();
+else {
+  document.addEventListener("DOMContentLoaded", start);
+  window.addEventListener("load", start);
+}
 
 // Confirmation avant envoi : <form data-confirm="Message">
 document.addEventListener("submit", (e) => {
