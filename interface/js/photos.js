@@ -31,7 +31,9 @@
     function start() {
       if (timer) return;
       el.classList.add("live");
-      if (imgs.length > 1) timer = setInterval(function () { show((at + 1) % imgs.length); }, hover ? 1300 : 2600);
+      if (imgs.length < 2) return;
+      timer = setInterval(function () { show((at + 1) % imgs.length); }, hover ? 1300 : 2600);
+      if (hover) show(1); // au survol, la deuxième photo vient tout de suite
     }
     function stop() {
       clearInterval(timer);

@@ -2,6 +2,7 @@ from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.cache import patch_vary_headers
 
 from . import accueil
 from .formats import fcfa
@@ -19,6 +20,10 @@ from .storefront import (
 PAGE_SIZE = 24
 # Photos qui défilent sur une carte du catalogue.
 CARD_PHOTOS = 4
+# Badges des cartes : « Arrivée rapide » jusqu'à ce délai maximal annoncé (jours), « Stock
+# limité » quand le stock déclaré couvre moins de ce nombre de commandes minimales.
+FAST_DAYS = 20
+LOW_STOCK_ORDERS = 3
 
 SORTS = {
     "pertinence": "Pertinence",
@@ -61,6 +66,9 @@ def _decorate(products):
         if not hasattr(product, "from_price"):
             product.from_price = lowest_price(product)
         product.reseller = has_reseller_tier(product)
+        product.fast = bool(product.estimated_days_max) and product.estimated_days_max <= FAST_DAYS
+        # Stock 0 : non déclaré (le produit en rupture est suspendu, donc absent du catalogue).
+        product.low_stock = 0 < product.stock < LOW_STOCK_ORDERS * max(product.min_order_qty, 1)
         imgs = list(product.images.all())
         product.cover = imgs[0] if imgs else None
         product.photos = imgs[:CARD_PHOTOS]
@@ -174,10 +182,21 @@ def product_list(request, slug=None):
         "delay_options": delay_options,
         "delay_base_count": delay_base_count,
         "reseller": bool(request.GET.get("revendeur")),
+        "active_filters": sum(
+            1
+            for v in (price_min, price_max, max_days, request.GET.get("revendeur"))
+            if v not in (None, "", 0)
+        ),
         "querystring": params.urlencode(),
     }
-    template = "catalogue/_product_grid.html" if request.htmx else "catalogue/product_list.html"
-    return render(request, template, context)
+    # Filtres, tri et pages via htmx : seuls les résultats et le formulaire (hors bande) sont
+    # renvoyés. Une restauration d'historique demande la page entière.
+    partial = request.htmx and not request.htmx.history_restore_request
+    template = "catalogue/_resultats.html" if partial else "catalogue/product_list.html"
+    response = render(request, template, {**context, "oob": partial})
+    # Même adresse, deux réponses : le cache du navigateur ne doit pas servir l'une pour l'autre.
+    patch_vary_headers(response, ["HX-Request"])
+    return response
 
 
 def product_detail(request, slug):

@@ -1,7 +1,7 @@
 {% load store %}<a class="product-card" href="{% url 'catalog:product' p.slug %}">
   <div class="thumb"{% if p.cover %} data-photos{% endif %}>
     {% if p.cover %}{% for img in p.photos %}<img {% if forloop.first %}class="on" src="{{ img.thumb_url }}" alt="{{ img.alt_text|default:p.name }}" loading="lazy"{% else %}data-src="{{ img.thumb_url }}" alt=""{% endif %} width="600" height="600">{% endfor %}{% if p.photos|length > 1 %}<span class="dots" aria-hidden="true">{% for img in p.photos %}<i{% if forloop.first %} class="on"{% endif %}></i>{% endfor %}</span>{% endif %}{% else %}{% include "catalogue/_photo_vide.html" %}{% endif %}
-    {% if p.reseller %}<span class="tag">Prix dégressif</span>{% endif %}
+    {% if p.reseller or p.fast or p.low_stock %}<span class="tags">{% if p.reseller %}<span class="tag">{% icon "tags" %}Prix dégressif</span>{% endif %}{% if p.fast %}<span class="tag tag-fast">{% icon "bolt" %}Arrivée rapide</span>{% endif %}{% if p.low_stock %}<span class="tag tag-low">{% icon "hourglass-half" %}Stock limité</span>{% endif %}</span>{% endif %}
   </div>
   <div class="body">
     <div class="title" title="{{ p.name }}">{{ p.name|fr_typo }}</div>

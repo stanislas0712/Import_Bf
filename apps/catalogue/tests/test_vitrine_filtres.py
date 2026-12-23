@@ -146,7 +146,7 @@ def test_reseller_filter_and_badge_agree(client, pricing_params, supplier, categ
     response = client.get("/produits/", {"revendeur": 1})
     assert list(response.context["page"].object_list) == [bulk]
     html = client.get("/produits/").content.decode()
-    assert html.count('<span class="tag">Prix dégressif</span>') == 1
+    assert html.count("Prix dégressif</span>") == 1
     assert small.name in html
 
 

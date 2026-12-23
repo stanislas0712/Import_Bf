@@ -74,11 +74,22 @@
 /* ---------- Carte produit (accueil, catalogue, fiche) ---------- */
 .product-card { background: var(--surface); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; border: 1px solid transparent; transition: box-shadow var(--dur-fast), transform var(--dur-fast) var(--ease); }
 .product-card:hover { box-shadow: var(--shadow); color: inherit; border-color: var(--line); }
+/* Ombre qui suit la carte : elle se soulève au survol (souris seulement, mouvement permis). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+  .product-card:active { transform: translateY(-1px); box-shadow: var(--shadow); }
+}
+.product-card:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
 .panel .product-card { border-color: var(--line); }
 .product-card .thumb { aspect-ratio: 1; background: var(--surface-3); position: relative; overflow: hidden; }
 .product-card .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s ease; }
 .product-card .thumb img.on { opacity: 1; }
-.product-card .tag { position: absolute; left: var(--sp-2); top: var(--sp-2); z-index: 1; background: var(--brand-strong); color: var(--on-brand); font-size: 11px; font-weight: var(--fw-bold); padding: 2px 7px; border-radius: 4px; }
+/* Badges : libellé + icône, jamais la couleur seule. */
+.product-card .tags { position: absolute; left: var(--sp-2); top: var(--sp-2); right: var(--sp-2); z-index: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1); pointer-events: none; }
+.product-card .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--brand-strong); color: var(--on-brand); font-size: 11px; font-weight: var(--fw-bold); line-height: 1.5; padding: 1px 7px; border-radius: 4px; box-shadow: var(--shadow-sm); }
+.product-card .tag .icon { width: 11px; height: 11px; }
+.product-card .tag-fast { background: var(--success-soft); color: var(--success); }
+.product-card .tag-low { background: var(--warning-soft); color: var(--warning); }
 .product-card .dots { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 1; display: flex; justify-content: center; gap: 6px; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .65; box-shadow: 0 0 3px rgba(0, 0, 0, .5); transition: transform .2s, opacity .2s; }
 .dots i.on { opacity: 1; transform: scale(1.35); }
