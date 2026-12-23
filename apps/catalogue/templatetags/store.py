@@ -33,7 +33,18 @@ DEFAULT_CATEGORY_ICON = "box-open"
 # Rendue en production à la place d'un nom inconnu (l'erreur part dans le journal).
 FALLBACK_ICON = "square"
 # Icônes appelées depuis le code Python ou réservées (avis, photo absente).
-EXTRA_ICONS = {"check", "image", "star", "star-half-stroke"}
+# Frise de suivi d'une commande : une icône par étape (libellé + icône + couleur).
+ORDER_STEP_ICONS = {
+    "pending_deposit": "hourglass-half",
+    "deposit_paid": "wallet",
+    "sent_to_supplier": "paper-plane",
+    "purchased": "cart-shopping",
+    "shipped": "plane",
+    "arrived": "warehouse",
+    "balance_paid": "money-bill-wave",
+    "delivered": "handshake",
+}
+EXTRA_ICONS = {"check", "image", "star", "star-half-stroke", *ORDER_STEP_ICONS.values()}
 
 SPRITE = "icones/sprite.svg"
 PREFIX = "fa-"

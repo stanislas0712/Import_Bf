@@ -1,0 +1,56 @@
+{% load store %}{# Contenu de la page panier, remplacé par htmx quand une quantité change (from=panier). #}
+<div id="panier">
+{% if lines %}
+  <div class="two-col">
+    <div class="card">
+      {% for line in lines %}
+        <div class="cart-line">
+          {% with img=line.product.images.all.0 %}<a href="{% url 'catalog:product' line.product.slug %}" tabindex="-1">{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}</a>{% endwith %}
+          <div>
+            <a class="name" href="{% url 'catalog:product' line.product.slug %}">{{ line.product.name }}</a>
+            <div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.unit_price_xof|fcfa }} / pièce{% if line.product.estimated_days_max %} · arrivée en {{ line.product.estimated_days_min }}–{{ line.product.estimated_days_max }} j{% endif %}</div>
+            {% if line.discount_rate %}<div class="good">Prix revendeur appliqué (−{% widthratio line.discount_rate 1 100 %} %)</div>{% endif %}
+            {% if line.below_minimum %}<div class="warn">Minimum {{ line.product.min_order_qty }} pièces pour ce produit.</div>{% endif %}
+            <form class="line-qty" method="post" action="{% url 'orders:cart_update' line.key %}"
+                  hx-post="{% url 'orders:cart_update' line.key %}" hx-target="#panier" hx-swap="outerHTML" hx-trigger="change, submit">
+              {% csrf_token %}<input type="hidden" name="from" value="panier">
+              <div class="stepper stepper-sm">
+                <button id="moins-{{ line.key }}" type="submit" name="delta" value="-1" aria-label="Retirer une pièce de {{ line.product.name }}">−</button>
+                <label class="sr-only" for="q-{{ line.key }}">Quantité de {{ line.product.name }}</label>
+                <input id="q-{{ line.key }}" type="number" name="quantity" min="1" max="10000" value="{{ line.quantity }}" inputmode="numeric">
+                <button id="plus-{{ line.key }}" type="submit" name="delta" value="1" aria-label="Ajouter une pièce de {{ line.product.name }}">+</button>
+              </div>
+              <button class="btn btn-sm update-btn" type="submit">Mettre à jour</button>
+              <button class="link-btn" type="submit" name="remove" value="1">Retirer</button>
+            </form>
+          </div>
+          <div class="line-total">{{ line.line_total_xof|fcfa }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <aside class="card summary">
+      <h2 class="summary-title">Récapitulatif</h2>
+      <div class="row"><span>Sous-total</span><b>{{ subtotal|fcfa }}</b></div>
+      <div class="row muted"><span>Livraison</span><span>choisie à l’étape suivante</span></div>
+      <div class="row total"><span>Total</span><span>{{ subtotal|fcfa }}</span></div>
+      <div class="split">
+        <div class="split-now"><span>À payer maintenant</span><b>{{ deposit|fcfa }}</b><small>acompte</small></div>
+        <div class="split-later"><span>À l’arrivée au Burkina</span><b>{{ balance|fcfa }}</b><small>solde</small></div>
+        <div class="split-bar" aria-hidden="true"><i style="width: {% widthratio deposit subtotal 100 %}%"></i></div>
+        <p class="split-note">Retrait à l’agence. Le solde est le reste de ce total : rien de plus.</p>
+      </div>
+      <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>
+      {% include "communs/prix_tout_compris.html" %}
+      {% include "communs/pay_logos.html" %}
+    </aside>
+  </div>
+{% else %}
+  <div class="empty">
+    {% icon "cart-shopping" %}
+    <h2>Votre panier est vide</h2>
+    <p class="muted">Parcourez le catalogue et ajoutez des produits.</p>
+    <a class="btn btn-primary" href="{% url 'catalog:home' %}">Continuer mes achats</a>
+  </div>
+{% endif %}
+</div>
+{% if oob %}{% include "commandes/_cart_badge.html" %}<div hx-swap-oob="innerHTML:#annonce">{% if lines %}Panier mis à jour. Total {{ subtotal|fcfa }}, acompte {{ deposit|fcfa }}.{% else %}Votre panier est vide.{% endif %}</div>{% endif %}

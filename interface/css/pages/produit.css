@@ -48,11 +48,6 @@
 .variants label:hover span { border-color: var(--brand-line); }
 .variants input:checked + span { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); font-weight: var(--fw-semibold); }
 .variants input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
-.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); overflow: hidden; height: var(--tap); }
-.stepper button { width: var(--tap); height: 100%; border: 0; background: var(--surface-2); font-size: var(--fs-lg); }
-.stepper button:active { background: var(--surface-3); }
-.stepper input { width: 70px; height: 100%; border: 0; text-align: center; outline: none; background: var(--surface); -moz-appearance: textfield; }
-.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .total-line { margin-top: 14px; font-size: 15px; }
 .total-line b { color: var(--brand-text); font-size: 20px; }
 /* ---------- Encadré de confiance : délai, acompte / solde, retrait ---------- */
@@ -63,16 +58,6 @@
 .trust-row b { font-size: var(--fs-base); }
 .trust-row span { color: var(--text-2); }
 .trust-logos { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1); }
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
-.split-now, .split-later { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); }
-.split span, .split small { color: var(--text-2); font-size: var(--fs-xs); }
-.split b { font-size: var(--fs-md); white-space: nowrap; }
-.split-now { border-color: var(--brand-line); }
-.split-now b { color: var(--brand-text); }
-.split-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.split-bar i { display: block; height: 100%; background: var(--brand-strong); border-radius: 3px; transition: width var(--dur) var(--ease); }
-.split-note { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
-.htmx-request .split { opacity: .6; transition: opacity var(--dur-fast) .15s; }
 .cta { display: flex; gap: 10px; margin-top: var(--sp-5); flex-wrap: wrap; }
 .cta .btn { flex: 1 1 160px; padding: 0 var(--sp-4); white-space: normal; text-align: center; }
 .side-card { padding: 18px; display: grid; gap: 14px; position: sticky; top: 92px; }

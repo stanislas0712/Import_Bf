@@ -1,11 +1,15 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.catalogue.models import Product, ProductVariant
+from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
 from apps.comptes.telephone import PhoneError, normalize_phone
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
@@ -13,6 +17,20 @@ from apps.paiements.models import Credit
 from . import services
 from .cart import MAX_QTY, Cart
 from .models import Order
+
+S = Order.Status
+
+# Ce qui se passe maintenant, dit au client sous la frise de suivi.
+NEXT_STEP = {
+    S.PENDING_DEPOSIT: "Payez l’acompte pour lancer l’achat en Chine.",
+    S.DEPOSIT_PAID: "Acompte reçu : nous transmettons votre commande à notre partenaire en Chine.",
+    S.SENT_TO_SUPPLIER: "Notre partenaire en Chine achète vos produits.",
+    S.PURCHASED: "Vos produits sont achetés et seront bientôt expédiés vers Ouagadougou.",
+    S.SHIPPED: "Vos produits sont en route vers Ouagadougou.",
+    S.ARRIVED: "Votre commande est arrivée : payez le solde pour la recevoir.",
+    S.BALANCE_PAID: "Solde reçu : présentez votre code de remise pour recevoir la commande.",
+    S.DELIVERED: "Commande remise. Merci pour votre confiance !",
+}
 
 
 def _qty(value, default=1):
@@ -26,10 +44,12 @@ def _cart_context(request):
     cart = Cart(request)
     lines = cart.lines()
     subtotal = cart.subtotal(lines)
+    deposit = services.compute_deposit(lines, subtotal)
     return {
         "lines": lines,
         "subtotal": subtotal,
-        "deposit": services.compute_deposit(lines, subtotal),
+        "deposit": deposit,
+        "balance": subtotal - deposit,
         "cart_count": cart.count,
     }
 
@@ -91,9 +111,15 @@ def cart_update(request, key):
     if "remove" in request.POST:
         cart.remove(key)
     else:
-        cart.set(key, _qty(request.POST.get("quantity")))
+        quantity = _qty(request.POST.get("quantity"))
+        # Boutons − / + de la page panier : la quantité saisie, plus ou moins une pièce.
+        if request.POST.get("delta") in ("-1", "1"):
+            quantity = max(quantity + int(request.POST["delta"]), 0)
+        cart.set(key, quantity)
     if request.htmx and request.POST.get("from") == "tiroir":
         return render(request, "commandes/_tiroir.html", {**_cart_context(request), "oob": True})
+    if request.htmx and request.POST.get("from") == "panier":
+        return render(request, "commandes/_panier.html", {**_cart_context(request), "oob": True})
     return redirect("orders:cart")
 
 
@@ -186,16 +212,23 @@ def order_detail(request, number):
     )
     reached = {log.to_status for log in order.status_logs.all()} | {order.status}
     dates = {log.to_status: log.created_at for log in order.status_logs.all()}
+    # Arrivée prévue : acompte payé + délai maximal annoncé à la commande.
+    expected = None
+    if order.estimated_days_max and S.DEPOSIT_PAID in dates and S.ARRIVED not in reached:
+        expected = timezone.localtime(dates[S.DEPOSIT_PAID]).date() + timedelta(days=order.estimated_days_max)
     timeline = [
         {
             "status": s,
             "label": s.label,
+            "icon": ORDER_STEP_ICONS[s],
             "done": s in reached,
             "current": s == order.status,
             "date": dates.get(s),
+            "expected": expected if s == S.ARRIVED else None,
         }
         for s in services.TIMELINE
     ]
+    position = next((i for i, step in enumerate(timeline) if step["current"]), 0)
     kind = payments.kind_for(order)
     return render(
         request,
@@ -205,6 +238,10 @@ def order_detail(request, number):
             # Reste à payer pour l'étape en cours, avoir déjà réservé déduit.
             "due": payments.round_up_5(payments.due_amount(order, kind)) if kind else 0,
             "timeline": timeline,
+            "position": position + 1,
+            "progress": position / (len(timeline) - 1),
+            "next_step": NEXT_STEP.get(order.status, ""),
+            "expected": expected,
             "payments": order.payments.exclude(status="initiated"),
             "pending_payment": order.payments.filter(status="pending").first(),
             "credit": Credit.balance(request.user),

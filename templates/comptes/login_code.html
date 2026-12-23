@@ -4,6 +4,8 @@
 
 {% block title %}Code de connexion – {{ SITE_NAME }}{% endblock %}
 
+{% block scripts %}<script src="{% static 'js/dist/compte.js' %}" defer></script>{% endblock %}
+
 {% block content %}
 <div class="wrap">
   <div class="card auth">
@@ -12,8 +14,11 @@
     {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
     <form method="post">
       {% csrf_token %}
-      <label class="sr-only" for="code">Code</label>
-      <input class="field otp-input" id="code" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" required autofocus>
+      <label class="sr-only" for="code">Code à 6 chiffres</label>
+      <div class="otp" data-otp>
+        <input class="field otp-input" id="code" name="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" required autofocus>
+        <div class="otp-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
       <button class="btn btn-primary btn-lg btn-block" type="submit">Se connecter</button>
       <a class="link" href="{% url 'accounts:login' %}">Changer de numéro ou renvoyer un code</a>
     </form>

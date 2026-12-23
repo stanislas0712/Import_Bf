@@ -7,18 +7,30 @@
 {% block content %}
 <div class="wrap">
   <nav class="crumbs"><a href="{% url 'orders:list' %}">Mes commandes</a><span>›</span><span>{{ order.number }}</span></nav>
-  <h1 class="page-title">Commande {{ order.number }} <span class="status {{ order.status }}" style="vertical-align:middle">{{ order.get_status_display }}</span></h1>
+  <h1 class="page-title">Commande {{ order.number }} <span class="status {{ order.status }}">{{ order.get_status_display }}</span></h1>
 
   {% if order.status != "cancelled" %}
-  <div class="card timeline" aria-label="Suivi de la commande">
-    {% for step in timeline %}
-      <div class="step {% if step.done %}done{% endif %} {% if step.current %}current{% endif %}">
-        <div class="dot">{% if step.done %}{% icon "check" "icon-sm" %}{% else %}{{ forloop.counter }}{% endif %}</div>
-        {{ step.label }}
-        {% if step.date %}<div class="muted">{{ step.date|date:"d/m" }}</div>{% endif %}
-      </div>
-    {% endfor %}
-  </div>
+  <section class="card tracking" aria-labelledby="suivi-titre">
+    <div class="tracking-head">
+      <h2 id="suivi-titre">Suivi de la commande</h2>
+      <span class="muted">Étape {{ position }} sur {{ timeline|length }}</span>
+    </div>
+    {% if next_step %}<p class="tracking-now">{{ next_step }}{% if expected %} Arrivée prévue vers le <b>{{ expected|date:"j F" }}</b>.{% endif %}</p>{% endif %}
+    <ol class="timeline" style="--progress: {{ progress|stringformat:'.3f' }}">
+      {% for step in timeline %}
+        <li class="step{% if step.done %} done{% endif %}{% if step.current %} current{% endif %}" style="--i: {{ forloop.counter0 }}"{% if step.current %} aria-current="step"{% endif %}>
+          <span class="dot" aria-hidden="true">{% if step.done and not step.current %}{% icon "check" "icon-sm" %}{% else %}{% icon step.icon "icon-sm" %}{% endif %}</span>
+          <span class="step-text">
+            <span class="step-label">{{ step.label }}</span>
+            <span class="sr-only">{% if step.current %} : étape en cours{% elif step.done %} : terminée{% else %} : à venir{% endif %}</span>
+            {% if step.date %}<time datetime="{{ step.date|date:'c' }}">{{ step.date|date:"j b, H:i" }}</time>{% elif step.expected %}<span class="step-expected">prévue vers le {{ step.expected|date:"j F" }}</span>{% endif %}
+          </span>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% else %}
+  <div class="alert alert-error">Cette commande a été annulée.</div>
   {% endif %}
 
   <div class="two-col" style="margin-top:14px">

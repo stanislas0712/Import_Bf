@@ -286,3 +286,24 @@ html.drawer-open { overflow: hidden; }
   .mobile-tabs { view-transition-name: onglets; }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 }
+
+/* ---------- Répartition acompte / solde (fiche produit, panier) ---------- */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.split-now, .split-later { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); }
+.split span, .split small { color: var(--text-2); font-size: var(--fs-xs); }
+.split b { font-size: var(--fs-md); white-space: nowrap; }
+.split-now { border-color: var(--brand-line); }
+.split-now b { color: var(--brand-text); }
+.split-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.split-bar i { display: block; height: 100%; background: var(--brand-strong); border-radius: 3px; transition: width var(--dur) var(--ease); }
+.split-note { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
+.htmx-request .split { opacity: .6; transition: opacity var(--dur-fast) .15s; }
+
+/* ---------- Quantité − / + (fiche produit, panier) ---------- */
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); overflow: hidden; height: var(--tap); }
+.stepper button { width: var(--tap); height: 100%; border: 0; background: var(--surface-2); font-size: var(--fs-lg); }
+.stepper button:active { background: var(--surface-3); }
+.stepper input { width: 70px; height: 100%; border: 0; text-align: center; outline: none; background: var(--surface); -moz-appearance: textfield; }
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.stepper:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.stepper button { color: var(--text); }

@@ -13,27 +13,63 @@
 .order-items { display: flex; gap: 10px; padding: 14px var(--sp-5); align-items: center; flex-wrap: wrap; }
 .order-items img { width: 64px; height: 64px; border-radius: var(--radius-sm); object-fit: cover; }
 
-/* Frise des 8 étapes : libellé + numéro ou coche + couleur (jamais la couleur seule). */
-.timeline { display: grid; grid-template-columns: repeat(8, 1fr); padding: var(--sp-6) var(--sp-3); }
-.step { text-align: center; position: relative; font-size: var(--fs-xs); color: var(--text-3); padding: 0 var(--sp-1); }
-.step::before { content: ""; position: absolute; top: 13px; left: -50%; width: 100%; height: 3px; background: var(--line); z-index: 0; }
-.step:first-child::before { display: none; }
-.step .dot { width: 28px; height: 28px; border-radius: 50%; background: var(--surface); border: 3px solid var(--line); margin: 0 auto var(--sp-2); position: relative; z-index: 1; display: grid; place-items: center; font-weight: var(--fw-bold); font-size: 11px; }
-.step .dot .icon { width: 16px; height: 16px; }
-.step.done { color: var(--text); }
-.step.done::before { background: var(--brand); }
+/* ---------- Frise des 8 étapes : libellé + icône + couleur (jamais la couleur seule) ---------- */
+.tracking { padding: var(--sp-5) var(--sp-5) var(--sp-6); margin-bottom: 14px; }
+.tracking-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; }
+.tracking-head h2 { margin: 0; font-size: var(--fs-lg); }
+.tracking-head .muted { font-size: var(--fs-sm); }
+.tracking-now { margin: var(--sp-2) 0 var(--sp-5); padding: 10px var(--sp-3); border-radius: var(--radius-sm); background: var(--brand-soft); color: var(--text); }
+.timeline { --dot: 36px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); position: relative; }
+/* Rail gris et rail orange (rempli jusqu'à l'étape en cours) entre le centre de la 1re et de la 8e pastille. */
+.timeline::before, .timeline::after { content: ""; position: absolute; top: calc(var(--dot) / 2 - 2px); left: 6.25%; right: 6.25%; height: 4px; border-radius: 2px; background: var(--line); }
+.timeline::after { background: var(--brand); transform-origin: left center; transform: scaleX(var(--progress, 0)); }
+.step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; padding: 0 var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
+.step .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--surface); border: 3px solid var(--line); display: grid; place-items: center; color: var(--text-3); }
+.step .dot .icon { width: 15px; height: 15px; }
+.step-text { display: grid; gap: 2px; }
+.step-label { line-height: 1.3; }
+.step time, .step-expected { color: var(--text-3); font-variant-numeric: tabular-nums; }
+.step-expected { font-style: italic; }
+.step.done { color: var(--text-2); }
 .step.done .dot { background: var(--brand); border-color: var(--brand); color: #1a1a1a; }
-.step.current .dot { box-shadow: 0 0 0 5px var(--brand-soft); }
-.step.current { font-weight: var(--fw-bold); }
+.step.current { color: var(--text); font-weight: var(--fw-bold); }
+.step.current .dot { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--on-brand); box-shadow: 0 0 0 6px var(--brand-soft); }
+.step:not(.done) .step-label { opacity: .75; }
+
+/* Animation à l'ouverture : le rail se remplit, les étapes apparaissent l'une après l'autre,
+   l'étape en cours pulse doucement. Rien si l'appareil demande moins de mouvement. */
+@media (prefers-reduced-motion: no-preference) {
+  .timeline::after { animation: rail 1.1s var(--ease-out) .2s both; }
+  .step { animation: etape .4s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
+  .step.current .dot { animation: pouls 2.4s ease-in-out 1.3s infinite; }
+}
+@keyframes rail { from { transform: scaleX(0); } }
+@keyframes etape { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pouls { 50% { box-shadow: 0 0 0 10px var(--brand-soft); } }
+
+.stepper-sm { height: 36px; }
+.stepper-sm button { width: 36px; font-size: var(--fs-md); }
+.stepper-sm input { width: 56px; }
+.line-qty { display: flex; gap: var(--sp-2); align-items: center; margin-top: var(--sp-2); flex-wrap: wrap; }
+.btn-sm { min-height: 36px; padding: 0 14px; }
+.summary-title { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
+.cart-line .line-total, .summary .row { font-variant-numeric: tabular-nums; }
+#panier.htmx-request .cart-line .line-total, #panier.htmx-request .summary b { opacity: .55; transition: opacity var(--dur-fast) .1s; }
 
 @media (max-width: 960px) {
-  .timeline { grid-template-columns: repeat(4, 1fr); row-gap: var(--sp-5); }
-  .timeline .step:nth-child(5)::before { display: none; }
+  /* Frise verticale : rail à gauche, une étape par ligne. */
+  .timeline { grid-template-columns: 1fr; row-gap: var(--sp-4); }
+  .timeline::before, .timeline::after { top: calc(var(--dot) / 2); bottom: calc(var(--dot) / 2); left: calc(var(--dot) / 2 - 2px); right: auto; width: 4px; height: auto; }
+  .timeline::after { transform-origin: center top; transform: scaleY(var(--progress, 0)); }
+  .step { flex-direction: row; align-items: center; text-align: left; gap: var(--sp-3); font-size: var(--fs-sm); padding: 0; }
+  .step .dot { flex: none; }
 }
+@media (max-width: 960px) and (prefers-reduced-motion: no-preference) {
+  .timeline::after { animation-name: rail-v; }
+}
+@keyframes rail-v { from { transform: scaleY(0); } }
 @media (max-width: 640px) {
   .cart-line { grid-template-columns: 70px 1fr; }
   .cart-line img { width: 70px; height: 70px; }
   .cart-line .line-total { grid-column: 2; text-align: left; }
-  .timeline { grid-template-columns: repeat(2, 1fr); }
-  .timeline .step::before { display: none; }
 }
