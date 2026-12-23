@@ -11,7 +11,7 @@ from apps.paiements import services as payments
 from apps.paiements.models import Credit
 
 from . import services
-from .cart import Cart
+from .cart import MAX_QTY, Cart
 from .models import Order
 
 
@@ -41,6 +41,23 @@ def cart_view(request):
 def cart_drawer(request):
     """Contenu du panier latéral (chargé par htmx). Sans JavaScript, le lien mène à /panier/."""
     return render(request, "commandes/_tiroir.html", _cart_context(request))
+
+
+def deposit_preview(request):
+    """Encadré « acompte maintenant / solde à l'arrivée » de la fiche produit, pour la
+    variante et la quantité choisies (htmx). Mêmes montants que le panier."""
+    product = get_object_or_404(
+        Product, reference=request.GET.get("product", ""), status=Product.Status.PUBLISHED
+    )
+    variant = None
+    if request.GET.get("variant", "").isdigit():
+        variant = ProductVariant.objects.filter(
+            pk=request.GET["variant"], product=product, is_active=True
+        ).first()
+    quantity = min(
+        max(_qty(request.GET.get("quantity"), product.min_order_qty), product.min_order_qty, 1), MAX_QTY
+    )
+    return render(request, "commandes/_acompte.html", {"quote": services.quote(product, variant, quantity)})
 
 
 @require_POST

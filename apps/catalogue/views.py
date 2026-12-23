@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 
 from . import accueil
@@ -215,8 +218,19 @@ def product_detail(request, slug):
     related = _decorate(
         list(published_products().filter(category=product.category).exclude(pk=product.pk)[:8])
     )
+    from apps.commandes.services import quote  # commandes dépend déjà du catalogue
+
     share_url = request.build_absolute_uri()
     images = list(product.images.all())
+    today = timezone.localdate()
+    arrival = (
+        (
+            today + timedelta(days=product.estimated_days_min or product.estimated_days_max),
+            today + timedelta(days=product.estimated_days_max),
+        )
+        if product.estimated_days_max
+        else None
+    )
     context = {
         "product": product,
         "images": images,
@@ -230,6 +244,9 @@ def product_detail(request, slug):
         "breadcrumb": _breadcrumb(product.category),
         "initial_unit": price_steps(product, first_variant)[0][1],
         "initial_total": initial_total(product, first_variant),
+        "quote": quote(product, first_variant, product.min_order_qty),
+        # Acompte payé aujourd'hui : arrivée estimée entre ces deux dates.
+        "arrival": arrival,
         # Prix unitaires déjà calculés par le serveur, par variante (« » = sans variante).
         "pricing_js": {
             "moq": product.min_order_qty,

@@ -25,11 +25,11 @@
         <div class="gallery">
           <div class="thumbs">
             {% for img in images %}
-              <button type="button" class="{% if forloop.first %}active{% endif %}" data-src="{{ img.image.url }}" aria-label="Photo {{ forloop.counter }}"><img src="{{ img.thumb_url }}" alt="" loading="lazy" width="64" height="64"></button>
+              <button type="button" class="{% if forloop.first %}active{% endif %}" data-src="{{ img.image.url }}" aria-label="Photo {{ forloop.counter }} sur {{ images|length }}"{% if forloop.first %} aria-current="true"{% endif %}><img src="{{ img.thumb_url }}" alt="" loading="lazy" width="64" height="64"></button>
             {% endfor %}
           </div>
-          <div class="main-img">{% if images %}<button type="button" class="open" data-open aria-label="Voir la photo en grand"><img id="main-img" src="{{ images.0.image.url }}" alt="{{ images.0.alt_text|default:product.name }}" width="600" height="600"></button>{% if images|length > 1 %}<button type="button" class="go prev" data-go="-1" aria-label="Photo précédente">{% icon "chevron-left" %}</button><button type="button" class="go next" data-go="1" aria-label="Photo suivante">{% icon "chevron-right" %}</button>{% endif %}{% else %}{% include "catalogue/_photo_vide.html" %}{% endif %}</div>
-          {% if images %}<dialog class="lightbox" aria-label="Photo en grand"><img src="{{ images.0.image.url }}" alt="{{ product.name }}" loading="lazy"><form method="dialog"><button class="close" aria-label="Fermer">{% icon "xmark" %}</button></form></dialog>{% endif %}
+          <div class="main-img">{% if images %}<button type="button" class="open" data-open aria-label="Voir la photo en grand"><img id="main-img" src="{{ images.0.image.url }}" alt="{{ images.0.alt_text|default:product.name }}" width="600" height="600"></button>{% if images|length > 1 %}<button type="button" class="go prev" data-go="-1" aria-label="Photo précédente">{% icon "chevron-left" %}</button><button type="button" class="go next" data-go="1" aria-label="Photo suivante">{% icon "chevron-right" %}</button><span class="counter" aria-hidden="true"><span data-counter>1</span> / {{ images|length }}</span>{% endif %}{% else %}{% include "catalogue/_photo_vide.html" %}{% endif %}</div>
+          {% if images %}<dialog class="lightbox" aria-label="Photo en grand"><img src="{{ images.0.image.url }}" alt="{{ product.name }}" loading="lazy"><form method="dialog"><button class="close" aria-label="Fermer">{% icon "xmark" %}</button></form>{% if images|length > 1 %}<button type="button" class="go prev" data-go="-1" aria-label="Photo précédente">{% icon "chevron-left" %}</button><button type="button" class="go next" data-go="1" aria-label="Photo suivante">{% icon "chevron-right" %}</button><span class="counter" aria-hidden="true"><span data-counter>1</span> / {{ images|length }}</span>{% endif %}</dialog>{% endif %}
         </div>
 
         <div>
@@ -42,13 +42,13 @@
 
           <div class="tiers" id="tiers">
             {% for t in tiers %}
-              <div class="tier{% if forloop.first %} active{% endif %}" data-min="{{ t.min }}">
+              <div class="tier{% if forloop.first %} active{% endif %}" data-min="{{ t.min }}"{% if forloop.first %} aria-current="true"{% endif %}>
                 <div class="qty">{% if t.max %}{{ t.min }} à {{ t.max }} pièces{% else %}{{ t.min }} pièce{{ t.min|pluriel }} et plus{% endif %}</div>
                 <div class="price">{{ t.price|fcfa }}</div>
               </div>
             {% endfor %}
           </div>
-          {% if tiers|length > 1 %}<p class="tier-note">Prix unitaire dégressif selon la quantité commandée.</p>{% endif %}
+          {% if tiers|length > 1 %}<p class="tier-note">Prix unitaire dégressif selon la quantité commandée.</p><p class="tier-next" id="tier-next" aria-live="polite" hidden></p>{% endif %}
 
           <form method="post" action="{% url 'orders:cart_add' %}" id="buy-form">
             {% csrf_token %}
@@ -58,7 +58,7 @@
                 <span class="opt-label">Variante</span>
                 <div class="variants">
                   {% for v in variants %}
-                    <label><input type="radio" name="variant" value="{{ v.pk }}" data-price="{{ v.effective_price_xof }}" {% if forloop.first %}checked{% endif %}><span>{{ v }}</span></label>
+                    <label><input type="radio" name="variant" value="{{ v.pk }}" data-price="{{ v.effective_price_xof }}" {% if forloop.first %}checked{% endif %}><span>{% icon "check" "icon-sm" %}{{ v }}</span></label>
                   {% endfor %}
                 </div>
               </div>
@@ -70,15 +70,22 @@
                 <input id="qty" type="number" name="quantity" min="{{ product.min_order_qty }}" value="{{ product.min_order_qty }}" inputmode="numeric">
                 <button type="button" data-step="1" aria-label="Plus">+</button>
               </div>
-              <div class="total-line">Total : <b id="total">{{ initial_total|fcfa }}</b> <span class="muted" id="unit">({{ initial_unit|fcfa }} × {{ product.min_order_qty }})</span></div>
+              <div class="total-line">Total : <b id="total" class="total">{{ initial_total|fcfa }}</b> <span class="muted" id="unit">({{ initial_unit|fcfa }} × {{ product.min_order_qty }})</span></div>
             </div>
             {% include "communs/prix_tout_compris.html" with court=True %}
 
-            <div class="ship-box">
-              {% if product.estimated_days_max %}<div>{% icon "plane" %}<span>Arrivée estimée à Ouagadougou : <b>{{ product.estimated_days_min }} à {{ product.estimated_days_max }} jours</b> après paiement de l’acompte</span></div>{% endif %}
-              <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l’arrivée · {% include "communs/pay_logos.html" with inline=True %}</span></div>
-              <div>{% icon "truck" %}<span>Retrait gratuit à l’agence ou livraison à domicile</span></div>
-            </div>
+            <section class="trust" aria-labelledby="trust-title">
+              <h2 id="trust-title" class="sr-only">Délai et paiement</h2>
+              {% if arrival %}
+                <div class="trust-row">{% icon "plane" %}<div><b>Arrivée estimée entre le {{ arrival.0|date:"j F" }} et le {{ arrival.1|date:"j F" }}</b><span>Si l’acompte est payé aujourd’hui : {{ product.estimated_days_min|default:product.estimated_days_max }} à {{ product.estimated_days_max }} jours jusqu’à Ouagadougou.</span></div></div>
+              {% endif %}
+              <div class="trust-row trust-pay">{% icon "wallet" %}<div>
+                <b>Acompte maintenant, solde à l’arrivée</b>
+                <div hx-get="{% url 'orders:deposit_preview' %}" hx-include="closest form" hx-params="product,variant,quantity" hx-trigger="change from:closest form, input changed delay:400ms from:#qty" hx-swap="innerHTML" hx-sync="this:replace">{% include "commandes/_acompte.html" %}</div>
+                <span class="trust-logos">Par Orange Money ou Moov Money {% include "communs/pay_logos.html" with inline=True %}</span>
+              </div></div>
+              <div class="trust-row">{% icon "truck" %}<div><b>Retrait gratuit à l’agence</b><span>ou livraison à domicile, prix affiché avant de commander.</span></div></div>
+            </section>
 
             <div class="cta">
               <button class="btn btn-primary btn-lg" type="submit" name="buy_now" value="1">Commander maintenant</button>

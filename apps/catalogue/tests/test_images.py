@@ -118,7 +118,9 @@ def test_card_slides_through_the_photos_but_loads_only_the_first(client, pricing
     html = client.get("/produits/").content.decode()
     assert html.count("data-src=") == 3  # 4 photos au plus, les 3 suivantes chargées à la demande
     page = client.get(f"/p/{product.slug}/").content.decode()
-    assert page.count('aria-label="Photo ') == 6 + 3  # 6 vignettes, précédente, suivante, plein écran
+    assert (
+        page.count('aria-label="Photo ') == 6 + 3 + 2
+    )  # 6 vignettes, précédente, suivante, plein écran ; flèches de la visionneuse
 
 
 @pytest.mark.django_db

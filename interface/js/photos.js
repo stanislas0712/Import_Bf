@@ -79,6 +79,7 @@
         b.classList.toggle("active", i === at);
         if (i === at) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
       });
+      el.querySelectorAll("[data-counter]").forEach(function (c) { c.textContent = at + 1; });
     }
     function pause() { clearInterval(timer); timer = null; }
     function play() { if (!stopped && !timer) timer = setInterval(function () { show(at + 1); }, 4000); }

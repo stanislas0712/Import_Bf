@@ -81,7 +81,7 @@ def test_product_page_shows_server_computed_total(client, pricing_params, suppli
     html = client.get(f"/p/{p.slug}/").content.decode()
     total = f"{initial_total(p):,}".replace(",", " ")
     assert total in html or f"{initial_total(p):,}".replace(",", " ") in html
-    assert '<div class="tier active" data-min="10">' in html
+    assert '<div class="tier active" data-min="10" aria-current="true">' in html
 
 
 # --- Filtre de prix : chevauchement avec la fourchette affichée ---------------------

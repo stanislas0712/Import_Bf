@@ -53,6 +53,26 @@ def compute_deposit(lines, total_xof: int) -> int:
     return min(total_xof, -(-max(deposit, goods_cost) // 5) * 5)
 
 
+def quote(product, variant, quantity: int) -> dict:
+    """Ce que le client paiera pour une ligne : total, acompte maintenant, solde à l'arrivée.
+
+    Même calcul que le panier (prix au palier, compute_deposit) : la fiche produit affiche
+    exactement les montants qui seront demandés.
+    """
+    from .cart import CartLine
+
+    line = CartLine(key="", product=product, variant=variant, quantity=quantity)
+    total = line.line_total_xof
+    deposit = compute_deposit([line], total)
+    return {
+        "quantity": quantity,
+        "unit": line.unit_price_xof,
+        "total": total,
+        "deposit": deposit,
+        "balance": total - deposit,
+    }
+
+
 def delivery_fee(method) -> int:
     return settings.DELIVERY_FEE_XOF if method == Order.Delivery.HOME else 0
 

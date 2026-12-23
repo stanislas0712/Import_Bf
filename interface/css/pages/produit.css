@@ -13,6 +13,7 @@
 .gallery .go { position: absolute; top: 50%; margin-top: -22px; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: var(--glass); color: var(--text); box-shadow: var(--shadow); display: grid; place-items: center; }
 .gallery .go.prev { left: 10px; }
 .gallery .go.next { right: 10px; }
+.gallery .counter { position: absolute; right: 10px; bottom: 10px; z-index: 1; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--glass); color: var(--text); font-size: var(--fs-xs); font-weight: var(--fw-semibold); box-shadow: var(--shadow-sm); }
 .gallery .go:hover { color: var(--brand-text); }
 .lightbox { border: 0; padding: 0; background: #fff; width: min(94vw, 94vh); height: min(94vw, 94vh); max-width: none; max-height: none; border-radius: var(--radius); overflow: hidden; }
 .lightbox::backdrop { background: var(--overlay); }
@@ -32,13 +33,19 @@
 .tier .price { font-size: 20px; color: var(--text); white-space: nowrap; }
 .tier.active { background: var(--surface); border-color: var(--brand); }
 .tier.active .price { color: var(--brand-text); }
+.tier.active { box-shadow: var(--shadow-sm); }
+.tier-next { margin: var(--sp-2) 0 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success); font-size: var(--fs-sm); }
+.tier-next .link-btn { color: inherit; font-weight: var(--fw-semibold); min-height: 32px; }
 .tier-note { font-size: var(--fs-xs); color: var(--text-3); margin: var(--sp-2) 0 0; }
 .opt { margin-top: var(--sp-5); }
 .opt-label { font-weight: var(--fw-bold); margin-bottom: var(--sp-2); display: block; }
 .variants { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .variants label { cursor: pointer; }
 .variants input { position: absolute; opacity: 0; }
-.variants span { display: inline-block; padding: 7px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+.variants span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); transition: border-color var(--dur-fast), background-color var(--dur-fast), padding var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
+.variants span .icon { width: 0; height: 14px; opacity: 0; margin-right: 0; transition: width var(--dur-fast) var(--ease), opacity var(--dur-fast), margin var(--dur-fast) var(--ease); }
+.variants input:checked + span .icon { width: 14px; opacity: 1; margin-right: 6px; }
+.variants label:hover span { border-color: var(--brand-line); }
 .variants input:checked + span { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); font-weight: var(--fw-semibold); }
 .variants input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); overflow: hidden; height: var(--tap); }
@@ -48,9 +55,24 @@
 .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .total-line { margin-top: 14px; font-size: 15px; }
 .total-line b { color: var(--brand-text); font-size: 20px; }
-.ship-box { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3) 14px; display: grid; gap: var(--sp-2); font-size: var(--fs-sm); }
-.ship-box div { display: flex; gap: 10px; }
-.ship-box .icon { width: 18px; height: 18px; color: var(--text-2); }
+/* ---------- Encadré de confiance : délai, acompte / solde, retrait ---------- */
+.trust { margin-top: 18px; border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-4); display: grid; gap: 14px; font-size: var(--fs-sm); background: var(--surface-2); }
+.trust-row { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.trust-row > .icon { width: 20px; height: 20px; flex: none; color: var(--brand-text); margin-top: 1px; }
+.trust-row > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.trust-row b { font-size: var(--fs-base); }
+.trust-row span { color: var(--text-2); }
+.trust-logos { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-1); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.split-now, .split-later { display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--sp-2) var(--sp-3); }
+.split span, .split small { color: var(--text-2); font-size: var(--fs-xs); }
+.split b { font-size: var(--fs-md); white-space: nowrap; }
+.split-now { border-color: var(--brand-line); }
+.split-now b { color: var(--brand-text); }
+.split-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.split-bar i { display: block; height: 100%; background: var(--brand-strong); border-radius: 3px; transition: width var(--dur) var(--ease); }
+.split-note { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
+.htmx-request .split { opacity: .6; transition: opacity var(--dur-fast) .15s; }
 .cta { display: flex; gap: 10px; margin-top: var(--sp-5); flex-wrap: wrap; }
 .cta .btn { flex: 1 1 160px; padding: 0 var(--sp-4); white-space: normal; text-align: center; }
 .side-card { padding: 18px; display: grid; gap: 14px; position: sticky; top: 92px; }
@@ -79,3 +101,12 @@
   .gallery .thumbs button { width: 56px; }
   .tier .price { font-size: var(--fs-lg); }
 }
+
+/* ---------- Animations (seulement si l'appareil accepte le mouvement) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .variants input:checked + span { animation: choisi var(--dur) var(--ease); }
+  .tier.bump { animation: choisi var(--dur-slow) var(--ease); }
+  .total.bump { display: inline-block; animation: montant var(--dur-slow) var(--ease); }
+}
+@keyframes choisi { 40% { transform: scale(1.06); } }
+@keyframes montant { 0% { transform: translateY(-4px); opacity: .4; } 100% { transform: none; opacity: 1; } }
