@@ -1,0 +1,52 @@
+"""Espace fournisseuse, version sobre : tuiles de statut, menu, stock enregistré sur place."""
+
+from pathlib import Path
+
+from django.conf import settings
+
+from apps.catalogue.models import Product
+
+from .test_supplier import product, sclient, supplier  # noqa: F401  (fixtures)
+
+HTMX = {"HTTP_HX_REQUEST": "true"}
+S = Product.Status
+
+
+def test_supplier_templates_have_no_inline_style():
+    folder = Path(settings.BASE_DIR) / "templates/fournisseuse"
+    assert [p.name for p in folder.glob("*.html") if 'style="' in p.read_text("utf8")] == []
+
+
+def test_status_tiles_show_counts_and_the_active_filter(sclient, product):  # noqa: F811
+    html = sclient.get("/fournisseuse/", {"status": S.PROPOSED}).content.decode()
+    assert html.count('<a class="tile') == 7
+    assert 'class="tile tile-proposed active" href="?status=proposed" aria-current="page"' in html
+    assert "<b>1</b><span>Submitted · 已提交</span>" in html
+
+
+def test_menu_marks_the_current_page_and_offers_dark_mode(sclient):  # noqa: F811
+    html = sclient.get("/fournisseuse/products/import/").content.decode()
+    assert 'href="/fournisseuse/products/import/" aria-current="page"' in html
+    assert 'x-data="theme"' in html and 'href="#contenu"' in html
+
+
+def test_stock_saved_in_place_with_feedback(sclient, product):  # noqa: F811
+    response = sclient.post(f"/fournisseuse/products/{product.pk}/stock/", {"stock": "12"}, **HTMX)
+    assert response.status_code == 200 and "Saved · 已保存" in response.content.decode()
+    product.refresh_from_db()
+    assert product.stock == 12
+
+
+def test_invalid_stock_explained_next_to_the_field(sclient, product):  # noqa: F811
+    response = sclient.post(f"/fournisseuse/products/{product.pk}/stock/", {"stock": "-3"}, **HTMX)
+    assert response.status_code == 400
+    assert '<span class="bad with-icon">' in response.content.decode()
+    # htmx remplace aussi les réponses 400 : réglage dans le gabarit de base.
+    html = sclient.get("/fournisseuse/").content.decode()
+    assert '{"code": "400", "swap": true, "error": false}' in html
+
+
+def test_product_page_stock_form_works_with_and_without_javascript(sclient, product):  # noqa: F811
+    html = sclient.get(f"/fournisseuse/products/{product.pk}/").content.decode()
+    assert f'hx-post="/fournisseuse/products/{product.pk}/stock/"' in html
+    assert 'name="back"' in html  # repli sans JavaScript : retour sur la fiche

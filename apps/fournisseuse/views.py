@@ -21,7 +21,7 @@ from django.views.decorators.http import require_POST
 from apps.catalogue.images import to_webp
 from apps.catalogue.models import Product, ProductImage, ProductStatusLog
 from apps.catalogue.services import TransitionError, change_status
-from apps.catalogue.templatetags.store import icon
+from apps.catalogue.templatetags.store import PRODUCT_STATUS_ICONS, icon
 from apps.comptes.models import User
 
 from . import excel
@@ -74,6 +74,7 @@ class SupplierLoginView(auth_views.LoginView):
 def _decorate(products):
     for product in products:
         product.label_en, product.label_zh = STATUS_LABELS[S(product.status)]
+        product.status_icon = PRODUCT_STATUS_ICONS[product.status]
         imgs = list(product.images.all())
         product.cover = imgs[0] if imgs else None
         product.editable = product.status in EDITABLE
@@ -92,7 +93,13 @@ def dashboard(request):
     if q:
         products = products.filter(name_original__icontains=q)
     tiles = [
-        {"value": s.value, "en": en, "zh": zh, "count": counts.get(s.value, 0)}
+        {
+            "value": s.value,
+            "en": en,
+            "zh": zh,
+            "count": counts.get(s.value, 0),
+            "icon": PRODUCT_STATUS_ICONS[s.value],
+        }
         for s, (en, zh) in STATUS_LABELS.items()
     ]
     return render(
@@ -197,6 +204,14 @@ def update_stock(request, pk):
         if stock < 0:
             raise ValueError
     except ValueError:
+        if request.htmx:
+            # Affiché à côté du champ (htmx remplace aussi les réponses 400, voir base.html).
+            return HttpResponse(
+                format_html(
+                    '<span class="bad with-icon">{}Invalid stock · 库存无效</span>', icon("xmark", "icon-sm")
+                ),
+                status=400,
+            )
         return HttpResponse("Invalid stock · 库存无效", status=400)
     product.stock = stock
     product.save(update_fields=["stock", "updated_at"])

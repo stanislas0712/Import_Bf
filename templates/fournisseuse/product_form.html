@@ -11,7 +11,7 @@
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <div class="card form-grid">
-    <h3 style="margin:0">1. Product · 产品信息</h3>
+    <h3>1. Product · 产品信息</h3>
     <label>{{ form.name_original.label }} {{ form.name_original }}{{ form.name_original.errors }}</label>
     <label>{{ form.description_original.label }} <span class="help">Material, size, what is in the box… · 材质、尺寸、包装内容…</span>{{ form.description_original }}{{ form.description_original.errors }}</label>
     <div class="form-row">
@@ -24,12 +24,12 @@
       <label>{{ form.length_cm.label }} {{ form.length_cm }}{{ form.length_cm.errors }}</label>
       <label>{{ form.width_cm.label }} {{ form.width_cm }}{{ form.width_cm.errors }}</label>
       <label>{{ form.height_cm.label }} {{ form.height_cm }}{{ form.height_cm.errors }}</label>
-      <span class="help" style="align-self:end">Packed size of one unit, used for shipping. · 单件包装尺寸，用于计算运费。</span>
+      <span class="help help-end">Packed size of one unit, used for shipping. · 单件包装尺寸，用于计算运费。</span>
     </div>
   </div>
 
-  <div class="card form-grid" style="margin-top:14px">
-    <h3 style="margin:0">2. Real photos · 实拍照片 <span class="help">(JPG/PNG/WebP, 5 MB max, {{ max_photos }} photos max)</span></h3>
+  <div class="card form-grid spaced">
+    <h3>2. Real photos · 实拍照片 <span class="help">(JPG/PNG/WebP, 5 MB max, {{ max_photos }} photos max)</span></h3>
     {% if product.pk %}
       <div class="photos">
         {% for img in product.images.all %}
@@ -37,13 +37,13 @@
         {% endfor %}
       </div>
     {% endif %}
-    <p class="help" style="margin:0">Square photos (1:1), 800 × 800 px or larger, product centered and filling the frame. The first photo is the cover; customers see the photos move one after the other. · 请上传正方形照片（1:1），至少 800 × 800 像素，产品居中并占满画面。第一张为封面，照片会自动轮播。</p>
-    <label class="dropzone">{% icon "camera" "icon-lg" %}Choose photos · 选择照片<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-preview="photo-preview" style="display:block;margin:10px auto 0"></label>
+    <p class="help flush">Square photos (1:1), 800 × 800 px or larger, product centered and filling the frame. The first photo is the cover; customers see the photos move one after the other. · 请上传正方形照片（1:1），至少 800 × 800 像素，产品居中并占满画面。第一张为封面，照片会自动轮播。</p>
+    <label class="dropzone">{% icon "camera" "icon-lg" %}Choose photos · 选择照片<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-preview="photo-preview"></label>
     <div class="photos" id="photo-preview" aria-live="polite"></div>
   </div>
 
-  <div class="card form-grid" style="margin-top:14px">
-    <h3 style="margin:0">3. Options (color, size…) · 规格 <span class="help">Optional · 可选</span></h3>
+  <div class="card form-grid spaced">
+    <h3>3. Options (color, size…) · 规格 <span class="help">Optional · 可选</span></h3>
     {{ formset.management_form }}
     {% if formset.non_form_errors %}<div class="alert alert-error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
     <table class="table variants-table">
@@ -61,7 +61,7 @@
     </table>
   </div>
 
-  <div style="display:flex;gap:10px;margin-top:16px">
+  <div class="form-actions">
     <button class="btn btn-primary btn-lg" type="submit">{% if product.status == "rejected" %}Save and resubmit · 保存并重新提交{% else %}Save and submit · 保存并提交{% endif %}</button>
     <a class="btn btn-lg" href="{% if product.pk %}{% url 'supplier:detail' product.pk %}{% else %}{% url 'supplier:dashboard' %}{% endif %}">Cancel · 取消</a>
   </div>

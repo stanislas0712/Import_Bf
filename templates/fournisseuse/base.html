@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static store %}<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -9,21 +9,26 @@
   <link rel="stylesheet" href="{% static 'css/dist/site.css' %}">
   <link rel="stylesheet" href="{% static 'css/dist/pages/fournisseuse.css' %}">
   <script src="{% static 'js/dist/theme.js' %}"></script>
-  <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
+  {# 400 : message d'erreur affiché sur place (stock invalide) au lieu d'être ignoré. #}
+  <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "400", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
   <script src="{% static 'js/dist/site.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#contenu">Skip to content · 跳到内容</a>
   <header class="sc-header">
     <div class="wrap">
       <a class="logo" href="{% url 'supplier:dashboard' %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span>Supplier Center<small>供应商中心</small></span></a>
       {% if user.role == "supplier" %}
-        <nav>
-          <a href="{% url 'supplier:dashboard' %}">My products · 我的产品</a>
-          <a href="{% url 'supplier:new' %}">Add product · 添加产品</a>
-          <a href="{% url 'supplier:import' %}">Excel import · 批量导入</a>
+        {% with here=request.resolver_match.url_name %}
+        <nav class="sc-nav" aria-label="Supplier menu · 菜单">
+          <a href="{% url 'supplier:dashboard' %}"{% if here == "dashboard" or here == "detail" or here == "edit" %} aria-current="page"{% endif %}>My products · 我的产品</a>
+          <a href="{% url 'supplier:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>Add product · 添加产品</a>
+          <a href="{% url 'supplier:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>Excel import · 批量导入</a>
         </nav>
+        {% endwith %}
         <div class="right">
+          <button class="sc-theme theme-toggle" type="button" hidden x-data="theme" x-on:click="toggle" :aria-pressed="dark" :aria-label="label" :title="label">{% icon "moon" "icon-dark" %}{% icon "sun" "icon-light" %}</button>
           <span>{{ user.get_short_name }}</span>
           <form method="post" action="{% url 'supplier:logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Log out · 退出</button></form>
         </div>
@@ -33,7 +38,7 @@
   <div class="wrap">
     {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
   </div>
-  <main class="wrap" style="padding-bottom:40px">{% block content %}{% endblock %}</main>
+  <main class="wrap sc-main" id="contenu">{% block content %}{% endblock %}</main>
   {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -42,6 +42,13 @@ else {
   window.addEventListener("load", start);
 }
 
+// Formulaire htmx invalide (ex. stock négatif) : htmx n'envoie rien ; on affiche le message
+// du navigateur au lieu de ne rien faire.
+document.addEventListener("htmx:validation:halted", (e) => {
+  const form = e.detail.elt;
+  if (form && form.reportValidity) form.reportValidity();
+});
+
 // Confirmation avant envoi : <form data-confirm="Message">
 document.addEventListener("submit", (e) => {
   const msg = e.target.getAttribute && e.target.getAttribute("data-confirm");

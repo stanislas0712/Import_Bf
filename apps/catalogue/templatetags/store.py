@@ -44,7 +44,24 @@ ORDER_STEP_ICONS = {
     "balance_paid": "money-bill-wave",
     "delivered": "handshake",
 }
-EXTRA_ICONS = {"check", "image", "star", "star-half-stroke", *ORDER_STEP_ICONS.values()}
+# Espace fournisseuse : une icône par statut de produit (tuiles et pastilles).
+PRODUCT_STATUS_ICONS = {
+    "proposed": "paper-plane",
+    "in_review": "magnifying-glass",
+    "priced": "circle-check",
+    "published": "store",
+    "suspended": "circle-pause",
+    "rejected": "circle-xmark",
+}
+EXTRA_ICONS = {
+    "check",
+    "image",
+    "star",
+    "star-half-stroke",
+    "boxes-stacked",
+    *ORDER_STEP_ICONS.values(),
+    *PRODUCT_STATUS_ICONS.values(),
+}
 
 SPRITE = "icones/sprite.svg"
 PREFIX = "fa-"
