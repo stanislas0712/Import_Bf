@@ -50,7 +50,7 @@ def effective_discount(product: Product, tier) -> Decimal:
 
 
 def tier_for(product: Product, quantity: int):
-    """Le palier le plus avantageux atteint par la quantité, ou None."""
+    """Le dernier palier atteint par la quantité (le plus grand `min_qty`), ou None."""
     best = None
     for tier in product.price_tiers.all():
         if quantity >= tier.min_qty:

@@ -16,8 +16,9 @@ ORDER_MESSAGES = {
     "shipped": "commande {number} expédiée vers le Burkina.",
     "arrived": "commande {number} arrivée à Ouagadougou. Payez le solde de {balance} : {url}",
     "delivered": "commande {number} remise. Merci pour votre confiance !",
-    "cancelled": "commande {number} annulée. Le montant déjà payé vous est rendu. Détails : {url}",
+    "cancelled": "commande {number} annulée. Détails : {url}",
 }
+CANCELLED_AFTER_PAYMENT = "commande {number} annulée. Le montant déjà payé vous est rendu. Détails : {url}"
 BALANCE_PAID = {
     "pickup": "solde reçu, commande {number} prête au retrait à l'agence de Ouagadougou.",
     "home": "solde reçu, commande {number} en cours de livraison.",
@@ -49,6 +50,8 @@ def order_message(order, status) -> str | None:
     )
     if template is None:
         return None
+    if status == "cancelled" and order.status_logs.filter(to_status="deposit_paid").exists():
+        template = CANCELLED_AFTER_PAYMENT
     url = (
         settings.SITE_URL.rstrip("/") + reverse("orders:detail", args=[order.number])
         if settings.SITE_URL

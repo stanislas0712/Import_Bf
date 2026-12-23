@@ -4,6 +4,8 @@ Proposée → En révision → Prix calculé → Publiée ⇄ Suspendue
                 ↘ Refusée / renvoyée à la fournisseuse
 """
 
+import logging
+
 from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
@@ -12,6 +14,8 @@ from apps.journal import services as journal
 
 from .models import Product, ProductStatusLog
 from .pricing import PricingContext, PricingError, compute_price
+
+logger = logging.getLogger(__name__)
 
 S = Product.Status
 
@@ -103,6 +107,7 @@ def change_status(
 ):
     """Fait passer le produit au statut demandé en vérifiant les règles du circuit."""
     from_status = product.status
+    old_price = product.price_xof
     if to_status not in ALLOWED_TRANSITIONS.get(from_status, set()):
         raise TransitionError(f"Passage impossible de « {S(from_status).label} » à « {S(to_status).label} ».")
     note = (note or "").strip()
@@ -134,7 +139,7 @@ def change_status(
     )
     changes = {"status": [from_status, to_status]}
     if to_status == S.PRICED:
-        changes["price_xof"] = [None, product.price_xof]
+        changes["price_xof"] = [old_price, product.price_xof]
     journal.record(journal.Action.PRODUCT_STATUS, actor=by, obj=product, changes=changes, note=note)
     return product
 
@@ -142,7 +147,9 @@ def change_status(
 def reprice_products(queryset=None):
     """Recalcule les prix après un changement de taux, de fret ou de paramètres.
 
-    Signale (price_alert) les produits dont le prix varie au-delà du seuil.
+    Signale (price_alert) les produits dont le prix varie au-delà du seuil, et ceux qui
+    n'ont pas pu être recalculés (ex. dimensions absentes en fret maritime) : ces derniers
+    gardent leur prix et ne bloquent pas le reste du catalogue.
     Renvoie la liste des produits signalés.
     """
     ctx = PricingContext.load()
@@ -151,10 +158,15 @@ def reprice_products(queryset=None):
         queryset = Product.objects.filter(status__in=REPRICED_STATUSES)
     alerts = []
     for product in queryset.select_related("category").prefetch_related("variants"):
-        with transaction.atomic():
-            old = apply_price(product, ctx)
-            if old and abs(product.price_xof - old) / old > threshold:
-                product.price_alert = True
-                alerts.append(product)
-            product.save()
+        try:
+            with transaction.atomic():
+                old = apply_price(product, ctx)
+                if old and abs(product.price_xof - old) / old > threshold:
+                    product.price_alert = True
+                    alerts.append(product)
+                product.save()
+        except PricingError as exc:
+            logger.warning("Prix de %s non recalculé : %s", product.reference, exc)
+            Product.objects.filter(pk=product.pk).update(price_alert=True)
+            alerts.append(product)
     return alerts

@@ -163,3 +163,9 @@ def test_sms_admin_is_read_only(client, db):
     login_team(client, User.objects.create_superuser(phone="+22670950009", password="pw-solide-123"))
     assert client.get("/admin/notifications/smslog/").status_code == 200
     assert client.get("/admin/notifications/smslog/add/").status_code == 403
+
+
+def test_cancellation_only_promises_a_refund_when_something_was_paid(order):
+    assert "rendu" not in services.order_message(order, "cancelled")
+    order_services.change_status(order, OS.DEPOSIT_PAID)
+    assert "Le montant déjà payé vous est rendu" in services.order_message(order, "cancelled")

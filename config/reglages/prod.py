@@ -13,6 +13,11 @@ PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="cinetpay")
 if PAYMENT_PROVIDER == "simulated":
     raise ImproperlyConfigured("PAYMENT_PROVIDER=simulated est interdit en production.")
 
+# SMS réels : avec la passerelle « console », aucun client ne recevrait son code de connexion.
+SMS_GATEWAY = env("SMS_GATEWAY", default="orange")
+if SMS_GATEWAY == "console":
+    raise ImproperlyConfigured("SMS_GATEWAY=console est interdit en production.")
+
 # HTTPS partout (Nginx termine TLS et transmet X-Forwarded-Proto).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
@@ -44,6 +49,8 @@ STORAGES = {
             "bucket_name": env("S3_PUBLIC_BUCKET"),
             "querystring_auth": False,
             "default_acl": None,
+            # Domaine public des photos, si S3_ENDPOINT_URL est une adresse interne (ex. http://minio:9000).
+            "custom_domain": env("S3_PUBLIC_DOMAIN", default=None),
         },
     },
     "private": {

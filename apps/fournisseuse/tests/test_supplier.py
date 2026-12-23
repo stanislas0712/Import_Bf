@@ -147,6 +147,15 @@ def test_rejected_product_resubmitted_on_save(sclient, product):
     assert product.status == S.PROPOSED and product.status_reason == ""
 
 
+def test_product_sent_back_then_corrected_is_no_longer_to_fix(sclient, product):
+    product.status_reason = "Photos floues"
+    product.save()
+    product.images.create(image=SimpleUploadedFile("a.webp", b"x"))
+    assert sclient.get("/fournisseuse/").context["to_fix"] == 1
+    sclient.post(f"/fournisseuse/products/{product.pk}/edit/", _data(**{"v-TOTAL_FORMS": "0"}))
+    assert sclient.get("/fournisseuse/").context["to_fix"] == 0
+
+
 def _xlsx(rows):
     wb = Workbook()
     ws = wb.active

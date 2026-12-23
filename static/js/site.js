@@ -57,7 +57,10 @@
       document.getElementById("unit").textContent = "(" + money(unit) + " × " + q + ")";
       var active = null;
       document.querySelectorAll(".tier").forEach(function (t) {
-        if (q >= parseInt(t.dataset.min, 10)) active = t;
+        var min = parseInt(t.dataset.min, 10);
+        // La grille suit la variante choisie, qui peut avoir son propre prix.
+        steps().forEach(function (s) { if (min >= s[0]) t.querySelector(".price").textContent = money(s[1]); });
+        if (q >= min) active = t;
         t.classList.remove("active");
       });
       if (active) active.classList.add("active");

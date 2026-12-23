@@ -461,3 +461,68 @@ def test_order_page_offers_mobile_money_payment(logged, order):
     assert f"/paiement/commande/{order.number}/" in html
     assert "Payer l’acompte par Mobile Money" in html
     assert "payer-simulation" not in html
+
+
+# --- Annulation et retards : l'avoir et l'argent du client ne se perdent jamais ---------
+
+
+def _cancel_in_admin(team, order):
+    team.post("/admin/orders/order/", {"action": "to_cancelled", "_selected_action": [order.pk]})
+    order.refresh_from_db()
+
+
+def test_cancelling_an_unpaid_order_gives_back_the_reserved_credit(order, shopper, team):
+    Credit.objects.create(client=shopper, amount_xof=2_000, reason="Remboursement")
+    payment, _ = services.start_payment(order, operator="orange", by=shopper, urls_for=lambda p: {})
+    assert Credit.balance(shopper) == 0
+    _cancel_in_admin(team, order)
+    assert order.status == OS.CANCELLED and Credit.balance(shopper) == 2_000
+    # Le paiement en cours échoue ensuite : l'avoir n'est pas rendu une seconde fois.
+    providers.SimulatedProvider.set_outcome(payment, providers.REFUSED)
+    services.confirm_payment(payment.reference, source="test")
+    assert Credit.balance(shopper) == 2_000
+
+
+def test_order_paid_with_credit_cannot_be_simply_cancelled(order, shopper, team):
+    Credit.objects.create(client=shopper, amount_xof=15_000, reason="Remboursement")
+    services.start_payment(order, operator="orange", by=shopper, urls_for=lambda p: {})
+    _cancel_in_admin(team, order)
+    assert order.status == OS.DEPOSIT_PAID
+
+
+def _expired(order, shopper):
+    payment, _ = services.start_payment(order, operator="orange", by=shopper, urls_for=lambda p: {})
+    services.reconcile(timezone.now() + timedelta(days=1))
+    payment.refresh_from_db()
+    assert payment.status == PS.EXPIRED
+    return payment
+
+
+def test_payment_accepted_after_expiry_is_still_counted(client, order, shopper):
+    payment = _expired(order, shopper)
+    _notify(client, payment)  # toujours rien chez l'agrégateur : reste expiré
+    payment.refresh_from_db()
+    assert payment.status == PS.EXPIRED
+    providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
+    for _ in range(2):
+        _notify(client, payment)
+    payment.refresh_from_db()
+    order.refresh_from_db()
+    assert payment.status == PS.SUCCEEDED and order.status == OS.DEPOSIT_PAID
+    assert Credit.balance(shopper) == 0
+
+
+def test_late_payment_that_no_longer_covers_the_step_becomes_a_credit(client, order, shopper):
+    Credit.objects.create(client=shopper, amount_xof=2_000, reason="Remboursement")
+    payment = _expired(order, shopper)  # 10 005 demandés, avoir de 2 000 rendu à l'expiration
+    providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
+    _notify(client, payment)
+    order.refresh_from_db()
+    assert order.status == OS.PENDING_DEPOSIT
+    assert Credit.balance(shopper) == 12_005
+
+
+def test_order_page_shows_what_is_left_to_pay(logged, order, shopper):
+    Credit.objects.create(client=shopper, amount_xof=2_000, reason="Remboursement")
+    _start(logged, order)
+    assert logged.get(f"/compte/commandes/{order.number}/").context["due"] == _pending(order).amount_xof

@@ -3,7 +3,8 @@
     python manage.py seed_demo
 
 Crée les paramètres de prix, une fournisseuse (identifiants : DEMO_SUPPLIER_*),
-les catégories de départ du cahier des charges (§ 9) et ~30 produits publiés avec photos générées.
+les catégories de départ du cahier des charges (§ 9) et ~30 produits publiés, sans photo
+(« Photo à venir ») tant que la fournisseuse n'a pas envoyé les vraies.
 """
 
 import random

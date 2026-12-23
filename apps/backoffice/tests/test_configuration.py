@@ -29,6 +29,31 @@ def test_web_entry_points_default_to_production(entry_point):
     assert 'setdefault("DJANGO_SETTINGS_MODULE", "config.reglages.prod")' in source
 
 
+@pytest.mark.parametrize("module", ["config.wsgi", "config.asgi", "config.celery"])
+def test_entry_points_really_load_production_settings(module):
+    """Lire le fichier ne suffit pas : config/__init__ importe Celery avant wsgi et asgi."""
+    env = {
+        **{k: v for k, v in os.environ.items() if k != "DJANGO_SETTINGS_MODULE"},
+        "PAYMENT_PROVIDER": "cinetpay",
+        "SMS_GATEWAY": "orange",
+        **dict.fromkeys(["S3_ACCESS_KEY", "S3_SECRET_KEY", "S3_PUBLIC_BUCKET", "S3_PRIVATE_BUCKET"], "x"),
+    }
+    code = f"import os, {module}; print(os.environ['DJANGO_SETTINGS_MODULE'])"
+    result = subprocess.run(
+        [sys.executable, "-c", code], cwd=settings.BASE_DIR, env=env, capture_output=True, text=True
+    )
+    assert result.stdout.strip() == "config.reglages.prod", result.stderr
+
+
+def test_every_scheduled_task_exists():
+    from config.celery import app
+
+    app.loader.import_default_modules()
+    tasks = {entry["task"] for entry in settings.CELERY_BEAT_SCHEDULE.values()}
+    assert tasks <= set(app.tasks)
+    assert {"apps.paiements.tasks.reconcile_payments", "apps.comptes.tasks.purge_otps"} <= tasks
+
+
 def _load_dev_settings(allowed_hosts):
     env = {
         **os.environ,

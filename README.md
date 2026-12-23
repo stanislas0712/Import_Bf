@@ -19,7 +19,11 @@ docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 - Boutique : http://localhost:8000/ (connexion par OTP : en dev, le code s'affiche à l'écran)
 - Espace fournisseuse (anglais / chinois) : http://localhost:8000/fournisseuse/ (compte de démo : voir `seed_demo.py`)
 - Back-office (Django admin) : http://localhost:8000/admin/
-- Worker Celery : `.venv/Scripts/celery -A config worker -l info --pool=solo`
+- Worker Celery (facultatif en local, les tâches s'exécutent tout de suite) :
+  `DJANGO_SETTINGS_MODULE=config.reglages.dev .venv/Scripts/celery -A config worker -l info --pool=solo`
+
+Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **production** ; seul
+`manage.py` utilise les réglages de développement.
 
 ## Tests et qualité
 
@@ -36,12 +40,19 @@ docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 | `apps/comptes` | Utilisateur identifié par téléphone, rôles : client, fournisseuse, agent catalogue, logistique, admin |
 | `apps/catalogue` | Produits, catégories, propositions de la fournisseuse, calcul du prix |
 | `apps/commandes` | Panier, commandes, acompte/solde, lots de fret |
-| `apps/paiements` | Orange Money / Moov Money via agrégateur, webhooks signés |
+| `apps/paiements` | Orange Money / Moov Money via CinetPay (simulé en local), notifications vérifiées, avoirs et remboursements |
 | `apps/fournisseuse` | Espace fournisseuse : saisie, photos, import Excel, stock, ruptures |
-| `apps/sourcing` | Demandes de sourcing (phase 2) |
-| `apps/backoffice` | Taux de change, tarifs de fret, marges, rapports |
+| `apps/sourcing` | Demandes de sourcing (phase 2, application encore vide) |
+| `apps/backoffice` | Taux de change, tarifs de fret, paramètres de prix, tableau de bord de l'agence |
+| `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
+| `apps/journal` | Journal d'audit en lecture seule |
 
 ## Production
 
 `DJANGO_SETTINGS_MODULE=config.reglages.prod` : HTTPS forcé, stockage S3/MinIO
 (bucket public pour les photos, bucket privé à URL signée pour factures et documents de douane).
+Le paiement simulé et la passerelle SMS « console » y sont refusés au démarrage.
+
+Deux processus Celery, avec la même variable : `celery -A config worker` et
+`celery -A config beat`. Tâches planifiées (`CELERY_BEAT_SCHEDULE`) : taux du marché chaque
+matin, vérification des paiements en attente toutes les 5 minutes, purge des codes SMS chaque nuit.

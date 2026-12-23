@@ -3,6 +3,7 @@ from django.contrib import admin, messages
 from django.template.response import TemplateResponse
 from django.utils.translation import gettext_lazy as _
 
+from apps.catalogue.formats import fcfa
 from apps.paiements import services as refunds
 
 from . import services
@@ -56,13 +57,13 @@ def _transition_action(target):
     def action(modeladmin, request, queryset):
         done, errors = 0, []
         for order in queryset:
-            if target == S.CANCELLED and order.payments.filter(status="succeeded").exists():
-                errors.append(f"{order.number} : déjà payée, utilisez « Annuler et rembourser ».")
-                continue
             try:
-                services.change_status(order, target, by=request.user)
+                if target == S.CANCELLED:
+                    refunds.cancel_unpaid(order, by=request.user)
+                else:
+                    services.change_status(order, target, by=request.user)
                 done += 1
-            except services.OrderError as exc:
+            except (services.OrderError, refunds.PaymentError) as exc:
                 errors.append(f"{order.number} : {exc}")
         if done:
             modeladmin.message_user(request, f"{done} commande(s) passée(s) à « {target.label} ».")
@@ -116,7 +117,7 @@ class OrderAdmin(admin.ModelAdmin):
                     self.message_user(request, f"{order.number} : {exc}", messages.ERROR)
                 else:
                     self.message_user(
-                        request, f"{order.number} : annulée, {amount} FCFA rendus.", messages.SUCCESS
+                        request, f"{order.number} : annulée, {fcfa(amount)} rendus.", messages.SUCCESS
                     )
             return None
         return TemplateResponse(

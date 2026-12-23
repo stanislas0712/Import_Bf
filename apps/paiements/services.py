@@ -152,15 +152,21 @@ def _release_credit(payment: Payment):
     )
     if running.exists() or order.status != EXPECTED_STATUS.get(payment.kind):
         return
-    used = credit_used(order, payment.kind)
+    _restore_credit(order, payment.kind, "Avoir rétabli (paiement non abouti)", payment=payment)
+
+
+def _restore_credit(order: Order, kind, reason: str, *, payment=None, by=None):
+    """Rend au client l'avoir utilisé pour une étape."""
+    used = credit_used(order, kind)
     if used > 0:
         Credit.objects.create(
             client=order.client,
             amount_xof=used,
-            step=payment.kind,
-            reason="Avoir rétabli (paiement non abouti)",
+            step=kind,
+            reason=reason,
             order=order,
             payment=payment,
+            created_by=by,
         )
 
 
@@ -168,13 +174,17 @@ def confirm_payment(reference: str, *, source: str) -> Payment:
     """Vérifie un paiement auprès de l'agrégateur et en tire les conséquences.
 
     Appelée par la notification de l'agrégateur, la réconciliation et la page simulée.
-    Sans effet sur un paiement déjà terminé (idempotence).
+    Sans effet sur un paiement déjà terminé (idempotence), sauf « expiré » : le client a pu
+    valider sur son téléphone après le délai, et cet argent doit être pris en compte.
     """
     with transaction.atomic():
         payment = Payment.objects.select_for_update().select_related("order").get(reference=reference)
-        if payment.is_final or payment.kind == K.REFUND:
+        expired = payment.status == PS.EXPIRED
+        if (payment.is_final and not expired) or payment.kind == K.REFUND:
             return payment
         result = providers.get_provider(payment.provider).check(payment)
+        if expired and result.status != providers.ACCEPTED:
+            return payment
         payment.raw_response = {**payment.raw_response, "check": result.raw}
         before = payment.status
 
@@ -210,22 +220,26 @@ def confirm_payment(reference: str, *, source: str) -> Payment:
             return payment
 
         payment.status = PS.SUCCEEDED
+        payment.failure_reason = ""
         payment.paid_at = timezone.now()
         payment.operator = result.operator or payment.operator
         payment.provider_reference = result.provider_reference or payment.provider_reference
         payment.save()
 
         order = Order.objects.select_for_update().get(pk=payment.order_id)
-        if order.status == EXPECTED_STATUS[payment.kind]:
+        # Paiement tardif : l'avoir déduit du montant a été rendu à l'expiration, le montant
+        # peut donc ne plus couvrir toute l'étape.
+        covers = not expired or payment.amount_xof >= due_amount(order, payment.kind)
+        if order.status == EXPECTED_STATUS[payment.kind] and covers:
             orders.change_status(order, PAID_STATUS[payment.kind], note=f"Paiement {payment.reference}")
             note = source
         else:
-            # Payé alors que l'étape était déjà réglée (double paiement, commande annulée…) :
+            # Étape déjà réglée (double paiement), commande annulée ou montant devenu insuffisant :
             # l'argent n'est jamais perdu, il devient un avoir du client.
             Credit.objects.create(
                 client=order.client,
                 amount_xof=payment.amount_xof,
-                reason=f"Paiement {payment.reference} reçu en double : converti en avoir",
+                reason=f"Paiement {payment.reference} converti en avoir",
                 order=order,
                 payment=payment,
             )
@@ -265,6 +279,20 @@ def reconcile(now=None) -> dict:
                     _release_credit(payment)
                     stats["expired"] += 1
     return stats
+
+
+@transaction.atomic
+def cancel_unpaid(order: Order, *, by=None) -> Order:
+    """Annule une commande dont l'acompte n'est pas payé et rend l'avoir réservé pour elle.
+
+    Un paiement encore en cours n'est pas perdu : s'il aboutit, il devient un avoir.
+    """
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status in REFUNDABLE_STATUSES:
+        raise PaymentError("déjà payée, utilisez « Annuler et rembourser ».")
+    orders.change_status(order, OS.CANCELLED, by=by)
+    _restore_credit(order, K.DEPOSIT, "Avoir rétabli (commande annulée)", by=by)
+    return order
 
 
 @transaction.atomic

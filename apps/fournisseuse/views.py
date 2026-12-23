@@ -155,6 +155,10 @@ def product_form(request, pk=None):
                     )
                 elif product.status == S.REJECTED:
                     change_status(product, S.PROPOSED, by=request.user)
+                elif product.status_reason:
+                    # Fiche renvoyée par l'agence puis corrigée : elle n'est plus « à revoir ».
+                    product.status_reason = ""
+                    product.save(update_fields=["status_reason", "updated_at"])
             messages.success(request, "Saved and sent to the agency. · 已保存并提交给代理。")
             return redirect("supplier:detail", pk=product.pk)
     return render(

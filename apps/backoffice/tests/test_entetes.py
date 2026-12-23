@@ -59,3 +59,21 @@ def test_htmx_is_served_by_the_site():
 def test_s3_media_origin_is_allowed_for_images(settings):
     settings.MEDIA_URL = "https://bucket.example.com/media/"
     assert "https://bucket.example.com" in build_csp()
+
+
+def test_s3_storage_origin_is_allowed_without_media_url(settings):
+    """En production, MEDIA_URL reste local : l'origine vient du stockage S3."""
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": "photos",
+                "access_key": "x",
+                "secret_key": "x",
+                "endpoint_url": "https://s3.example.com",
+                "querystring_auth": False,
+            },
+        },
+    }
+    assert "https://s3.example.com" in build_csp()

@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from apps.catalogue.models import Product, ProductVariant
 from apps.comptes.telephone import PhoneError, normalize_phone
+from apps.paiements import services as payments
 from apps.paiements.models import Credit
 
 from . import services
@@ -28,7 +29,7 @@ def cart_view(request):
     return render(
         request,
         "commandes/cart.html",
-        {"lines": lines, "subtotal": subtotal, "deposit_rate": services.deposit_rate()},
+        {"lines": lines, "subtotal": subtotal, "deposit": services.compute_deposit(lines, subtotal)},
     )
 
 
@@ -166,11 +167,14 @@ def order_detail(request, number):
         }
         for s in services.TIMELINE
     ]
+    kind = payments.kind_for(order)
     return render(
         request,
         "commandes/order_detail.html",
         {
             "order": order,
+            # Reste à payer pour l'étape en cours, avoir déjà réservé déduit.
+            "due": payments.round_up_5(payments.due_amount(order, kind)) if kind else 0,
             "timeline": timeline,
             "payments": order.payments.exclude(status="initiated"),
             "pending_payment": order.payments.filter(status="pending").first(),

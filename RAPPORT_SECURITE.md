@@ -111,7 +111,7 @@ Résultat : **9 corrections, 0 faille connue restante dans le code audité**, 15
 | `/deconnexion/` | Connecté | POST + CSRF |
 | `/commande/` | Client connecté | `login_required`, téléphone vérifié |
 | `/compte/commandes/<n°>/` | Propriétaire | Filtre sur le client (404 pour un autre) |
-| `…/payer-simulation/` | Propriétaire | POST, désactivé hors DEBUG (404) |
+| `/paiement/simulation/<réf>/` | Propriétaire | Désactivé hors DEBUG (404), refusé au démarrage en production |
 | `/fournisseuse/login/` | Public | django-axes, message unique |
 | `/fournisseuse/…` | Fournisseuse | `supplier_required` (403 pour un autre rôle), ses produits seulement |
 | `ADMIN_URL` (`/admin/` par défaut) | Équipe | Adresse réglable, django-axes, permissions Django |
@@ -130,7 +130,7 @@ Résultat : **9 corrections, 0 faille connue restante dans le code audité**, 15
 1. **Production** : définir `ADMIN_URL` (chemin difficile à deviner), `DJANGO_SECRET_KEY`, `NUM_PROXIES=1`
    derrière Nginx, `PHONE_ALLOWED_REGIONS` si la liste de pays change.
 2. **Fournisseur SMS** : activer aussi chez lui un plafond de dépenses et la restriction aux pays servis.
-3. **Planifier** la purge des codes SMS (tâche `purge_otps`, une fois par jour).
+3. **Lancer `celery -A config beat`** en production : la purge des codes SMS (`purge_otps`) y est planifiée chaque nuit.
 4. **GitHub** : activer Dependabot alerts et le secret scanning du dépôt public.
 
 ## Partie admin (branche `admin/back-office`)

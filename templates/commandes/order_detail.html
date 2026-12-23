@@ -25,7 +25,7 @@
         <div class="cart-line">
           {% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
           <div>
-            {% if item.product.slug %}<a class="name" href="{% url 'catalog:product' item.product.slug %}">{{ item.product_name }}</a>{% else %}<span class="name">{{ item.product_name }}</span>{% endif %}
+            {% if item.product.is_visible and item.product.slug %}<a class="name" href="{% url 'catalog:product' item.product.slug %}">{{ item.product_name }}</a>{% else %}<span class="name">{{ item.product_name }}</span>{% endif %}
             <div class="meta">{% if item.variant_label %}{{ item.variant_label }} · {% endif %}{{ item.quantity }} × {{ item.unit_price_xof|fcfa }}</div>
           </div>
           <div class="line-total">{{ item.line_total_xof|fcfa }}</div>
@@ -47,7 +47,7 @@
       </div>
       {% if order.status == "pending_deposit" or order.status == "arrived" %}
         <div class="alert alert-info" style="margin:0">
-          {% if order.status == "pending_deposit" %}Payez l’acompte de <b>{{ order.deposit_xof|fcfa }}</b> pour lancer l’achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ order.balance_xof|fcfa }}</b>.{% endif %}
+          {% if order.status == "pending_deposit" %}Payez l’acompte de <b>{{ due|fcfa }}</b> pour lancer l’achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ due|fcfa }}</b>.{% endif %}
         </div>
         {% if pending_payment %}
           <div class="alert alert-info" style="margin:0">Un paiement est en cours de confirmation. <a href="{% url 'payments:status' pending_payment.reference %}">Voir son état</a></div>

@@ -40,13 +40,17 @@ def deposit_rate() -> Decimal:
 
 
 def compute_deposit(lines, total_xof: int) -> int:
-    """Acompte = pourcentage du total, sans jamais être inférieur au coût d'achat estimé en Chine."""
+    """Acompte = pourcentage du total, sans jamais être inférieur au coût d'achat estimé en Chine.
+
+    Arrondi au multiple de 5 FCFA supérieur, comme l'exigent les agrégateurs : le montant
+    affiché est ainsi exactement celui qui est débité.
+    """
     deposit = int((Decimal(total_xof) * deposit_rate()).to_integral_value(rounding=ROUND_CEILING))
     goods_cost = 0
     for line in lines:
         goods = goods_cost_xof(line.product, line.variant)
         goods_cost += int(goods.to_integral_value(rounding=ROUND_CEILING)) * line.quantity
-    return min(total_xof, max(deposit, goods_cost))
+    return min(total_xof, -(-max(deposit, goods_cost) // 5) * 5)
 
 
 def delivery_fee(method) -> int:
@@ -97,7 +101,6 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
     return order
 
 
-@transaction.atomic
 @transaction.atomic
 def change_status(order: Order, to_status, *, by=None, note=""):
     # Verrou sur la ligne : deux changements simultanés ne peuvent pas partir du même statut.

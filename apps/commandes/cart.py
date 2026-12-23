@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from apps.catalogue.models import Product, ProductVariant
-from apps.catalogue.storefront import tier_for, unit_price
+from apps.catalogue.storefront import effective_discount, tier_for, unit_price
 
 SESSION_KEY = "cart"
 MAX_QTY = 10_000
@@ -27,6 +27,11 @@ class CartLine:
     @property
     def tier(self):
         return tier_for(self.product, self.quantity)
+
+    @property
+    def discount_rate(self):
+        """Réduction réellement appliquée : celle du palier, plafonnée pour ne pas vendre à perte."""
+        return effective_discount(self.product, self.tier) if self.tier else 0
 
     @property
     def below_minimum(self):

@@ -248,6 +248,15 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.backoffice.tasks.fetch_exchange_rate",
         "schedule": crontab(hour=8, minute=0),
     },
+    # Paiements restés en attente : vérification auprès de l'agrégateur.
+    "paiements-en-attente": {
+        "task": "apps.paiements.tasks.reconcile_payments",
+        "schedule": crontab(minute="*/5"),
+    },
+    "purge-des-codes-sms-chaque-nuit": {
+        "task": "apps.comptes.tasks.purge_otps",
+        "schedule": crontab(hour=3, minute=0),
+    },
 }
 
 CACHES = {

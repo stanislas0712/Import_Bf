@@ -8,6 +8,7 @@ Les styles en ligne restent permis (attributs style="…" des templates et de l'
 from urllib.parse import urlsplit
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 
 
 def _origin(url: str) -> str | None:
@@ -16,8 +17,10 @@ def _origin(url: str) -> str | None:
 
 
 def build_csp() -> str:
-    # Photos servies depuis S3/MinIO en production : leur origine doit être autorisée.
-    media = " ".join(filter(None, {_origin(settings.MEDIA_URL), _origin(settings.STATIC_URL)}))
+    # Photos servies depuis S3/MinIO en production : leur origine doit être autorisée. On la
+    # demande au stockage lui-même, car MEDIA_URL ne décrit que le stockage local.
+    urls = (default_storage.url("photo.webp"), settings.MEDIA_URL, settings.STATIC_URL)
+    media = " ".join(sorted(filter(None, {_origin(url) for url in urls})))
     directives = {
         "default-src": "'self'",
         "script-src": "'self'",

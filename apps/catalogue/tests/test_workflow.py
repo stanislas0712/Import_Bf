@@ -3,9 +3,10 @@ from decimal import Decimal
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from apps.backoffice.models import ExchangeRate
+from apps.backoffice.models import ExchangeRate, FreightMode, PricingSettings
 from apps.catalogue.models import Product, ProductImage, ProductVariant
 from apps.catalogue.services import TransitionError, change_status
+from apps.journal.models import AuditLog
 
 S = Product.Status
 
@@ -106,3 +107,40 @@ def test_small_rate_change_does_not_flag(pricing_params, product, django_capture
 
     product.refresh_from_db()
     assert product.price_alert is False
+
+
+@pytest.mark.django_db
+def test_one_product_that_cannot_be_priced_does_not_block_the_others(
+    pricing_params, product, supplier, category, django_capture_on_commit_callbacks
+):
+    """Passage au maritime : un produit sans dimensions garde son prix et est signalé."""
+    others = [
+        Product.objects.create(
+            supplier=supplier, name_original="Sans dimensions", price_cny=10, weight_kg=1, category=category
+        )
+        for _ in range(2)
+    ]
+    for item in (product, *others):
+        change_status(item, S.IN_REVIEW)
+        change_status(item, S.PRICED)
+    old_price, blocked_price = product.price_xof, others[0].price_xof
+    current = PricingSettings.current()
+    current.pk, current.default_freight_mode = None, FreightMode.SEA
+    with django_capture_on_commit_callbacks(execute=True):
+        current.save(force_insert=True)
+    product.refresh_from_db()
+    assert product.price_xof != old_price
+    for item in others:
+        item.refresh_from_db()
+        assert item.price_xof == blocked_price and item.price_alert is True
+
+
+@pytest.mark.django_db
+def test_journal_keeps_the_previous_price(pricing_params, product):
+    change_status(product, S.IN_REVIEW)
+    change_status(product, S.PRICED)
+    first = product.price_xof
+    change_status(product, S.IN_REVIEW)
+    product.price_cny = Decimal("150")
+    change_status(product, S.PRICED)
+    assert AuditLog.objects.filter(changes__price_xof=[first, product.price_xof]).exists()

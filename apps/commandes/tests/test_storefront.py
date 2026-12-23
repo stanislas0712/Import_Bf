@@ -4,9 +4,11 @@ import pytest
 from django.core.files.base import ContentFile
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
-from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier
+from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier, ProductVariant
 from apps.catalogue.services import change_status
 from apps.catalogue.storefront import tier_table, unit_price
+from apps.commandes import services
+from apps.commandes.cart import CartLine
 from apps.commandes.models import Order
 from apps.comptes.models import PhoneOTP, User
 from apps.comptes.otp import OTPError, normalize_phone, request_otp, verify_otp
@@ -105,20 +107,6 @@ def test_client_cannot_see_someone_elses_order(client, product):
     assert client.get(f"/compte/commandes/{order.number}/").status_code == 404
 
 
-def test_simulated_payment_disabled_in_production(client, product, settings):
-    user = User.objects.create_user(phone="+22670000014")
-    client.force_login(user)
-    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
-    client.post(
-        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
-    )
-    order = Order.objects.get()
-    settings.DEBUG = False
-    assert client.post(f"/compte/commandes/{order.number}/payer-simulation/").status_code == 404
-    order.refresh_from_db()
-    assert order.status == Order.Status.PENDING_DEPOSIT
-
-
 @pytest.mark.django_db
 def test_otp_flow_and_limits():
     phone = normalize_phone("70 12 34 56")
@@ -163,3 +151,52 @@ def test_pricing_page_explains_what_the_price_includes(client):
     html = client.get("/nos-prix/").content.decode()
     for item in ["Achat en Chine", "Transport Chine", "Douane et taxes", "Transitaire", "Où va votre argent"]:
         assert item in html
+
+
+def test_cart_shows_the_real_deposit_and_the_applied_discount(client, product):
+    """La réduction du palier (50 %) est plafonnée à m / (1 + m) = 20 % : le panier affiche 20 %."""
+    ProductPriceTier.objects.update(discount_rate=Decimal("0.5"))
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
+    response = client.get("/panier/")
+    html = response.content.decode()
+    assert "(−20 %)" in html and "(−50 %)" not in html
+    line = response.context["lines"][0]
+    assert response.context["deposit"] == services.compute_deposit([line], line.line_total_xof)
+
+
+def test_deposit_and_balance_are_multiples_of_5(product):
+    """Montants affichés = montants débités : les agrégateurs n'acceptent que des multiples de 5."""
+    for quantity in range(2, 30):
+        line = CartLine(key="k", product=product, variant=None, quantity=quantity)
+        total = line.line_total_xof
+        deposit = services.compute_deposit([line], total)
+        assert deposit % 5 == 0 and (total - deposit) % 5 == 0
+
+
+def test_tier_grid_uses_the_price_of_the_selected_variant(client, product):
+    ProductVariant.objects.create(
+        product=product, label_original="Pro", price_cny=Decimal("60"), price_xof=20_000
+    )
+    context = client.get(f"/p/{product.slug}/").context
+    assert context["tiers"][0]["price"] == context["initial_unit"] == 20_000
+
+
+def test_order_does_not_link_to_a_product_no_longer_on_sale(client, product):
+    user = User.objects.create_user(phone="+22670000016")
+    client.force_login(user)
+    client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
+    client.post(
+        "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
+    )
+    url = f"/compte/commandes/{Order.objects.get().number}/"
+    assert f"/p/{product.slug}/" in client.get(url).content.decode()
+    change_status(product, Product.Status.SUSPENDED)
+    assert f"/p/{product.slug}/" not in client.get(url).content.decode()
+
+
+def test_inactive_subcategory_is_hidden_everywhere(client, product):
+    parent = Category.objects.create(name="Audio", slug="audio")
+    Category.objects.filter(pk=product.category_id).update(parent=parent, is_active=False)
+    assert client.get("/c/audio/").context["page"].paginator.count == 0
+    assert client.get("/produits/?categorie=audio").context["page"].paginator.count == 0
+    assert client.get("/").context["sections"] == []

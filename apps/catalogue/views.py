@@ -3,6 +3,7 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from .formats import fcfa
 from .models import Category, Product, ProductImage, ProductVariant
 from .storefront import (
     has_reseller_tier,
@@ -79,7 +80,7 @@ def home(request):
     )
     sections = []
     for category in top_categories:
-        ids = [category.pk, *[c.pk for c in category.children.all()]]
+        ids = [category.pk, *[c.pk for c in category.children.all() if c.is_active]]
         items = _decorate(list(products.filter(category_id__in=ids).order_by("-published_at")[:6]))
         if items:
             sections.append({"category": category, "products": items})
@@ -102,7 +103,7 @@ def product_list(request, slug=None):
     elif request.GET.get("categorie"):
         category = Category.objects.filter(slug=request.GET["categorie"], is_active=True).first()
         if category:
-            ids = [category.pk, *category.children.values_list("pk", flat=True)]
+            ids = [category.pk, *category.children.filter(is_active=True).values_list("pk", flat=True)]
             products = products.filter(category_id__in=ids)
 
     q = request.GET.get("q", "").strip()[:100]
@@ -199,9 +200,9 @@ def product_detail(request, slug):
         "og_image": request.build_absolute_uri(images[0].image.url) if images else None,
         "share_url": share_url,
         "variants": variants,
-        "tiers": tier_table(product),
+        "tiers": tier_table(product, first_variant),
         "related": related,
-        "share_text": f"{product.name} – {product.price_xof} FCFA : {share_url}",
+        "share_text": f"{product.name} – {fcfa(product.price_xof)} : {share_url}",
         "breadcrumb": _breadcrumb(product.category),
         "initial_unit": price_steps(product, first_variant)[0][1],
         "initial_total": initial_total(product, first_variant),
