@@ -1,8 +1,11 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
 
 {% block title %}Commande – {{ SITE_NAME }}{% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/dist/commande.js' %}" defer></script>
 {{ amounts_by_method|json_script:"amounts" }}
 {% endblock %}
 

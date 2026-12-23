@@ -1,0 +1,59 @@
+/* Accueil : héro (menu des catégories, bannière, encadré de bienvenue), tuiles de
+   catégories, engagements. */
+.hero { display: grid; grid-template-columns: 250px 1fr 260px; gap: var(--sp-3); margin: var(--sp-4) auto; }
+.cat-menu { padding: 10px 0; }
+.cat-menu h3 { margin: 0; padding: var(--sp-1) 18px 10px; font-size: 15px; }
+.cat-menu li { list-style: none; }
+.cat-menu ul { margin: 0; padding: 0; }
+.cat-menu a { display: flex; align-items: center; gap: 10px; padding: 9px 18px; }
+.cat-menu a:hover { background: var(--brand-soft); }
+.cat-menu .chev { width: 11px; height: 11px; margin-left: auto; color: var(--text-3); }
+.cat-icon { width: 22px; display: grid; place-items: center; color: var(--brand-text); }
+/* Texte blanc : il reste sur la partie foncée du dégradé (≥ 4,5:1). */
+.banner { border-radius: var(--radius); background: linear-gradient(120deg, #a84300 0%, #c24e00 50%, #e86000 100%); color: #fff; padding: 38px 44px; position: relative; overflow: hidden; min-height: 330px; display: flex; flex-direction: column; justify-content: center; }
+.banner::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 340px; height: 340px; border-radius: 50%; background: rgba(255, 255, 255, .14); }
+.banner::before { content: ""; position: absolute; right: 120px; top: -70px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255, 255, 255, .1); }
+.banner .eyebrow { font-size: var(--fs-sm); font-weight: var(--fw-bold); text-transform: uppercase; letter-spacing: 1px; }
+.banner h1 { font-size: 34px; line-height: 1.15; margin: 10px 0 var(--sp-3); max-width: 520px; }
+.banner p { font-size: var(--fs-md); max-width: 470px; margin: 0 0 22px; }
+.banner .btn { background: #fff; border-color: #fff; color: #a84300; position: relative; z-index: 1; }
+.banner-steps { display: flex; gap: 22px; margin-top: 26px; font-size: var(--fs-sm); position: relative; z-index: 1; flex-wrap: wrap; }
+.banner-steps span { display: flex; align-items: center; gap: var(--sp-2); }
+.banner-steps b { width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .25); display: grid; place-items: center; }
+.welcome { padding: 22px 18px; display: flex; flex-direction: column; gap: var(--sp-3); }
+.avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-text); display: grid; place-items: center; }
+.welcome h3 { margin: 0; font-size: var(--fs-md); }
+.welcome .btn { width: 100%; }
+.perks { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 14px; display: grid; gap: var(--sp-3); font-size: var(--fs-sm); }
+.perks div { display: flex; gap: 10px; align-items: flex-start; }
+.perks .icon { color: var(--brand-text); }
+
+.cat-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); }
+.cat-tile { min-width: 0; overflow-wrap: break-word; hyphens: auto; background: var(--surface); border-radius: var(--radius); padding: 18px; display: flex; align-items: center; gap: var(--sp-3); font-weight: var(--fw-semibold); transition: box-shadow var(--dur-fast); }
+.cat-tile:hover { box-shadow: var(--shadow); }
+.cat-tile .cat-icon .icon { width: 26px; height: 26px; }
+.cat-tile .cat-icon { flex: none; width: 48px; height: 48px; border-radius: var(--radius-lg); background: var(--brand-soft); display: grid; place-items: center; }
+
+.trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-3); }
+.trust div { background: var(--surface); border-radius: var(--radius); padding: 18px; display: flex; gap: var(--sp-3); }
+.trust .icon { width: 30px; height: 30px; color: var(--brand-text); }
+.trust b { display: block; }
+.trust span { font-size: var(--fs-sm); color: var(--text-3); }
+
+@media (max-width: 1180px) {
+  .hero { grid-template-columns: 220px 1fr; }
+  .welcome { display: none; }
+}
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; }
+  .cat-menu { display: none; }
+  .cat-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trust { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .banner { padding: 26px 22px; min-height: 0; }
+  .banner h1 { font-size: 24px; }
+  .cat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+  .cat-tile { padding: var(--sp-3); gap: var(--sp-2); }
+  .trust { grid-template-columns: 1fr; }
+}

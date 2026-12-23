@@ -53,7 +53,7 @@ def test_no_third_party_script():
 
 def test_htmx_is_served_by_the_site():
     assert finders.find("js/vendor/htmx.min.js")
-    assert finders.find("js/site.js")
+    assert finders.find("js/dist/site.js")
 
 
 def test_s3_media_origin_is_allowed_for_images(settings):

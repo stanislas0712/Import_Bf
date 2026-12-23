@@ -1,0 +1,7 @@
+/* Connexion par numéro de téléphone et code SMS. */
+.phone-field { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); overflow: hidden; height: 46px; background: var(--surface); }
+.phone-field:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+.phone-field span { background: var(--surface-2); border-right: 1px solid var(--line-strong); padding: 0 var(--sp-3); display: grid; place-items: center; color: var(--text-2); }
+.phone-field select { border: 0; border-right: 1px solid var(--line-strong); background: var(--surface-2); padding: 0 var(--sp-2); color: var(--text-2); max-width: 46%; font-size: var(--fs-base); }
+.phone-field input { border: 0; flex: 1; padding: 0 var(--sp-3); outline: none; font-size: var(--fs-md); min-width: 0; background: transparent; }
+.otp-input { letter-spacing: 12px; font-size: 26px; text-align: center; height: 56px; }

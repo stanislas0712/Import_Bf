@@ -1,4 +1,6 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/catalogue.css' %}">{% endblock %}
 
 {% block title %}{% if q %}« {{ q }} »{% elif category %}{{ category.name }}{% else %}Catalogue{% endif %} – {{ SITE_NAME }}{% endblock %}
 

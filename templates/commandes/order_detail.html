@@ -1,4 +1,6 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
 
 {% block title %}Commande {{ order.number }} – {{ SITE_NAME }}{% endblock %}
 

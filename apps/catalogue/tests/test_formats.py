@@ -31,7 +31,7 @@ def test_js_formatter_uses_the_same_separators():
 
     from django.conf import settings
 
-    js = (Path(settings.BASE_DIR) / "static/js/site.js").read_text("utf8")
+    js = (Path(settings.BASE_DIR) / "interface/js/format.js").read_text("utf8")
     assert NNBSP in js and NBSP + "FCFA" in js
 
 

@@ -17,3 +17,8 @@
 *.xlsx binary
 *.docx binary
 *.pdf  binary
+
+# Front compilé par `npm run build` (sources dans interface/) : replié dans les revues.
+static/js/dist/** linguist-generated=true
+static/css/dist/** linguist-generated=true
+*.woff2 binary

@@ -1,4 +1,6 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
 
 {% block title %}Paiement {{ payment.get_kind_display|lower }} – {{ SITE_NAME }}{% endblock %}
 

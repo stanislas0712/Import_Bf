@@ -1,4 +1,6 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/prose.css' %}">{% endblock %}
 {% load store %}
 {% block title %}Nos prix : tout compris, sans frais cachés – {{ SITE_NAME }}{% endblock %}
 {% block description %}Comment {{ SITE_NAME }} calcule ses prix : achat en Chine, transport, douane, taxes et transitaire sont inclus dans le prix affiché en FCFA.{% endblock %}

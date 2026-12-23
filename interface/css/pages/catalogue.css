@@ -1,0 +1,25 @@
+/* Catalogue et recherche : filtres, barre de tri, puces, résultats. */
+.listing { display: grid; grid-template-columns: 240px 1fr; gap: 14px; margin: var(--sp-4) auto; align-items: start; }
+.filters { padding: var(--sp-4); position: sticky; top: 92px; }
+.filters h4 { margin: 14px 0 var(--sp-2); font-size: var(--fs-base); }
+.filters h4:first-child { margin-top: 0; }
+.filters ul { list-style: none; margin: 0; padding: 0; }
+.filters li a { display: block; padding: 5px 0; color: var(--text-2); }
+.filters li a.with-icon { display: flex; }
+.filters li a.with-icon .icon { width: 16px; height: 16px; flex: none; }
+.filters li a.active { color: var(--brand-text); font-weight: var(--fw-bold); }
+.filters .range { display: flex; gap: 6px; align-items: center; }
+.filters input[type=number] { width: 100%; height: 38px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 0 10px; background: var(--surface); }
+.filters input:focus { outline: none; border-color: var(--brand); }
+.filters label.check { display: flex; gap: var(--sp-2); align-items: center; padding: 5px 0; cursor: pointer; }
+.filters .btn { margin-top: 14px; min-height: 36px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); background: var(--surface); border-radius: var(--radius); padding: 10px var(--sp-4); margin-bottom: var(--sp-3); flex-wrap: wrap; }
+.toolbar h1 { font-size: var(--fs-lg); margin: 0; }
+.sorts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sorts a { padding: 5px var(--sp-3); border-radius: var(--radius-pill); border: 1px solid var(--line); font-size: var(--fs-sm); }
+.sorts a.active { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); font-weight: var(--fw-semibold); }
+
+@media (max-width: 960px) {
+  .listing { grid-template-columns: 1fr; }
+  .filters { position: static; }
+}

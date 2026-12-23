@@ -1,0 +1,13 @@
+{
+  "name": "importfaso-interface",
+  "private": true,
+  "description": "Front de la vitrine : sources dans interface/, compilées par esbuild dans static/js/dist et static/css/dist (fichiers commités, le serveur n'a pas besoin de Node).",
+  "scripts": {
+    "build": "node interface/construire.mjs",
+    "watch": "node interface/construire.mjs --watch"
+  },
+  "devDependencies": {
+    "@alpinejs/csp": "3.17.6",
+    "esbuild": "0.28.2"
+  }
+}

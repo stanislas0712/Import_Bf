@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ff6a00">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
   <title>{% block title %}{{ SITE_NAME }} – Produits de Chine livrés au Burkina{% endblock %}</title>
   <meta name="description" content="{% block description %}Commandez des produits de Chine au prix en FCFA, payez par Orange Money ou Moov Money, recevez-les à Ouagadougou.{% endblock %}">
-  <link rel="stylesheet" href="{% static 'css/store.css' %}">
-  {# Page légère pour la 3G : pas de framework CSS ; HTMX (~14 Ko gzip) servi par le site, pas de CDN. #}
+  {# Sources dans interface/, compilées par `npm run build`. Aucun CDN, aucun script en ligne. #}
+  <link rel="preload" href="{% static 'polices/inter-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/dist/site.css' %}">
+  {% block css %}{% endblock %}
+  <script src="{% static 'js/dist/theme.js' %}"></script>
   <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
   <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/site.js' %}" defer></script>
-  <script src="{% static 'js/photos.js' %}" defer></script>
+  <script src="{% static 'js/dist/site.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
   <div class="topbar">
     <div class="wrap">
       <span>Produits sourcés en Chine · Livrés à Ouagadougou · Paiement Orange Money &amp; Moov Money</span>
@@ -44,12 +49,13 @@
         <button type="submit">{% icon "magnifying-glass" %}<span>Rechercher</span></button>
       </form>
       <nav class="header-actions">
+        <button class="header-action theme-toggle" type="button" hidden x-data="theme" x-on:click="toggle" :aria-pressed="dark" :aria-label="label" :title="label">{% icon "moon" "icon-dark" %}{% icon "sun" "icon-light" %}<span class="lbl">Thème</span></button>
         {% if user.is_authenticated %}
           <a class="header-action" href="{% url 'orders:list' %}">{% icon "user" %}<span class="lbl">{{ user.get_short_name|truncatechars:12 }}</span></a>
         {% else %}
           <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
         {% endif %}
-        <a class="header-action" href="{% url 'orders:list' %}">{% icon "receipt" %}<span class="lbl">Commandes</span></a>
+        <a class="header-action hide-sm" href="{% url 'orders:list' %}">{% icon "receipt" %}<span class="lbl">Commandes</span></a>
         <a class="header-action" href="{% url 'orders:cart' %}">{% icon "cart-shopping" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
       </nav>
     </div>
@@ -69,7 +75,7 @@
     </div>
   {% endif %}
 
-  <main>{% block content %}{% endblock %}</main>
+  <main id="contenu">{% block content %}{% endblock %}</main>
 
   <footer class="footer" id="aide">
     <div class="wrap cols">

@@ -1,0 +1,5 @@
+/* Feuille commune à toutes les pages (compilée par esbuild dans static/css/dist/site.css).
+   Chaque page ajoute la sienne : static/css/dist/pages/<page>.css. */
+@import "./polices.css";
+@import "./base.css";
+@import "./components.css";

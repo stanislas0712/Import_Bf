@@ -28,3 +28,6 @@ Cahier_des_charges_*.docx
 
 # Consignes internes (non publiées)
 SECURITY_PROMPT.md
+
+# Front (npm) : dépendances installées par `npm ci`
+node_modules/

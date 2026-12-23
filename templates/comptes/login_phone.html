@@ -1,4 +1,6 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
 
 {% block title %}Connexion – {{ SITE_NAME }}{% endblock %}
 

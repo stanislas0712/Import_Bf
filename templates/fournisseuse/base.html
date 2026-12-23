@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>{% block title %}Supplier Center · 供应商中心{% endblock %} – {{ SITE_NAME }}</title>
-  <link rel="stylesheet" href="{% static 'css/store.css' %}">
+  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/dist/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dist/pages/fournisseuse.css' %}">
+  <script src="{% static 'js/dist/theme.js' %}"></script>
   <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false}'>
   <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/site.js' %}" defer></script>
-  <script src="{% static 'js/photos.js' %}" defer></script>
+  <script src="{% static 'js/dist/site.js' %}" defer></script>
 </head>
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <header class="sc-header">

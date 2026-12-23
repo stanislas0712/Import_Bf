@@ -1,4 +1,6 @@
-{% extends "base.html" %}{% load store %}
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/produit.css' %}">{% endblock %}
 
 {% block title %}{{ product.name }} – {{ product.price_xof|fcfa }} – {{ SITE_NAME }}{% endblock %}
 {% block description %}{{ product.description|truncatechars:150 }}{% endblock %}
@@ -128,4 +130,5 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{% static 'js/dist/produit.js' %}" defer></script>
 {% endblock %}

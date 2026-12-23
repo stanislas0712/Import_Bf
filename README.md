@@ -47,12 +47,33 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
 | `apps/journal` | Journal d'audit en lecture seule |
 
+## Front (CSS et JavaScript)
+
+Sources dans `interface/`, compilées par esbuild dans `static/css/dist/` et `static/js/dist/`.
+Les fichiers compilés sont commités : le serveur n'a pas besoin de Node. La CI vérifie qu'ils
+correspondent aux sources.
+
+```bash
+npm ci --ignore-scripts   # une fois (Node 22 ou plus)
+npm run build             # après toute modification de interface/
+npm run watch             # recompile à chaque enregistrement
+```
+
+- `interface/css/base.css` : variables (couleurs, espacements, rayons, ombres, durées), mode
+  sombre, remise à zéro. Aucune couleur en dur ailleurs ; les contrastes AA sont testés
+  (`apps/catalogue/tests/test_interface.py`).
+- `interface/css/components.css` : composants communs ; `interface/css/pages/<page>.css` : une
+  feuille par page, chargée par le gabarit dans `{% block css %}`.
+- `interface/js/site.js` : commun (Alpine.js en version « CSP », thème, photos) ; un fichier par
+  page (`produit.js`, `commande.js`). Aucun script en ligne, aucun CDN.
+- Mode sombre : suit le réglage du téléphone, ou le choix du bouton « Thème » (mémorisé).
+
 ## Icônes et photos
 
 - Icônes : Font Awesome Free, hébergées par le site. Après avoir utilisé un nouveau nom dans
   `{% icon "nom" %}`, lancer `python manage.py build_icons`.
 - Photos : carrées à l'affichage ; elles défilent sur les cartes (4 au plus) et sur la fiche
-  (`static/js/photos.js`). Miniatures de 600 px : `python manage.py make_thumbnails --all`
+  (`interface/js/photos.js`). Miniatures de 600 px : `python manage.py make_thumbnails --all`
   refait celles créées avant ce format.
 
 ## Remise au client
