@@ -25,11 +25,12 @@
               <span class="eyebrow">Importé de Chine pour vous</span>
               <h1>Les prix d’usine chinois, payés en FCFA, livrés à Ouaga.</h1>
               <p>Prix tout compris : achat, transport, dédouanement. Payez un acompte par Mobile Money, le solde à l’arrivée.</p>
-              <form class="hero-search" action="{% url 'catalog:search' %}" role="search">
+              <form class="hero-search" action="{% url 'catalog:search' %}" role="search" aria-label="Recherche rapide">
                 <label class="sr-only" for="hero-q">Rechercher un produit</label>
                 <input id="hero-q" type="search" name="q" placeholder="Écouteurs, chaussures, casque moto…" autocomplete="off">
                 <button class="btn" type="submit">{% icon "magnifying-glass" %}Rechercher</button>
               </form>
+              <div class="hero-cta"><a class="btn btn-lg" href="{% url 'catalog:search' %}">Voir le catalogue</a></div>
             {% elif slide.kind == "deals" %}
               <span class="eyebrow">Prix revendeurs</span>
               <h2>Achetez en gros, payez moins par pièce.</h2>
@@ -58,14 +59,14 @@
       {% endif %}
     </section>
 
-    <aside class="card welcome">
+    <aside class="card welcome" aria-labelledby="bienvenue">
       <div class="avatar">{% icon "user" "icon-lg" %}</div>
       {% if user.is_authenticated %}
-        <h3>Bonjour {{ user.get_short_name }}</h3>
+        <h2 id="bienvenue">Bonjour {{ user.get_short_name }}</h2>
         <a class="btn btn-primary" href="{% url 'orders:list' %}">Mes commandes</a>
         <a class="btn" href="{% url 'orders:cart' %}">Mon panier</a>
       {% else %}
-        <h3>Bienvenue sur {{ SITE_NAME }}</h3>
+        <h2 id="bienvenue">Bienvenue sur {{ SITE_NAME }}</h2>
         <p class="muted">Connectez-vous avec votre numéro de téléphone, sans mot de passe.</p>
         <a class="btn btn-primary" href="{% url 'accounts:login' %}">Se connecter</a>
         <a class="btn" href="{% url 'accounts:login' %}">Créer un compte</a>

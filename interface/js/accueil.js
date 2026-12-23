@@ -46,6 +46,7 @@ window.Alpine.data("carousel", () => ({
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([e]) => { this.offscreen = !e.isIntersecting; this.schedule(); }).observe(root);
     }
+    this.sync();
     this.schedule();
   },
   get toggleLabel() {
@@ -60,6 +61,9 @@ window.Alpine.data("carousel", () => ({
     });
     this.index = best;
     this.dots.forEach((d, i) => { if (i === best) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    // Diapositives cachées hors du parcours clavier et des lecteurs d'écran : Tab passe de la
+    // diapositive affichée aux commandes du carrousel.
+    if (this.dots.length) this.items.forEach((item, i) => { item.inert = i !== best; });
   },
   go(i) {
     const n = this.items.length;

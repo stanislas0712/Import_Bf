@@ -47,7 +47,7 @@
 .variants input:checked + span .icon { width: 14px; opacity: 1; margin-right: 6px; transform: none; }
 .variants label:hover span { border-color: var(--brand-line); }
 .variants input:checked + span { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); font-weight: var(--fw-semibold); }
-.variants input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.variants input:focus-visible + span { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 .total-line { margin-top: 14px; font-size: 15px; }
 .total-line b { color: var(--brand-text); font-size: 20px; }
 /* ---------- Encadré de confiance : délai, acompte / solde, retrait ---------- */

@@ -24,7 +24,7 @@
   </div>
 
   <aside class="card summary">
-    <h3>Stock · 库存</h3>
+    <h2 class="section-title">Stock · 库存</h2>
     {% include "fournisseuse/_stock.html" with p=product back=request.path %}
     {% if product.editable %}
       <a class="btn btn-primary btn-block" href="{% url 'supplier:edit' product.pk %}">Edit product · 编辑产品</a>
@@ -36,7 +36,7 @@
         {% csrf_token %}<button class="btn btn-block" type="submit">Report out of stock · 报告缺货</button>
       </form>
     {% endif %}
-    <h3 class="history-title">History · 记录</h3>
+    <h2 class="section-title history-title">History · 记录</h2>
     <ul class="history">
       {% for h in history %}
         <li><span class="muted">{{ h.log.created_at|date:"Y-m-d H:i" }}</span><span><b>{{ h.label.0 }} · {{ h.label.1 }}</b>{% if h.log.note %}<br><span class="muted">{{ h.log.note }}</span>{% endif %}</span></li>

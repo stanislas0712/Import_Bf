@@ -23,7 +23,7 @@
     <div class="card order-card">
       <div class="order-head">
         <span>Commande <b>{{ order.number }}</b> · {{ order.created_at|date:"d/m/Y" }}</span>
-        <span class="status {{ order.status }}">{{ order.get_status_display }}</span>
+        <span class="status {{ order.status }} with-icon">{% icon order.status|order_icon "icon-sm" %}{{ order.get_status_display }}</span>
       </div>
       <div class="order-items">
         {% for item in order.items.all|slice:":5" %}{% with img=item.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="{{ item.product_name }}" width="64" height="64">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}{% endfor %}

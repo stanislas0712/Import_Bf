@@ -23,7 +23,8 @@
 .spaced { margin-top: 14px; }
 .flush { margin: 0; }
 .note { margin: 0; font-size: var(--fs-sm); }
-.form-grid > h3 { margin: 0; }
+.form-grid > h2 { margin: 0; }
+.section-title { font-size: var(--fs-md); }
 .history-title { margin: var(--sp-2) 0 0; }
 .help-end { align-self: end; }
 .btn-start { justify-self: start; }
@@ -100,7 +101,7 @@
 .photos figcaption { font-size: var(--fs-xs); margin-top: var(--sp-1); overflow-wrap: anywhere; }
 .photos figcaption.warn { color: var(--warning); }
 .dropzone { border: 2px dashed var(--brand-line); background: var(--brand-soft); border-radius: var(--radius); padding: 18px; text-align: center; font-weight: var(--fw-regular); cursor: pointer; transition: border-color var(--dur-fast); }
-.dropzone:hover, .dropzone:focus-within { border-color: var(--brand); }
+.dropzone:hover, .dropzone:focus-within { border-color: var(--brand-text); }
 .dropzone .icon { display: block; margin: 0 auto 6px; color: var(--brand-text); }
 .variants-table input { height: 34px; }
 .history { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }

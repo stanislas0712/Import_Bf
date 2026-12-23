@@ -6,14 +6,14 @@
 
 {% block content %}
 <div class="wrap listing" x-data="filters">
-  <aside class="card filters" id="filtres" aria-label="Filtres" x-ref="panel" x-on:keydown.escape="close">
+  <div class="card filters" id="filtres" role="region" aria-label="Filtres" x-ref="panel" x-on:keydown.escape="close">
     <div class="filters-head">
       <h2>Filtres</h2>
       <button class="drawer-close" type="button" x-on:click="close" aria-label="Fermer les filtres">{% icon "xmark" %}</button>
     </div>
     {% include "catalogue/_filtres.html" %}
     <div class="filters-foot"><button class="btn btn-primary btn-block" type="button" x-on:click="close">Voir les résultats</button></div>
-  </aside>
+  </div>
   <div class="filters-backdrop" x-on:click="close" aria-hidden="true"></div>
   {% include "catalogue/_resultats.html" %}
 </div>

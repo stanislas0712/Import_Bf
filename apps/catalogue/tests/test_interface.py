@@ -72,7 +72,7 @@ def test_dark_mode_blocks_are_identical():
 def test_components_use_tokens_not_raw_colors():
     """Les couleurs vivent dans base.css ; ailleurs, seules quelques exceptions voulues."""
     # Blanc et noir fixes (logos, visionneuse), bandeau fournisseuse sombre, dégradé du héro.
-    allowed = {"#fff", "#1a1a1a", "#222", "#1f1f1f", "#aaa", "#ddd", "#ff8a3d", "#0f7a40"}
+    allowed = {"#fff", "#1a1a1a", "#222", "#1f1f1f", "#aaa", "#ddd", "#ff8a3d", "#0c6535"}
     allowed |= {
         "#a84300",
         "#c24e00",

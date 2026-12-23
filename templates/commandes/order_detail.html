@@ -7,7 +7,7 @@
 {% block content %}
 <div class="wrap">
   <nav class="crumbs"><a href="{% url 'orders:list' %}">Mes commandes</a><span>›</span><span>{{ order.number }}</span></nav>
-  <h1 class="page-title">Commande {{ order.number }} <span class="status {{ order.status }}">{{ order.get_status_display }}</span></h1>
+  <h1 class="page-title">Commande {{ order.number }} <span class="status {{ order.status }} with-icon">{% icon order.status|order_icon "icon-sm" %}{{ order.get_status_display }}</span></h1>
 
   {% if order.status != "cancelled" %}
   <section class="card tracking" aria-labelledby="suivi-titre">

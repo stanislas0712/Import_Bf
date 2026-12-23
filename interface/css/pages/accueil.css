@@ -16,7 +16,7 @@
 .carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
 .carousel-track::-webkit-scrollbar { display: none; }
 .carousel-track > * { scroll-snap-align: start; }
-.carousel-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--text); box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease); }
+.carousel-btn { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--text); box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease); }
 .carousel-btn:hover { color: var(--brand-text); }
 .carousel-btn:active { transform: scale(.92); }
 .carousel-btn .icon { width: 16px; height: 16px; }
@@ -29,8 +29,8 @@
 .hero-carousel .carousel-controls { position: absolute; left: 0; right: 0; bottom: var(--sp-3); display: flex; justify-content: center; align-items: center; gap: var(--sp-2); }
 .hero-carousel .carousel-controls[hidden] { display: none; }
 .carousel-dots { display: flex; gap: 2px; }
-/* Cible tactile de 32 px, point visible de 8 px. */
-.carousel-dots button { width: 24px; height: 32px; border: 0; padding: 0; background: none; display: grid; place-items: center; }
+/* Cible tactile de 32 × 44 px, point visible de 8 px. */
+.carousel-dots button { width: 32px; height: var(--tap); border: 0; padding: 0; background: none; display: grid; place-items: center; }
 .carousel-dots button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, .55); transition: transform var(--dur-fast), background-color var(--dur-fast); }
 .carousel-dots button[aria-current]::before { background: #fff; transform: scale(1.4); }
 
@@ -52,12 +52,16 @@
 .hero-search input::placeholder { color: #6b6b6b; }
 .hero-search .btn { background: #c24e00; border-color: #c24e00; color: #fff; }
 .hero-search .btn:hover { background: #a84300; color: #fff; }
+/* Sur les bannières orange ou foncées, l’anneau de focus passe en blanc pour rester visible. */
+.hero-carousel :focus-visible { outline-color: #fff; }
 .hero-search:focus-within { outline: 3px solid #ffd6bd; }
+/* Sur mobile, la recherche est en haut de l’écran : la diapositive garde un bouton. */
+.hero-cta { display: none; position: relative; z-index: 1; }
 
 .welcome { padding: 22px 18px; display: flex; flex-direction: column; gap: var(--sp-3); }
 .welcome p { margin: 0; }
 .avatar { width: 52px; height: 52px; border-radius: 50%; background: var(--brand-soft); color: var(--brand-text); display: grid; place-items: center; }
-.welcome h3 { margin: 0; font-size: var(--fs-md); }
+.welcome h2 { margin: 0; font-size: var(--fs-md); }
 .welcome .btn { width: 100%; }
 .perks { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 14px; display: grid; gap: var(--sp-3); font-size: var(--fs-sm); }
 .perks div { display: flex; gap: 10px; align-items: flex-start; }
@@ -103,9 +107,9 @@
   @supports (animation-timeline: view()) {
     .deal-track > .product-card { animation: perspective linear both; animation-timeline: view(inline); }
     @keyframes perspective {
-      0% { transform: rotateY(14deg) scale(.94); opacity: .6; }
-      30%, 70% { transform: none; opacity: 1; }
-      100% { transform: rotateY(-14deg) scale(.94); opacity: .6; }
+      0% { transform: rotateY(14deg) scale(.94); }
+      30%, 70% { transform: none; }
+      100% { transform: rotateY(-14deg) scale(.94); }
     }
   }
 }
@@ -160,6 +164,7 @@
   .slide-art { right: -20px; }
   .slide-art .icon { width: 140px; height: 140px; }
   .hero-search { display: none; } /* la recherche est déjà en haut de l'écran */
+  .hero-cta { display: block; }
   .how-steps { grid-template-columns: minmax(0, 1fr); }
   .deal-track { gap: var(--sp-2); }
   .deal-track > .product-card { flex-basis: 46%; }

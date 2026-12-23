@@ -44,6 +44,8 @@ ORDER_STEP_ICONS = {
     "balance_paid": "money-bill-wave",
     "delivered": "handshake",
 }
+# Pastilles de statut d'une commande : les étapes de la frise, plus l'annulation.
+ORDER_STATUS_ICONS = {**ORDER_STEP_ICONS, "cancelled": "ban"}
 # Espace fournisseuse : une icône par statut de produit (tuiles et pastilles).
 PRODUCT_STATUS_ICONS = {
     "proposed": "paper-plane",
@@ -59,7 +61,7 @@ EXTRA_ICONS = {
     "star",
     "star-half-stroke",
     "boxes-stacked",
-    *ORDER_STEP_ICONS.values(),
+    *ORDER_STATUS_ICONS.values(),
     *PRODUCT_STATUS_ICONS.values(),
 }
 
@@ -144,6 +146,12 @@ def pluriel(value, suffix="s"):
         return suffix if abs(int(value)) >= 2 else ""
     except (TypeError, ValueError):
         return ""
+
+
+@register.filter
+def order_icon(status):
+    """Icône d'un statut de commande : {% icon order.status|order_icon %}."""
+    return ORDER_STATUS_ICONS.get(status, FALLBACK_ICON)
 
 
 @register.filter

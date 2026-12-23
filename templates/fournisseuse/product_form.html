@@ -11,7 +11,7 @@
 <form method="post" enctype="multipart/form-data">
   {% csrf_token %}
   <div class="card form-grid">
-    <h3>1. Product · 产品信息</h3>
+    <h2 class="section-title">1. Product · 产品信息</h2>
     <label>{{ form.name_original.label }} {{ form.name_original }}{{ form.name_original.errors }}</label>
     <label>{{ form.description_original.label }} <span class="help">Material, size, what is in the box… · 材质、尺寸、包装内容…</span>{{ form.description_original }}{{ form.description_original.errors }}</label>
     <div class="form-row">
@@ -29,7 +29,7 @@
   </div>
 
   <div class="card form-grid spaced">
-    <h3>2. Real photos · 实拍照片 <span class="help">(JPG/PNG/WebP, 5 MB max, {{ max_photos }} photos max)</span></h3>
+    <h2 class="section-title">2. Real photos · 实拍照片 <span class="help">(JPG/PNG/WebP, 5 MB max, {{ max_photos }} photos max)</span></h2>
     {% if product.pk %}
       <div class="photos">
         {% for img in product.images.all %}
@@ -43,7 +43,7 @@
   </div>
 
   <div class="card form-grid spaced">
-    <h3>3. Options (color, size…) · 规格 <span class="help">Optional · 可选</span></h3>
+    <h2 class="section-title">3. Options (color, size…) · 规格 <span class="help">Optional · 可选</span></h2>
     {{ formset.management_form }}
     {% if formset.non_form_errors %}<div class="alert alert-error">{{ formset.non_form_errors|join:" " }}</div>{% endif %}
     <table class="table variants-table">
@@ -51,10 +51,10 @@
       <tbody>
         {% for f in formset %}
           <tr>
-            <td>{{ f.id }}<input class="field" name="{{ f.label_original.html_name }}" value="{{ f.label_original.value|default:'' }}" maxlength="120">{{ f.label_original.errors }}</td>
-            <td><input class="field" type="number" step="0.01" min="0" name="{{ f.price_cny.html_name }}" value="{{ f.price_cny.value|default_if_none:'' }}">{{ f.price_cny.errors }}</td>
-            <td><input class="field" type="number" min="0" name="{{ f.stock.html_name }}" value="{{ f.stock.value|default_if_none:'0' }}">{{ f.stock.errors }}</td>
-            <td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td>
+            <td>{{ f.id }}<input class="field" name="{{ f.label_original.html_name }}" aria-label="{{ f.label_original.label }} – option {{ forloop.counter }}" value="{{ f.label_original.value|default:'' }}" maxlength="120">{{ f.label_original.errors }}</td>
+            <td><input class="field" type="number" step="0.01" min="0" name="{{ f.price_cny.html_name }}" aria-label="{{ f.price_cny.label }} – option {{ forloop.counter }}" value="{{ f.price_cny.value|default_if_none:'' }}">{{ f.price_cny.errors }}</td>
+            <td><input class="field" type="number" min="0" name="{{ f.stock.html_name }}" aria-label="{{ f.stock.label }} – option {{ forloop.counter }}" value="{{ f.stock.value|default_if_none:'0' }}">{{ f.stock.errors }}</td>
+            <td>{% if f.instance.pk %}<label class="sr-only" for="{{ f.DELETE.id_for_label }}">Delete option {{ forloop.counter }} · 删除</label>{{ f.DELETE }}{% endif %}</td>
           </tr>
         {% endfor %}
       </tbody>

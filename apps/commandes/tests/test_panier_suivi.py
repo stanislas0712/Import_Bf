@@ -95,3 +95,14 @@ def test_code_field_stays_a_single_input(client, db):
     assert html.count('name="code"') == 1 and 'autocomplete="one-time-code"' in html
     assert '<div class="otp-cells" aria-hidden="true">' + "<span></span>" * 6 in html
     assert "js/dist/compte.js" in html
+
+
+def test_order_status_shows_an_icon_with_its_label(client, product):  # noqa: F811
+    order = _order(client, product)
+    for url in (f"/compte/commandes/{order.number}/", "/compte/commandes/"):
+        html = client.get(url).content.decode()
+        assert (
+            '<span class="status pending_deposit with-icon"><svg class="icon icon-sm" aria-hidden="true"'
+            in html
+        )
+        assert "#fa-hourglass-half" in html and "Commandée, acompte en attente</span>" in html

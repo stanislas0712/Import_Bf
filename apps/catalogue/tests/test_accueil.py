@@ -63,7 +63,7 @@ def test_carousel_works_without_javascript(client, pricing_params, product):
     html = client.get("/").content.decode()
     assert 'class="carousel-track"' in html  # défilement au doigt (scroll-snap)
     assert '<div class="carousel-controls" hidden>' in html  # boutons affichés par le script
-    assert '<form class="hero-search" action="/produits/" role="search">' in html
+    assert 'class="hero-search" action="/produits/" role="search" aria-label="Recherche rapide"' in html
 
 
 @pytest.mark.django_db

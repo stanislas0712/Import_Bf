@@ -3,7 +3,7 @@
    les composants et les pages n'utilisent que ces variables.
 
    Contrastes vérifiés (WCAG AA, 4,5:1 pour le texte) :
-   - --brand (#ff6a00) est la couleur d'identité : logo, bordures, frise, anneau de focus.
+   - --brand (#ff6a00) est la couleur d’identité : logo, bordures, frise. Le focus prend --brand-text (≥ 3:1 dans les deux thèmes).
      Le blanc sur cet orange n'atteint que 2,9:1 : jamais de texte blanc dessus.
    - --brand-strong (#c24e00) porte le texte blanc des boutons (4,8:1).
    - --brand-text (#b34700) est l'orange des textes et liens, sur blanc et sur --brand-soft. */
@@ -46,7 +46,7 @@
   --warning-soft: #fff6e0;
   --info: #1f5fd6;
   --info-soft: #eef3ff;
-  --whatsapp: #128c4a;
+  --whatsapp: #0f7a40;
 
   /* Typographie : une seule famille (Inter), le gras sert aux titres. */
   --font: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -176,7 +176,7 @@ img { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 h1, h2, h3, h4 { line-height: var(--lh-tight); }
-:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 
 /* ---------- Utilitaires ---------- */
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--sp-4); }

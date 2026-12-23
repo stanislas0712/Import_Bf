@@ -1,5 +1,6 @@
 """Espace fournisseuse, version sobre : tuiles de statut, menu, stock enregistré sur place."""
 
+import re
 from pathlib import Path
 
 from django.conf import settings
@@ -50,3 +51,11 @@ def test_product_page_stock_form_works_with_and_without_javascript(sclient, prod
     html = sclient.get(f"/fournisseuse/products/{product.pk}/").content.decode()
     assert f'hx-post="/fournisseuse/products/{product.pk}/stock/"' in html
     assert 'name="back"' in html  # repli sans JavaScript : retour sur la fiche
+
+
+def test_product_form_fields_are_labelled_and_titles_in_order(sclient, product):  # noqa: F811
+    html = sclient.get(f"/fournisseuse/products/{product.pk}/edit/").content.decode()
+    for name in ("label_original", "price_cny", "stock"):
+        inputs = re.findall(rf'<input class="field"[^>]*name="v-\d+-{name}"[^>]*>', html)
+        assert inputs and all("aria-label=" in i for i in inputs)
+    assert "<h3" not in html and html.count('<h2 class="section-title">') == 3

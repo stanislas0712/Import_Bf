@@ -38,7 +38,7 @@ window.Alpine.data("filters", () => ({
     this.expanded = false;
     this.root.classList.remove("filters-open");
     document.documentElement.classList.remove("no-scroll");
-    panel.removeAttribute("role");
+    panel.setAttribute("role", "region"); // repère « Filtres » sur grand écran
     panel.removeAttribute("aria-modal");
     panel.removeEventListener("keydown", this.trap);
     // Le bouton d'ouverture a pu être remplacé par htmx entre-temps.
