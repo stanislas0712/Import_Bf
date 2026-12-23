@@ -24,7 +24,7 @@
 .timeline::before, .timeline::after { content: ""; position: absolute; top: calc(var(--dot) / 2 - 2px); left: 6.25%; right: 6.25%; height: 4px; border-radius: 2px; background: var(--line); }
 .timeline::after { background: var(--brand); transform-origin: left center; transform: scaleX(var(--progress, 0)); }
 .step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); text-align: center; padding: 0 var(--sp-1); font-size: var(--fs-xs); color: var(--text-3); }
-.step .dot { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--surface); border: 3px solid var(--line); display: grid; place-items: center; color: var(--text-3); }
+.step .dot { position: relative; width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--surface); border: 3px solid var(--line); display: grid; place-items: center; color: var(--text-3); }
 .step .dot .icon { width: 15px; height: 15px; }
 .step-text { display: grid; gap: 2px; }
 .step-label { line-height: 1.3; }
@@ -41,11 +41,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .timeline::after { animation: rail 1.1s var(--ease-out) .2s both; }
   .step { animation: etape .4s var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
-  .step.current .dot { animation: pouls 2.4s ease-in-out 1.3s infinite; }
+  .step.current .dot::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: var(--brand-soft); z-index: -1; animation: pouls 2.4s ease-out 1.3s infinite; }
 }
 @keyframes rail { from { transform: scaleX(0); } }
 @keyframes etape { from { opacity: 0; transform: translateY(6px); } }
-@keyframes pouls { 50% { box-shadow: 0 0 0 10px var(--brand-soft); } }
+/* Anneau qui s'élargit et s'efface : transform et opacity seulement (pas de box-shadow animé). */
+@keyframes pouls { from { transform: scale(.75); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 
 .stepper-sm { height: 36px; }
 .stepper-sm button { width: 36px; font-size: var(--fs-md); }

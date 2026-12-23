@@ -1,5 +1,5 @@
 {% load store %}{% if page.object_list %}
-  <div class="grid grid-3">{% for p in page.object_list %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
+  <div class="grid grid-3">{% for p in page.object_list %}{# Première rangée chargée tout de suite (image principale de la page). #}{% if forloop.first %}{% include "catalogue/_product_card.html" with eager="first" %}{% elif forloop.counter <= 4 %}{% include "catalogue/_product_card.html" with eager="row" %}{% else %}{% include "catalogue/_product_card.html" %}{% endif %}{% endfor %}</div>
   {% if page.has_other_pages %}
   <nav class="pager" aria-label="Pages" hx-swap="outerHTML show:#results:top">
     {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">‹</a>{% endif %}

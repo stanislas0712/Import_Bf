@@ -42,9 +42,9 @@
 .variants { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .variants label { cursor: pointer; }
 .variants input { position: absolute; opacity: 0; }
-.variants span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); transition: border-color var(--dur-fast), background-color var(--dur-fast), padding var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
-.variants span .icon { width: 0; height: 14px; opacity: 0; margin-right: 0; transition: width var(--dur-fast) var(--ease), opacity var(--dur-fast), margin var(--dur-fast) var(--ease); }
-.variants input:checked + span .icon { width: 14px; opacity: 1; margin-right: 6px; }
+.variants span { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); transition: border-color var(--dur-fast), background-color var(--dur-fast); }
+.variants span .icon { width: 0; height: 14px; opacity: 0; margin-right: 0; transform: scale(.4); transition: opacity var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.variants input:checked + span .icon { width: 14px; opacity: 1; margin-right: 6px; transform: none; }
 .variants label:hover span { border-color: var(--brand-line); }
 .variants input:checked + span { border-color: var(--brand); color: var(--brand-text); background: var(--brand-soft); font-weight: var(--fw-semibold); }
 .variants input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }

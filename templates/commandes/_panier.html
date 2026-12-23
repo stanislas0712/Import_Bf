@@ -36,7 +36,7 @@
       <div class="split">
         <div class="split-now"><span>À payer maintenant</span><b>{{ deposit|fcfa }}</b><small>acompte</small></div>
         <div class="split-later"><span>À l’arrivée au Burkina</span><b>{{ balance|fcfa }}</b><small>solde</small></div>
-        <div class="split-bar" aria-hidden="true"><i style="width: {% widthratio deposit subtotal 100 %}%"></i></div>
+        <div class="split-bar" aria-hidden="true"><i style="--part: {% widthratio deposit subtotal 100 %}"></i></div>
         <p class="split-note">Retrait à l’agence. Le solde est le reste de ce total : rien de plus.</p>
       </div>
       <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>

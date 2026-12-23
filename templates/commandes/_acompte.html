@@ -1,6 +1,6 @@
 {% load store %}<div class="split" id="acompte">
   <div class="split-now"><span>À payer maintenant</span><b>{{ quote.deposit|fcfa }}</b><small>acompte</small></div>
   <div class="split-later"><span>À l’arrivée au Burkina</span><b>{{ quote.balance|fcfa }}</b><small>solde</small></div>
-  <div class="split-bar" aria-hidden="true"><i style="width: {% widthratio quote.deposit quote.total 100 %}%"></i></div>
+  <div class="split-bar" aria-hidden="true"><i style="--part: {% widthratio quote.deposit quote.total 100 %}"></i></div>
   <p class="split-note">Pour {{ quote.quantity }} pièce{{ quote.quantity|pluriel }}, total {{ quote.total|fcfa }}, retrait à l’agence.</p>
 </div>

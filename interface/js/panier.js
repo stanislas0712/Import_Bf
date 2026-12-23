@@ -3,7 +3,7 @@
    Sans JavaScript, les liens mènent à /panier/ ; si l'animation est impossible ou que
    l'appareil demande moins de mouvement, le message « Ajouté au panier » s'affiche. */
 
-const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { calm } from "./leger.js";
 
 // Message lu par les lecteurs d'écran (région role="status"), quelle que soit l'animation.
 export function announce(text) {

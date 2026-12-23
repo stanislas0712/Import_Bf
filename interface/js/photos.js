@@ -4,8 +4,10 @@
 (function () {
   "use strict";
 
-  var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var saver = !!(navigator.connection && navigator.connection.saveData);
+  // Mode léger (voir theme.js) : ni diaporama ni photos supplémentaires téléchargées d'avance.
+  var lite = document.documentElement.hasAttribute("data-lite");
+  var calm = lite || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var saver = lite || !!(navigator.connection && navigator.connection.saveData);
   var hover = window.matchMedia("(hover: hover)").matches;
 
   // ---------- Cartes : diaporama au survol (ordinateur) ou quand la carte est à l'écran (mobile)
@@ -70,6 +72,8 @@
     function show(n) {
       at = (n + buttons.length) % buttons.length;
       var src = buttons[at].dataset.src;
+      // srcset d'abord : sinon le navigateur garderait la photo choisie par l'ancien srcset.
+      if (buttons[at].dataset.srcset) main.srcset = buttons[at].dataset.srcset;
       main.src = src;
       main.classList.remove("enter");
       void main.offsetWidth; // relance l'animation d'entrée

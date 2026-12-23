@@ -2,9 +2,11 @@
    compteurs animés. Sans JavaScript, tout reste lisible : les carrousels défilent au doigt
    (scroll-snap), les étapes et les chiffres sont affichés tels quels. */
 import { fmt } from "./format.js";
+import { calm as isCalm, lite } from "./leger.js";
 
-const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const saver = !!(navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || "")));
+// Mode léger (économie de données, 2G / 3G, peu de mémoire) : comme « moins de mouvement ».
+const calm = isCalm();
+const saver = lite();
 
 // Carrousel accessible : boutons précédent / suivant, points, pause. Défilement automatique
 // seulement si data-autoplay, et jamais si l'appareil demande moins de mouvement ou

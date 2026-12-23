@@ -295,7 +295,8 @@ html.drawer-open { overflow: hidden; }
 .split-now { border-color: var(--brand-line); }
 .split-now b { color: var(--brand-text); }
 .split-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
-.split-bar i { display: block; height: 100%; background: var(--brand-strong); border-radius: 3px; transition: width var(--dur) var(--ease); }
+/* Part de l'acompte : --part (en %) posé par le gabarit ; seul transform est animé. */
+.split-bar i { display: block; height: 100%; background: var(--brand-strong); transform-origin: left center; transform: scaleX(calc(var(--part, 50) / 100)); transition: transform var(--dur) var(--ease); }
 .split-note { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
 .htmx-request .split { opacity: .6; transition: opacity var(--dur-fast) .15s; }
 
@@ -307,3 +308,10 @@ html.drawer-open { overflow: hidden; }
 .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
 .stepper:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
 .stepper button { color: var(--text); }
+
+/* ---------- Mode léger (<html data-lite>, voir theme.js) ----------
+   Économie de données, 2G / 3G ou téléphone avec peu de mémoire : aucune animation ni
+   transition, pas de flou d'arrière-plan ni d'effet au survol. Tout reste visible et utilisable. */
+:root[data-lite] *, :root[data-lite] *::before, :root[data-lite] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+:root[data-lite] .header, :root[data-lite] .toolbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface); }
+:root[data-lite] .product-card:hover { transform: none; box-shadow: var(--shadow); }
