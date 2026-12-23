@@ -60,7 +60,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     sms_notifications = models.BooleanField(
         _("SMS de suivi de commande"),
         default=True,
-        help_text=_("Le client peut les désactiver ; les codes de connexion sont toujours envoyés."),
+        help_text=_("Le client peut les désactiver ; les codes (connexion, remise) sont toujours envoyés."),
     )
 
     is_active = models.BooleanField(_("actif"), default=True)

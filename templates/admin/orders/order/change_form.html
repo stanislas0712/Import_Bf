@@ -1,0 +1,6 @@
+{% extends "admin/change_form.html" %}
+
+{% block object-tools-items %}
+{% if can_hand_over %}<li><a href="{% url 'admin:orders_order_remise' original.pk %}">Remettre au client (code)</a></li>{% endif %}
+{{ block.super }}
+{% endblock %}

@@ -1,5 +1,5 @@
 {% load store %}{% if page.object_list %}
-  <div class="grid grid-5">{% for p in page.object_list %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
+  <div class="grid grid-3">{% for p in page.object_list %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
   {% if page.has_other_pages %}
   <nav class="pager" aria-label="Pages">
     {% if page.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}">‹</a>{% endif %}
@@ -12,7 +12,7 @@
   {% endif %}
 {% else %}
   <div class="empty">
-    {% icon "search" %}
+    {% icon "magnifying-glass" %}
     <h2>Aucun produit trouvé</h2>
     <p class="muted">Essayez un autre mot-clé ou retirez des filtres.</p>
     <a class="btn btn-outline" href="{% url 'catalog:search' %}">Voir tout le catalogue</a>

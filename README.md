@@ -47,6 +47,20 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
 | `apps/journal` | Journal d'audit en lecture seule |
 
+## Icônes et photos
+
+- Icônes : Font Awesome Free, hébergées par le site. Après avoir utilisé un nouveau nom dans
+  `{% icon "nom" %}`, lancer `python manage.py build_icons`.
+- Photos : carrées à l'affichage ; elles défilent sur les cartes (4 au plus) et sur la fiche
+  (`static/js/photos.js`). Miniatures de 600 px : `python manage.py make_thumbnails --all`
+  refait celles créées avant ce format.
+
+## Remise au client
+
+Le paiement du solde envoie au client un code à 6 chiffres (valable `HANDOVER_CODE_DAYS` jours,
+30 par défaut, 5 essais). L'agence le saisit dans l'admin : commande → « Remettre au client (code) ».
+Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_remettre`).
+
 ## Production
 
 `DJANGO_SETTINGS_MODULE=config.reglages.prod` : HTTPS forcé, stockage S3/MinIO

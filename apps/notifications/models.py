@@ -12,6 +12,7 @@ class SmsLog(models.Model):
     class Kind(models.TextChoices):
         OTP = "otp", _("Code de connexion")
         ORDER = "order", _("Suivi de commande")
+        HANDOVER = "handover", _("Code de remise")
 
     class Status(models.TextChoices):
         QUEUED = "queued", _("En file d'attente")

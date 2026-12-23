@@ -160,7 +160,7 @@ def test_sidebar_shows_category_icons(client, pricing_params, supplier, category
     )
     _make(supplier, sub, "Casque", 20)
     html = client.get("/produits/").content.decode()
-    assert '<use href="/static/icones/sprite.svg#bi-phone"></use>' in html
+    assert '<use href="/static/icones/sprite.svg#fa-mobile-screen-button"></use>' in html
 
 
 @pytest.mark.parametrize(("n", "expected"), [(0, "0 produit"), (1, "1 produit"), (2, "2 produits")])

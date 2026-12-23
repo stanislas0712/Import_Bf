@@ -14,29 +14,29 @@ from apps.catalogue import formats
 register = template.Library()
 logger = logging.getLogger(__name__)
 
-# Icône Bootstrap Icons (static/icones/sprite.svg, construit par `manage.py build_icons`)
+# Icône Font Awesome Free (static/icones/sprite.svg, construit par `manage.py build_icons`)
 # selon un mot du slug de la catégorie. L'ordre compte : la première correspondance l'emporte.
 CATEGORY_ICONS = {
-    "telephone": "phone",
+    "telephone": "mobile-screen-button",
     "ecouteur": "headphones",
-    "chargeur": "battery-charging",
-    "mode": "bag",
-    "sac": "handbag",
-    "montre": "watch",
-    "cosmetique": "stars",
-    "beaute": "stars",
-    "electromenager": "plug",
-    "cuisine": "cup-hot",
-    "moto": "bicycle",
+    "chargeur": "plug-circle-bolt",
+    "mode": "shirt",
+    "sac": "bag-shopping",
+    "montre": "clock",
+    "cosmetique": "wand-magic-sparkles",
+    "beaute": "wand-magic-sparkles",
+    "electromenager": "blender",
+    "cuisine": "kitchen-set",
+    "moto": "motorcycle",
 }
-DEFAULT_CATEGORY_ICON = "box-seam"
+DEFAULT_CATEGORY_ICON = "box-open"
 # Rendue en production à la place d'un nom inconnu (l'erreur part dans le journal).
 FALLBACK_ICON = "square"
 # Icônes appelées depuis le code Python ou réservées (avis, photo absente).
-EXTRA_ICONS = {"check-lg", "image", "star", "star-fill", "star-half"}
+EXTRA_ICONS = {"check", "image", "star", "star-half-stroke"}
 
 SPRITE = "icones/sprite.svg"
-PREFIX = "bi-"
+PREFIX = "fa-"
 
 
 @lru_cache
@@ -49,7 +49,7 @@ def available_icons() -> frozenset:
 
 @register.simple_tag
 def icon(name, css_class="", label=""):
-    """Icône du sprite Bootstrap Icons : {% icon "cart3" %}, {% icon "check-lg" "icon-sm" %}.
+    """Icône du sprite Font Awesome : {% icon "cart-shopping" %}, {% icon "check" "icon-sm" %}.
 
     Décorative par défaut (masquée aux lecteurs d'écran) ; avec label, elle est annoncée.
     Nom inconnu : erreur en développement et en test, icône neutre + journal en production.

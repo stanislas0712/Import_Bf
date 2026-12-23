@@ -66,6 +66,19 @@ def order_message(order, status) -> str | None:
     return f"{settings.SITE_NAME} : {text}"
 
 
+def send_handover_code(order, code: str) -> SmsLog:
+    """Solde reçu + code de remise. Toujours envoyé, même si le client a coupé les SMS de suivi."""
+    message = f"{order_message(order, 'balance_paid')} Code de remise : {code}, à donner contre votre colis."
+    return queue_sms(
+        order.client.phone,
+        message,
+        kind=SmsLog.Kind.HANDOVER,
+        user=order.client,
+        order=order,
+        sensitive=True,
+    )
+
+
 def order_status_changed(order, status):
     """SMS de suivi au titulaire du compte (numéro vérifié par code), s'il ne les a pas désactivés."""
     message = order_message(order, status)

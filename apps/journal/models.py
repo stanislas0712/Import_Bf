@@ -21,6 +21,7 @@ class AuditLog(models.Model):
         TWO_FACTOR = "two_factor", _("Double authentification")
         PAYMENT = "payment", _("Paiement")
         REFUND = "refund", _("Remboursement ou avoir")
+        HANDOVER = "handover", _("Code de remise")
 
     created_at = models.DateTimeField(_("date"), auto_now_add=True, db_index=True)
     actor = models.ForeignKey(

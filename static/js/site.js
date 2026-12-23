@@ -29,18 +29,10 @@
     setTimeout(function () { t.classList.remove("show"); }, 1800);
   });
 
-  // Fiche produit : galerie, quantité, palier actif et total
+  // Fiche produit (galerie : voir photos.js) : quantité, palier actif et total
   function productPage() {
     var cfg = readJSON("pricing");
     if (!cfg) return;
-    document.querySelectorAll(".thumbs button").forEach(function (b) {
-      function show() {
-        document.getElementById("main-img").src = b.dataset.src;
-        document.querySelectorAll(".thumbs button").forEach(function (x) { x.classList.toggle("active", x === b); });
-      }
-      b.addEventListener("mouseenter", show);
-      b.addEventListener("click", show);
-    });
     var qty = document.getElementById("qty");
     // Prix unitaires calculés par le serveur (même code que le panier) : [[quantité min, prix], …]
     // par variante. Le navigateur choisit seulement le palier atteint, sans refaire le calcul.

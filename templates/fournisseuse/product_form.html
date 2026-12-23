@@ -33,11 +33,13 @@
     {% if product.pk %}
       <div class="photos">
         {% for img in product.images.all %}
-          <figure><img src="{{ img.thumb_url }}" alt="" width="110" height="110"><button class="link-btn" type="submit" form="del-{{ img.pk }}">Delete · 删除</button></figure>
+          <figure><img src="{{ img.thumb_url }}" alt="" width="180" height="180"><button class="link-btn" type="submit" form="del-{{ img.pk }}">Delete · 删除</button></figure>
         {% endfor %}
       </div>
     {% endif %}
-    <label class="dropzone">{% icon "camera" "icon-lg" %}Choose photos · 选择照片<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple style="display:block;margin:10px auto 0"></label>
+    <p class="help" style="margin:0">Square photos (1:1), 800 × 800 px or larger, product centered and filling the frame. The first photo is the cover; customers see the photos move one after the other. · 请上传正方形照片（1:1），至少 800 × 800 像素，产品居中并占满画面。第一张为封面，照片会自动轮播。</p>
+    <label class="dropzone">{% icon "camera" "icon-lg" %}Choose photos · 选择照片<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple data-preview="photo-preview" style="display:block;margin:10px auto 0"></label>
+    <div class="photos" id="photo-preview" aria-live="polite"></div>
   </div>
 
   <div class="card form-grid" style="margin-top:14px">

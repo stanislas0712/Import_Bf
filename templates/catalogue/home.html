@@ -9,7 +9,7 @@
         {% for item in menu_categories %}
           <li><a href="{% url 'catalog:category' item.category.slug %}"><span class="cat-icon">{% icon item.category|cat_icon %}</span>{{ item.category.name }}{% icon "chevron-right" "chev" %}</a></li>
         {% endfor %}
-        <li><a href="{% url 'catalog:search' %}"><span class="cat-icon">{% icon "grid" %}</span>Tout le catalogue{% icon "chevron-right" "chev" %}</a></li>
+        <li><a href="{% url 'catalog:search' %}"><span class="cat-icon">{% icon "table-cells-large" %}</span>Tout le catalogue{% icon "chevron-right" "chev" %}</a></li>
       </ul>
     </nav>
 
@@ -27,7 +27,7 @@
     </div>
 
     <aside class="card welcome">
-      <div class="avatar">{% icon "person" "icon-lg" %}</div>
+      <div class="avatar">{% icon "user" "icon-lg" %}</div>
       {% if user.is_authenticated %}
         <h3>Bonjour {{ user.get_short_name }}</h3>
         <a class="btn btn-primary" href="{% url 'orders:list' %}">Mes commandes</a>
@@ -39,8 +39,8 @@
         <a class="btn" href="{% url 'accounts:login' %}">Créer un compte</a>
       {% endif %}
       <div class="perks">
-        <div>{% icon "shield-check" %}<span>Paiement sécurisé Orange Money &amp; Moov Money</span></div>
-        <div>{% icon "wallet2" %}<span>Acompte à la commande, solde à l’arrivée</span></div>
+        <div>{% icon "shield-halved" %}<span>Paiement sécurisé Orange Money &amp; Moov Money</span></div>
+        <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l’arrivée</span></div>
         <div>{% icon "truck" %}<span>Retrait à l’agence ou livraison à domicile</span></div>
       </div>
     </aside>
@@ -74,7 +74,7 @@
     <div class="grid">{% for p in new_arrivals %}{% include "catalogue/_product_card.html" %}{% endfor %}</div>
   </section>
   {% else %}
-  <div class="empty section">{% icon "box-seam" %}<h2>Le catalogue arrive bientôt</h2><p class="muted">Les premiers produits sont en cours de validation.</p></div>
+  <div class="empty section">{% icon "box-open" %}<h2>Le catalogue arrive bientôt</h2><p class="muted">Les premiers produits sont en cours de validation.</p></div>
   {% endif %}
 
   {% for s in sections %}
@@ -89,9 +89,9 @@
 
   <section class="section trust">
     <div>{% icon "tag" %}<p style="margin:0"><b>Prix tout compris</b><span>Achat, fret et douane inclus, en FCFA</span></p></div>
-    <div>{% icon "shield-check" %}<p style="margin:0"><b>Paiement protégé</b><span>Acompte, puis solde seulement à l’arrivée</span></p></div>
-    <div>{% icon "airplane" %}<p style="margin:0"><b>Suivi à chaque étape</b><span>De l’achat en Chine jusqu’à Ouagadougou</span></p></div>
-    <div>{% icon "chat-dots" %}<p style="margin:0"><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
+    <div>{% icon "shield-halved" %}<p style="margin:0"><b>Paiement protégé</b><span>Acompte, puis solde seulement à l’arrivée</span></p></div>
+    <div>{% icon "plane" %}<p style="margin:0"><b>Suivi à chaque étape</b><span>De l’achat en Chine jusqu’à Ouagadougou</span></p></div>
+    <div>{% icon "comment-dots" %}<p style="margin:0"><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
   </section>
 </div>
 {% endblock %}

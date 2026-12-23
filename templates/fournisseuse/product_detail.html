@@ -12,7 +12,7 @@
 
 <div class="two-col" style="margin-top:14px">
   <div class="card form-grid">
-    <div class="photos">{% for img in product.images.all %}<img src="{{ img.thumb_url }}" alt="" width="110" height="110">{% empty %}<span class="warn">No photo · 无照片</span>{% endfor %}</div>
+    <div class="photos">{% for img in product.images.all %}<figure><img src="{{ img.thumb_url }}" alt="" width="180" height="180"></figure>{% empty %}<span class="warn">No photo · 无照片</span>{% endfor %}</div>
     <table class="specs">
       <tr><th>Price CNY · 采购价</th><td>¥ {{ product.price_cny }}</td></tr>
       <tr><th>Min. order · 起订量</th><td>{{ product.min_order_qty }}</td></tr>

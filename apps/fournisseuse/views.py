@@ -202,7 +202,7 @@ def update_stock(request, pk):
     product.save(update_fields=["stock", "updated_at"])
     if request.htmx:
         return HttpResponse(
-            format_html('<span class="good with-icon">{}Saved · 已保存</span>', icon("check-lg", "icon-sm"))
+            format_html('<span class="good with-icon">{}Saved · 已保存</span>', icon("check", "icon-sm"))
         )
     messages.success(request, "Stock updated. · 库存已更新。")
     back = request.POST.get("back")

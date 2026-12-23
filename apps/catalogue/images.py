@@ -2,8 +2,8 @@
 
 Chaque photo existe en deux tailles :
 - l'image principale, 1200 px max, pour la fiche produit ;
-- une miniature de 400 px pour les vignettes (catalogue, panier, commandes),
-  affichées en 300 px au plus : une grille de 24 produits reste légère.
+- une miniature de 600 px pour les grandes cartes carrées du catalogue, le panier et
+  les commandes : nette sur les écrans de téléphone, bien plus légère que la photo.
 """
 
 import io
@@ -16,9 +16,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from .models import MAX_IMAGE_SIZE
 
 MAX_SIDE = 1200
-THUMB_SIDE = 400
+THUMB_SIDE = 600
 WEBP_QUALITY = 80
-THUMB_QUALITY = 75
+THUMB_QUALITY = 72
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 # Refuse les images aux dimensions démesurées (bombe de décompression) bien avant
@@ -67,7 +67,7 @@ def to_webp(uploaded):
 
 
 def make_thumbnail(fileobj, name) -> ContentFile:
-    """Miniature WebP de 400 px. Lève ValidationError si l'image est illisible."""
+    """Miniature WebP de 600 px. Lève ValidationError si l'image est illisible."""
     thumb = _encode(_open(fileobj, name), THUMB_SIDE, THUMB_QUALITY, _stem(name) + "-thumb")
     if hasattr(fileobj, "seek"):
         fileobj.seek(0)

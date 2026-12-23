@@ -102,20 +102,28 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
 
 
 @transaction.atomic
-def change_status(order: Order, to_status, *, by=None, note=""):
+def change_status(order: Order, to_status, *, by=None, note="", code_verified=False):
+    """Fait avancer la commande. « Remise au client » passe obligatoirement par remise.confirm."""
     # Verrou sur la ligne : deux changements simultanés ne peuvent pas partir du même statut.
     order.status = Order.objects.select_for_update().values_list("status", flat=True).get(pk=order.pk)
     if to_status not in ALLOWED_TRANSITIONS[S(order.status)]:
         raise OrderError(
             f"Passage impossible de « {order.get_status_display()} » à « {S(to_status).label} »."
         )
+    if to_status == S.DELIVERED and not code_verified:
+        raise OrderError("Remise impossible sans le code de remise du client.")
     from_status = order.status
     order.status = to_status
     order.save(update_fields=["status", "updated_at"])
     OrderStatusLog.objects.create(
         order=order, from_status=from_status, to_status=to_status, changed_by=by, note=note
     )
-    notifications.order_status_changed(order, to_status)
+    if to_status == S.BALANCE_PAID:
+        from . import remise
+
+        remise.send_code(order, by=by)  # un seul SMS : solde reçu + code
+    else:
+        notifications.order_status_changed(order, to_status)
     journal.record(
         journal.Action.ORDER_STATUS,
         actor=by,

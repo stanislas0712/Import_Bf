@@ -231,7 +231,7 @@ class ProductImage(models.Model):
         return f"Photo {self.position} – {self.product}"
 
     def save(self, *args, **kwargs):
-        """Convertit toute nouvelle photo en WebP 1200 px et (re)crée sa miniature 400 px.
+        """Convertit toute nouvelle photo en WebP 1200 px et (re)crée sa miniature 600 px.
 
         Couvre aussi les photos ajoutées depuis l'admin. Une image illisible est
         gardée telle quelle, sans miniature : les vignettes affichent alors la photo.

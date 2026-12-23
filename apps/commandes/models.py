@@ -14,6 +14,7 @@ import secrets
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -63,6 +64,7 @@ class Order(models.Model):
         verbose_name = _("commande")
         verbose_name_plural = _("commandes")
         ordering = ["-created_at"]
+        permissions = [("peut_remettre", _("Peut remettre une commande au client"))]
 
     def __str__(self):
         return self.number
@@ -128,3 +130,32 @@ class OrderStatusLog(models.Model):
 
     def __str__(self):
         return f"{self.order} : {self.from_status or '—'} → {self.to_status}"
+
+
+class HandoverCode(models.Model):
+    """Code de remise d'une commande (voir remise.py). Seul le haché est stocké."""
+
+    order = models.OneToOneField(
+        Order, verbose_name=_("commande"), on_delete=models.CASCADE, related_name="handover_code"
+    )
+    code_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField(_("expire le"))
+    attempts = models.PositiveSmallIntegerField(_("essais"), default=0)
+    created_at = models.DateTimeField(_("créé le"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("code de remise")
+        verbose_name_plural = _("codes de remise")
+
+    def __str__(self):
+        return f"Code de remise {self.order}"
+
+    @property
+    def is_expired(self):
+        return self.expires_at <= timezone.now()
+
+    @property
+    def is_blocked(self):
+        from .remise import MAX_ATTEMPTS
+
+        return self.attempts >= MAX_ATTEMPTS

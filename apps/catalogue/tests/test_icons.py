@@ -1,4 +1,4 @@
-"""Icônes : Bootstrap Icons uniquement, via le sprite construit par `build_icons`."""
+"""Icônes : Font Awesome uniquement, via le sprite construit par `build_icons`."""
 
 import re
 from pathlib import Path
@@ -25,25 +25,24 @@ def test_every_icon_used_exists_in_the_sprite():
     assert icons_needed(Path(settings.BASE_DIR)) - available_icons() == set()
 
 
-def test_sprite_is_bootstrap_icons_only():
+def test_sprite_is_font_awesome_only():
     sprite = (Path(settings.BASE_DIR) / "static/icones/sprite.svg").read_text("utf8")
-    assert "Bootstrap Icons" in sprite
+    assert "Font Awesome Free" in sprite and "bootstrap" not in sprite.lower()
     ids = re.findall(r'<symbol id="([^"]+)"', sprite)
-    assert ids and all(i.startswith("bi-") for i in ids)
-    assert not (Path(settings.BASE_DIR) / "static/icones/LICENSE-lucide.txt").exists()
-    assert (Path(settings.BASE_DIR) / "static/icones/LICENSE-bootstrap-icons.txt").exists()
+    assert ids and all(i.startswith("fa-") for i in ids)
+    assert (Path(settings.BASE_DIR) / "static/icones/LICENSE-font-awesome.txt").exists()
 
 
 def test_icon_tag_renders_sprite_reference():
-    html = Template('{% load store %}{% icon "cart3" "icon-sm" %}').render(Context())
+    html = Template('{% load store %}{% icon "cart-shopping" "icon-sm" %}').render(Context())
     assert html == (
         '<svg class="icon icon-sm" aria-hidden="true" focusable="false">'
-        '<use href="/static/icones/sprite.svg#bi-cart3"></use></svg>'
+        '<use href="/static/icones/sprite.svg#fa-cart-shopping"></use></svg>'
     )
 
 
 def test_icon_with_label_is_announced():
-    html = Template('{% load store %}{% icon "check-lg" label="En stock" %}').render(Context())
+    html = Template('{% load store %}{% icon "check" label="En stock" %}').render(Context())
     assert 'role="img" aria-label="En stock"' in html
 
 
@@ -55,7 +54,7 @@ def test_unknown_icon_is_refused_in_test():
 def test_unknown_icon_falls_back_in_production(settings, caplog):
     settings.ICONS_STRICT = False
     html = Template('{% load store %}{% icon "licorne" %}').render(Context())
-    assert "#bi-square" in html
+    assert "#fa-square" in html
     assert "Icône inconnue : licorne" in caplog.text
 
 
@@ -85,5 +84,5 @@ def test_no_icon_name_shown_as_text(client, url, pricing_params, supplier, categ
     html = client.get(url).content.decode()
     visible = re.sub(r"<svg.*?</svg>|<[^>]+>", " ", html, flags=re.S)
     words = set(re.findall(r"[a-z0-9-]+", visible))
-    names = set(CATEGORY_ICONS.values()) - {"phone", "watch", "stars", "bag"}  # aussi des mots courants
+    names = set(CATEGORY_ICONS.values()) - {"clock"}  # aussi des mots courants
     assert names & words == set()

@@ -99,6 +99,8 @@ NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 
 SITE_NAME = env("SITE_NAME", default="ImportFaso")
 DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
+# Durée de validité du code de remise envoyé une fois le solde payé.
+HANDOVER_CODE_DAYS = env.int("HANDOVER_CODE_DAYS", default=30)
 LOGIN_URL = "accounts:login"
 
 # Adresse de l'administration. En production, choisir un chemin difficile à deviner

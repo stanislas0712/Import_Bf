@@ -11,7 +11,7 @@
   <div class="card timeline" aria-label="Suivi de la commande">
     {% for step in timeline %}
       <div class="step {% if step.done %}done{% endif %} {% if step.current %}current{% endif %}">
-        <div class="dot">{% if step.done %}{% icon "check-lg" "icon-sm" %}{% else %}{{ forloop.counter }}{% endif %}</div>
+        <div class="dot">{% if step.done %}{% icon "check" "icon-sm" %}{% else %}{{ forloop.counter }}{% endif %}</div>
         {{ step.label }}
         {% if step.date %}<div class="muted">{{ step.date|date:"d/m" }}</div>{% endif %}
       </div>
@@ -62,6 +62,9 @@
           {% include "communs/pay_logos.html" %}
           <button class="btn btn-primary btn-block" type="submit">Payer {% if order.status == "pending_deposit" %}l’acompte{% else %}le solde{% endif %} par Mobile Money</button>
         </form>
+      {% endif %}
+      {% if order.status == "balance_paid" %}
+        <div class="alert alert-success" style="margin:0">Solde reçu. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
       {% endif %}
       {% if payments %}
         <h3 style="margin-top:14px">Historique des paiements</h3>

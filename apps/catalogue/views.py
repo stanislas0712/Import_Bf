@@ -16,6 +16,8 @@ from .storefront import (
 )
 
 PAGE_SIZE = 24
+# Photos qui défilent sur une carte du catalogue.
+CARD_PHOTOS = 4
 
 SORTS = {
     "pertinence": "Pertinence",
@@ -60,6 +62,7 @@ def _decorate(products):
         product.reseller = has_reseller_tier(product)
         imgs = list(product.images.all())
         product.cover = imgs[0] if imgs else None
+        product.photos = imgs[:CARD_PHOTOS]
     return products
 
 
@@ -81,12 +84,12 @@ def home(request):
     sections = []
     for category in top_categories:
         ids = [category.pk, *[c.pk for c in category.children.all() if c.is_active]]
-        items = _decorate(list(products.filter(category_id__in=ids).order_by("-published_at")[:6]))
+        items = _decorate(list(products.filter(category_id__in=ids).order_by("-published_at")[:8]))
         if items:
             sections.append({"category": category, "products": items})
     context = {
         "new_arrivals": _decorate(list(products.order_by("-published_at")[:12])),
-        "deals": _decorate(list(products.filter(reseller_filter()).order_by("?")[:6])),
+        "deals": _decorate(list(products.filter(reseller_filter()).order_by("?")[:8])),
         "sections": sections,
         "top_categories": top_categories,
     }
@@ -189,7 +192,7 @@ def product_detail(request, slug):
     variants = list(product.variants.all())
     first_variant = variants[0] if variants else None
     related = _decorate(
-        list(published_products().filter(category=product.category).exclude(pk=product.pk)[:6])
+        list(published_products().filter(category=product.category).exclude(pk=product.pk)[:8])
     )
     share_url = request.build_absolute_uri()
     images = list(product.images.all())

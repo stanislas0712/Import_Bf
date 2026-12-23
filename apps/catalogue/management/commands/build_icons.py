@@ -1,4 +1,4 @@
-"""Construit static/icones/sprite.svg à partir du paquet officiel Bootstrap Icons.
+"""Construit static/icones/sprite.svg à partir du paquet officiel Font Awesome Free.
 
     python manage.py build_icons
 
@@ -25,9 +25,11 @@ from apps.catalogue.templatetags.store import (
     PREFIX,
 )
 
-VERSION = "1.13.1"
-TARBALL = f"https://registry.npmjs.org/bootstrap-icons/-/bootstrap-icons-{VERSION}.tgz"
-INTEGRITY = "sha512-ijombt4v6bv5CLeXvRWKy7CuM3TRTuPEuGaGKvTV5cz65rQSY8RQ2JcHt6b90cBBAC7s8fsf2EkQDldzCoXUjw=="
+VERSION = "7.3.1"
+TARBALL = f"https://registry.npmjs.org/@fortawesome/fontawesome-free/-/fontawesome-free-{VERSION}.tgz"
+INTEGRITY = "sha512-wmglKKPDIkgV3aWlZzWECCPoGIkYCulzBwxG9+w7rc5BGapZ6cPMpoPOT8k36J0Ni7PPX6c/rsoMWfS4d1MUMg=="
+# Dossiers du paquet, dans l'ordre de recherche : icônes pleines, puis marques (WhatsApp…).
+STYLES = ("solid", "brands")
 
 TEMPLATE_USE = re.compile(r'{% icon "([a-z0-9-]+)"')
 PYTHON_USE = re.compile(r'\bicon\("([a-z0-9-]+)"')
@@ -48,19 +50,20 @@ def download() -> bytes:
         data = response.read()
     digest = "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode()
     if digest != INTEGRITY:
-        raise CommandError("Empreinte de l'archive Bootstrap Icons inattendue : construction annulée.")
+        raise CommandError("Empreinte de l'archive Font Awesome inattendue : construction annulée.")
     return data
 
 
 def symbol(name: str, svg: str) -> str:
     view_box = re.search(r'viewBox="([^"]+)"', svg).group(1)
     inner = re.search(r"<svg[^>]*>(.*)</svg>", svg, re.S).group(1).strip()
+    inner = re.sub(r"<!--.*?-->", "", inner, flags=re.S)  # licence : en tête du sprite
     inner = re.sub(r"\s*\n\s*", "", inner)
     return f'<symbol id="{PREFIX}{name}" viewBox="{view_box}">{inner}</symbol>'
 
 
 class Command(BaseCommand):
-    help = "Construit le sprite SVG des icônes Bootstrap Icons utilisées par le site."
+    help = "Construit le sprite SVG des icônes Font Awesome utilisées par le site."
 
     def handle(self, *args, **options):
         base_dir = Path(settings.BASE_DIR)
@@ -71,15 +74,19 @@ class Command(BaseCommand):
             def read(member: str) -> str:
                 return archive.extractfile(files[member]).read().decode("utf8")
 
-            missing = [n for n in names if f"package/icons/{n}.svg" not in files]
+            def member(name: str) -> str | None:
+                paths = (f"package/svgs/{style}/{name}.svg" for style in STYLES)
+                return next((path for path in paths if path in files), None)
+
+            missing = [n for n in names if member(n) is None]
             if missing:
-                raise CommandError(f"Absentes de Bootstrap Icons {VERSION} : {', '.join(missing)}")
-            symbols = [symbol(n, read(f"package/icons/{n}.svg")) for n in names]
-            license_text = read("package/LICENSE")
+                raise CommandError(f"Absentes de Font Awesome Free {VERSION} : {', '.join(missing)}")
+            symbols = [symbol(n, read(member(n))) for n in names]
+            license_text = read("package/LICENSE.txt")
 
         out = base_dir / "static" / "icones"
         out.mkdir(parents=True, exist_ok=True)
-        header = f"<!-- Bootstrap Icons {VERSION} (MIT, voir LICENSE-bootstrap-icons.txt). "
+        header = f"<!-- Font Awesome Free {VERSION} (CC BY 4.0, voir LICENSE-font-awesome.txt). "
         header += "Généré par `manage.py build_icons` : ne pas modifier à la main. -->"
         (out / "sprite.svg").write_text(
             header
@@ -89,5 +96,5 @@ class Command(BaseCommand):
             "utf8",
             newline="\n",
         )
-        (out / "LICENSE-bootstrap-icons.txt").write_text(license_text, "utf8", newline="\n")
+        (out / "LICENSE-font-awesome.txt").write_text(license_text, "utf8", newline="\n")
         self.stdout.write(self.style.SUCCESS(f"{len(names)} icônes écrites dans static/icones/sprite.svg"))

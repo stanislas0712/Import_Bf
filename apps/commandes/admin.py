@@ -1,12 +1,17 @@
 from django import forms
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
+from django.urls import path, reverse
 from django.utils.translation import gettext_lazy as _
+from django.views.decorators.http import require_POST
 
 from apps.catalogue.formats import fcfa
+from apps.comptes.confidentialite import mask_phone
 from apps.paiements import services as refunds
 
-from . import services
+from . import remise, services
 from .models import Order, OrderItem, OrderStatusLog
 
 S = Order.Status
@@ -94,11 +99,88 @@ class OrderAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     ]
-    # « Acompte payé » et « Solde payé » ne s'obtiennent que par un paiement vérifié.
+    # « Acompte payé » et « Solde payé » ne s'obtiennent que par un paiement vérifié,
+    # « Remise au client » que par le code de remise.
     actions = [
-        *(_transition_action(s) for s in S if s not in (S.PENDING_DEPOSIT, S.DEPOSIT_PAID, S.BALANCE_PAID)),
+        *(
+            _transition_action(s)
+            for s in S
+            if s not in (S.PENDING_DEPOSIT, S.DEPOSIT_PAID, S.BALANCE_PAID, S.DELIVERED)
+        ),
+        "hand_over",
         "cancel_and_refund",
     ]
+
+    def get_urls(self):
+        wrap = self.admin_site.admin_view
+        return [
+            path("<int:pk>/remise/", wrap(self.handover_view), name="orders_order_remise"),
+            path(
+                "<int:pk>/remise/renvoyer/",
+                wrap(require_POST(self.resend_code_view)),
+                name="orders_order_remise_renvoyer",
+            ),
+        ] + super().get_urls()
+
+    def has_hand_over_permission(self, request):
+        return request.user.has_perm("orders.peut_remettre")
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        ready = self.has_hand_over_permission(request) and Order.objects.filter(
+            pk=object_id if str(object_id).isdigit() else None, status=S.BALANCE_PAID
+        )
+        context = {"can_hand_over": bool(ready), **(extra_context or {})}
+        return super().change_view(request, object_id, form_url, context)
+
+    @admin.action(description=_("Remettre au client (code de remise)"), permissions=["hand_over"])
+    def hand_over(self, request, queryset):
+        if len(queryset) != 1:
+            self.message_user(request, "Choisissez une seule commande à remettre.", messages.WARNING)
+            return None
+        return redirect("admin:orders_order_remise", queryset[0].pk)
+
+    def _order_to_hand_over(self, request, pk):
+        if not self.has_hand_over_permission(request):
+            raise PermissionDenied
+        return get_object_or_404(Order.objects.select_related("client").prefetch_related("items"), pk=pk)
+
+    def handover_view(self, request, pk):
+        order = self._order_to_hand_over(request, pk)
+        error = None
+        if request.method == "POST":
+            try:
+                remise.confirm(order, request.POST.get("code"), by=request.user)
+            except remise.HandoverError as exc:
+                error = str(exc)
+            else:
+                self.message_user(request, f"{order.number} : commande remise au client.", messages.SUCCESS)
+                return redirect("admin:orders_order_changelist")
+        elif order.status != S.BALANCE_PAID:
+            self.message_user(
+                request,
+                f"{order.number} : remise possible seulement une fois le solde payé.",
+                messages.WARNING,
+            )
+            return redirect("admin:orders_order_changelist")
+        context = {
+            **self.admin_site.each_context(request),
+            "title": _("Remise au client"),
+            "opts": self.model._meta,
+            "order": order,
+            "phone": mask_phone(order.client.phone),
+            "error": error,
+        }
+        return TemplateResponse(request, "admin/orders/order/remise.html", context)
+
+    def resend_code_view(self, request, pk):
+        order = self._order_to_hand_over(request, pk)
+        try:
+            remise.send_code(order, by=request.user)
+        except remise.HandoverError as exc:
+            self.message_user(request, f"{order.number} : {exc}", messages.ERROR)
+        else:
+            self.message_user(request, f"{order.number} : nouveau code envoyé par SMS.", messages.SUCCESS)
+        return redirect(reverse("admin:orders_order_remise", args=[pk]))
 
     @admin.action(description=_("Annuler et rembourser (avoir ou Mobile Money)"))
     def cancel_and_refund(self, request, queryset):
