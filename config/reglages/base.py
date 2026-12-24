@@ -136,6 +136,10 @@ CINETPAY_API_KEY = env("CINETPAY_API_KEY", default="")
 CINETPAY_SITE_ID = env("CINETPAY_SITE_ID", default="")
 CINETPAY_SECRET_KEY = env("CINETPAY_SECRET_KEY", default="")
 CINETPAY_BASE_URL = env("CINETPAY_BASE_URL", default="https://api-checkout.cinetpay.com/v2")
+# « live » avec les clés réelles ; « test » avec les clés du compte de test (refusé en production).
+CINETPAY_MODE = env("CINETPAY_MODE", default="test")
+# Vrai seulement dans prod.py : active les contrôles de démarrage des paiements.
+IS_PRODUCTION = False
 
 # ---------------------------------------------------------------------------
 # SMS : « console » en développement (journal), « orange » en production

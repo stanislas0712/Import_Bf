@@ -30,6 +30,7 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 ```bash
 .venv/Scripts/python -m pytest
 .venv/Scripts/python -m ruff check . && .venv/Scripts/python -m ruff format --check .
+.venv/Scripts/python -m pytest apps/paiements --cov=apps/paiements --cov-report=term-missing
 ```
 
 ## Structure
@@ -86,8 +87,36 @@ Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_rem
 
 `DJANGO_SETTINGS_MODULE=config.reglages.prod` : HTTPS forcé, stockage S3/MinIO
 (bucket public pour les photos, bucket privé à URL signée pour factures et documents de douane).
-Le paiement simulé et la passerelle SMS « console » y sont refusés au démarrage.
+Le paiement simulé et la passerelle SMS « console » y sont refusés au démarrage, ainsi que
+(`apps/paiements/checks.py`) : `DEBUG`, `PAYMENT_ALLOW_SIMULATED`, un `SITE_URL` qui n'est pas
+en https, des clés CinetPay manquantes et `CINETPAY_MODE` autre que `live`. La page de paiement
+simulée n'existe pas dans les adresses du site hors développement.
 
 Deux processus Celery, avec la même variable : `celery -A config worker` et
 `celery -A config beat`. Tâches planifiées (`CELERY_BEAT_SCHEDULE`) : taux du marché chaque
-matin, vérification des paiements en attente toutes les 5 minutes, purge des codes SMS chaque nuit.
+matin, vérification des paiements en attente toutes les 5 minutes, rapprochement des paiements
+réussis avec CinetPay chaque nuit (écarts en alerte au tableau de bord), purge des codes SMS
+chaque nuit.
+
+### Paiements : réglages et rotation des clés
+
+Variables : `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `CINETPAY_SECRET_KEY`, `CINETPAY_MODE=live`,
+`SITE_URL=https://…`, et en option `PAYMENT_NOTIFY_IPS` (adresses de CinetPay),
+`PAYMENT_DOUBLE_VALIDATION_ABOVE` (seuil de double validation des remboursements, 100 000 FCFA
+par défaut). Les clés ne vivent que dans l'environnement du serveur, jamais dans le dépôt.
+
+Rotation (à faire au moins une fois par an, et immédiatement en cas de doute) :
+
+1. Choisir un moment creux : aucun paiement ne doit être en cours (admin › Paiements, filtre
+   « en attente ») ; les paiements commencés pendant la bascule seront rattrapés par la
+   vérification toutes les 5 minutes.
+2. Dans l'espace marchand CinetPay, générer la nouvelle clé API et la nouvelle clé secrète.
+3. Mettre à jour `CINETPAY_API_KEY` et `CINETPAY_SECRET_KEY` sur le serveur, puis redémarrer
+   le site et les deux processus Celery (`docker compose up -d`).
+4. Révoquer les anciennes clés dans l'espace CinetPay.
+5. Contrôler : `manage.py check --deploy`, un paiement réel de petit montant, puis l'absence
+   d'alerte « signature invalide » au tableau de bord dans l'heure qui suit.
+6. Noter la date de rotation dans le journal d'exploitation.
+
+En cas de fuite d'une clé, faire 2 à 4 sans attendre : changer le code ne suffit pas, seule la
+révocation dans l'espace CinetPay rend l'ancienne clé inutilisable.

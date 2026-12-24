@@ -207,3 +207,65 @@ def _new_order(client_user):
         total_xof=20_003,
         deposit_xof=12_001,
     )
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"key": ""}, "rechargez"),
+        ({"key": "x" * 65}, "rechargez"),
+        ({"reason": " "}, "motif"),
+        ({"mode": "cheque"}, "inconnu"),
+        ({"mode": "manual", "proof": ""}, "preuve"),
+        ({"amount": 0}, "entier positif"),
+        ({"amount": "100"}, "entier positif"),
+    ],
+)
+def test_refund_request_is_validated(paid_order, anna, fields, message):  # noqa: F811
+    data = {"amount": 1_000, "mode": "credit", "reason": "Article manquant", "by": anna, "key": "k"}
+    data.update(fields)
+    with pytest.raises(services.PaymentError, match=message):
+        operations.request_refund(paid_order, **data)
+
+
+def test_key_of_another_order_is_refused(paid_order, anna, shopper):  # noqa: F811
+    _refund(paid_order, anna, 1_000, key="partagee")
+    other = Order.objects.create(
+        client=shopper,
+        contact_name="Awa",
+        contact_phone=shopper.phone,
+        subtotal_xof=10,
+        total_xof=10,
+        deposit_xof=5,
+    )
+    with pytest.raises(services.PaymentError, match="autre commande"):
+        _refund(other, anna, 1_000, key="partagee")
+
+
+def test_cash_is_refused_when_nothing_is_due_or_already_requested(paid_order, order, anna):  # noqa: F811
+    with pytest.raises(services.PaymentError, match="Aucun paiement"):
+        operations.request_cash(paid_order, amount=1, reason="r", proof="p", by=anna, key="c1")
+    paid_order.refresh_from_db()
+
+
+def test_second_cash_request_waits_for_the_first(order, anna):  # noqa: F811
+    operations.request_cash(order, amount=12_001, reason="Agence", proof="Reçu 1", by=anna, key="c1")
+    with pytest.raises(services.PaymentError, match="attend déjà"):
+        operations.request_cash(order, amount=12_001, reason="Agence", proof="Reçu 2", by=anna, key="c2")
+
+
+def test_cash_request_goes_stale_if_the_order_changes(order, anna, bruno, logged):  # noqa: F811
+    op = operations.request_cash(order, amount=12_001, reason="Agence", proof="Reçu 1", by=anna, key="c1")
+    Order.objects.filter(pk=order.pk).update(status=OS.CANCELLED)
+    with pytest.raises(services.PaymentError, match="refaites"):
+        operations.approve(op, by=bruno)
+    op.refresh_from_db()
+    assert op.status == OP.Status.REQUESTED
+
+
+def test_tasks_call_the_services(monkeypatch):
+    from apps.paiements import tasks
+
+    monkeypatch.setattr(services, "reconcile", lambda: "r")
+    monkeypatch.setattr(services, "daily_check", lambda: "d")
+    assert tasks.reconcile_payments() == "r" and tasks.daily_payment_check() == "d"

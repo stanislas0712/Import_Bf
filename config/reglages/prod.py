@@ -6,6 +6,8 @@ from .base import *  # noqa: F401,F403
 from .base import env
 
 DEBUG = False
+IS_PRODUCTION = True  # contrôles de démarrage (apps/paiements/checks.py)
+CINETPAY_MODE = env("CINETPAY_MODE", default="live")
 OTP_SHOW_CODE = False  # jamais de code SMS affiché à l'écran en production
 
 # Paiements réels : l'agrégateur simulé n'est jamais disponible en production.
