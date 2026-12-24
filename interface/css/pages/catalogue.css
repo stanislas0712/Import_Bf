@@ -27,7 +27,7 @@
 /* ---------- Barre de titre et de tri, collée sous l'en-tête ---------- */
 .toolbar { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); background: var(--glass); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: var(--radius); padding: 10px var(--sp-4); margin-bottom: var(--sp-3); flex-wrap: wrap; box-shadow: var(--shadow-sm); }
 /* Collée seulement avec JavaScript, qui mesure l'en-tête (sa hauteur varie). */
-.has-js .toolbar { position: sticky; top: var(--header-h, 76px); }
+.js .toolbar { position: sticky; top: var(--header-h, 76px); }
 .toolbar-head { display: flex; align-items: baseline; gap: var(--sp-2); min-width: 0; flex-wrap: wrap; }
 .toolbar h1 { font-size: var(--fs-lg); margin: 0; }
 .toolbar .count { font-size: var(--fs-sm); }
@@ -63,20 +63,20 @@
   .sorts a { flex: none; }
 
   /* Avec JavaScript : tiroir à gauche, ouvert par le bouton « Filtres » de la barre. */
-  .has-js .filters-toggle { display: inline-flex; min-height: 36px; padding: 0 14px; flex: none; }
-  .has-js .filters-toggle .icon { width: 16px; height: 16px; }
-  .has-js .filters { position: fixed; z-index: 60; inset: 0 auto 0 0; width: min(88vw, 360px); max-height: none; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; padding: 0 var(--sp-4) var(--sp-4); transform: translateX(-105%); visibility: hidden; transition: transform var(--dur) var(--ease), visibility 0s var(--dur); box-shadow: var(--shadow-lg); }
-  .has-js.filters-open .filters { transform: none; visibility: visible; transition: transform var(--dur) var(--ease); }
-  .has-js .filters-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; background: var(--surface); padding: var(--sp-3) 0; margin-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
-  .has-js .filters-backdrop { display: block; position: fixed; inset: 0; z-index: 59; background: var(--overlay); opacity: 0; visibility: hidden; transition: opacity var(--dur), visibility 0s var(--dur); }
-  .has-js.filters-open .filters-backdrop { opacity: .6; visibility: visible; transition: opacity var(--dur); }
-  .has-js .filters-actions [type=submit] { display: none; }
-  .has-js .filters-foot { display: block; position: sticky; bottom: calc(-1 * var(--sp-4)); background: var(--surface); padding: var(--sp-3) 0 var(--sp-4); margin-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .js .listing .filters-toggle { display: inline-flex; min-height: var(--tap); padding: 0 14px; flex: none; }
+  .js .listing .filters-toggle .icon { width: 16px; height: 16px; }
+  .js .listing .filters { position: fixed; z-index: 60; inset: 0 auto 0 0; width: min(88vw, 360px); max-height: none; border-radius: 0 var(--radius-lg) var(--radius-lg) 0; padding: 0 var(--sp-4) var(--sp-4); transform: translateX(-105%); visibility: hidden; transition: transform var(--dur) var(--ease), visibility 0s var(--dur); box-shadow: var(--shadow-lg); }
+  .js .listing.filters-open .filters { transform: none; visibility: visible; transition: transform var(--dur) var(--ease); }
+  .js .listing .filters-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 1; background: var(--surface); padding: var(--sp-3) 0; margin-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
+  .js .listing .filters-backdrop { display: block; position: fixed; inset: 0; z-index: 59; background: var(--overlay); opacity: 0; visibility: hidden; transition: opacity var(--dur), visibility 0s var(--dur); }
+  .js .listing.filters-open .filters-backdrop { opacity: .6; visibility: visible; transition: opacity var(--dur); }
+  .js .listing .filters-actions [type=submit] { display: none; }
+  .js .listing .filters-foot { display: block; position: sticky; bottom: calc(-1 * var(--sp-4)); background: var(--surface); padding: var(--sp-3) 0 var(--sp-4); margin-top: var(--sp-3); border-top: 1px solid var(--line); }
 }
 .filters-foot { display: none; }
 :root.no-scroll { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
-  .has-js .filters, .has-js .filters-backdrop { transition: none; }
+  .js .listing .filters, .js .listing .filters-backdrop { transition: none; }
 }
 
 @media (pointer: coarse), (max-width: 640px) {

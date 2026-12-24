@@ -1,6 +1,9 @@
 // Chargé dans <head> sans « defer » (quelques octets) : applique le thème mémorisé avant
 // l'affichage, pour éviter un flash blanc en mode sombre. Sans choix mémorisé, le CSS suit
 // le réglage du téléphone (prefers-color-scheme).
+// <html class="js"> dès le <head> : les mises en page qui dépendent du JavaScript (tiroir des
+// filtres en mobile, barre collante) s'appliquent au premier affichage, sans décalage.
+document.documentElement.classList.add("js");
 try {
   const theme = localStorage.getItem("theme");
   if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;

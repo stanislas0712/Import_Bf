@@ -66,3 +66,22 @@ def test_product_photo_has_srcset_and_high_priority(client, pricing_params, prod
     assert page.count("data-srcset=") == 2  # la galerie garde le srcset à jour
     listing = client.get("/produits/").content.decode()
     assert listing.count('fetchpriority="high"') == 1 and 'loading="eager"' in listing
+
+
+def test_carousel_track_keeps_the_lcp_measurable():
+    # scroll-snap + scroll-behavior: smooth : Chrome joue l'aimantation initiale comme un
+    # défilement et n'enregistre plus le LCP (Lighthouse : NO_LCP). Le JS défile en douceur.
+    css = (BASE / "interface/css/pages/accueil.css").read_text("utf8")
+    track = re.search(r"\.carousel-track \{([^}]*)\}", css).group(1)
+    assert "scroll-snap-type" in track and not re.search(r"(^|[\s;])scroll-behavior", track)
+    assert 'behavior: calm ? "auto" : "smooth"' in (BASE / "interface/js/accueil.js").read_text("utf8")
+
+
+def test_layouts_that_need_javascript_apply_from_the_first_paint():
+    # La classe vient de theme.js, lu dans <head> : le tiroir des filtres ne sort pas du flux
+    # après coup (CLS de 0,70 en mobile quand la classe était posée par Alpine).
+    assert 'document.documentElement.classList.add("js")' in (BASE / "interface/js/theme.js").read_text(
+        "utf8"
+    )
+    css = (BASE / "interface/css/pages/catalogue.css").read_text("utf8")
+    assert ".has-js" not in css and ".js .listing .filters { position: fixed;" in css

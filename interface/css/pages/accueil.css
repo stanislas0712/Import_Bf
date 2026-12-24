@@ -13,7 +13,9 @@
 
 /* ---------- Carrousel (héro et prix revendeurs) ---------- */
 .carousel { position: relative; min-width: 0; }
-.carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* Pas de scroll-behavior: smooth ici : avec scroll-snap, Chrome joue l’aimantation initiale comme un
+   défilement et n’enregistre plus le LCP. Les boutons défilent en douceur via scrollTo() (accueil.js). */
+.carousel-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .carousel-track::-webkit-scrollbar { display: none; }
 .carousel-track > * { scroll-snap-align: start; }
 .carousel-btn { width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--glass); color: var(--text); box-shadow: var(--shadow-sm); transition: transform var(--dur-fast) var(--ease); }

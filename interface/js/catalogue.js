@@ -10,7 +10,6 @@ window.Alpine.data("filters", () => ({
   init() {
     // Dans une méthode appelée par un clic, $el est le bouton cliqué : on garde la racine.
     this.root = this.$el;
-    this.root.classList.add("has-js");
     narrow.addEventListener("change", () => { if (!narrow.matches && this.expanded) this.close(); });
   },
   open() {
