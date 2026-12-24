@@ -119,6 +119,12 @@ SITE_URL = env("SITE_URL", default="")
 PAYMENT_REDIRECT_HOSTS = env.list("PAYMENT_REDIRECT_HOSTS", default=["checkout.cinetpay.com"])
 # Un paiement resté en attente plus longtemps est déclaré expiré.
 PAYMENT_EXPIRY_MINUTES = env.int("PAYMENT_EXPIRY_MINUTES", default=120)
+# Notifications de l'agrégateur : adresses autorisées (vide = toutes, la signature et la
+# re-vérification par l'API restant obligatoires), débit par IP, seuil d'alerte des signatures
+# invalides sur 10 minutes.
+PAYMENT_NOTIFY_IPS = env.list("PAYMENT_NOTIFY_IPS", default=[])
+PAYMENT_NOTIFY_RATE_PER_MINUTE = env.int("PAYMENT_NOTIFY_RATE_PER_MINUTE", default=60)
+PAYMENT_BAD_SIGNATURE_ALERT = env.int("PAYMENT_BAD_SIGNATURE_ALERT", default=5)
 # Tentatives de paiement par commande et par heure (au-delà : refus, contre les abus).
 PAYMENT_MAX_ATTEMPTS_PER_HOUR = env.int("PAYMENT_MAX_ATTEMPTS_PER_HOUR", default=5)
 # Clés CinetPay : uniquement dans les variables d'environnement, jamais dans le code.

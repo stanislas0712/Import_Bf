@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 
 ACCEPTED, REFUSED, PENDING = "accepted", "refused", "pending"
 SENSITIVE_KEYS = {"apikey", "api_key", "secret", "secret_key", "site_id", "token", "password"}
+# Champs qui contiennent un numéro de téléphone : masqués (« +226 •• •• •• 12 »).
+PHONE_HINTS = ("phone", "tel", "msisdn", "cel_")
 
 
 class ProviderError(Exception):
@@ -47,10 +49,20 @@ class CheckResult:
     raw: dict = field(default_factory=dict)
 
 
+def _clean(key, value):
+    name = key.lower()
+    if name in SENSITIVE_KEYS:
+        return "•••"
+    if any(hint in name for hint in PHONE_HINTS) and isinstance(value, str | int):
+        digits = str(value)
+        return f"•• {digits[-2:]}" if len(digits) > 2 else "••"
+    return sanitize(value)
+
+
 def sanitize(data):
-    """Copie de la réponse sans clé, jeton ni identifiant de compte marchand."""
+    """Copie de la réponse sans clé, jeton, identifiant marchand ni numéro de téléphone complet."""
     if isinstance(data, dict):
-        return {k: ("•••" if k.lower() in SENSITIVE_KEYS else sanitize(v)) for k, v in data.items()}
+        return {k: _clean(k, v) for k, v in data.items()}
     if isinstance(data, list):
         return [sanitize(v) for v in data]
     return data

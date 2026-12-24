@@ -180,7 +180,7 @@ def test_payment_confirmed_after_the_step_was_settled_becomes_a_credit(logged, o
 
 def test_unknown_reference_and_get_ping(client, db):
     assert client.get("/paiement/notification/simulated/").status_code == 200
-    assert client.post("/paiement/notification/simulated/", {"reference": "PAYNOPE"}).status_code == 404
+    assert client.post("/paiement/notification/simulated/", {"reference": "PAYNOPE"}).status_code == 400
 
 
 def test_provider_down_during_notification_asks_for_a_retry(logged, order, monkeypatch):
@@ -271,7 +271,7 @@ def test_cinetpay_notification_with_bad_token_is_rejected(logged, order, cinetpa
     }
     _start(logged, order)
     payment = _pending(order)
-    assert _cinetpay_notification(logged, payment, token="faux").status_code == 403
+    assert _cinetpay_notification(logged, payment, token="faux").status_code == 400
     payment.refresh_from_db()
     assert payment.status == PS.PENDING
 
@@ -328,7 +328,7 @@ def test_simulated_provider_is_unavailable_in_production(logged, order, settings
     with pytest.raises(ImproperlyConfigured):
         providers.get_provider("simulated")
     assert logged.get(f"/paiement/simulation/{payment.reference}/").status_code == 404
-    assert _notify(logged, payment).status_code == 404
+    assert _notify(logged, payment).status_code == 400
 
 
 # --- Avoirs -------------------------------------------------------------------

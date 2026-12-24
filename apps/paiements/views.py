@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 
 from django.conf import settings
@@ -12,8 +13,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from apps.commandes.models import Order
+from apps.comptes.net import client_ip
 
-from . import providers, services
+from . import alerts, providers, services
 from .models import Payment
 
 logger = logging.getLogger(__name__)
@@ -89,29 +91,91 @@ def status(request, reference):
     return render(request, template, {"payment": payment, "order": payment.order})
 
 
-@csrf_exempt  # appel de serveur à serveur ; authentifié par le jeton de l'agrégateur
+# --- Notification de l'agrégateur -------------------------------------------------------
+
+security_log = logging.getLogger("apps.paiements.securite")
+MAX_NOTIFICATION_BYTES = 16 * 1024
+
+
+def _rejected():
+    """Même réponse quel que soit le motif : un tiers n'apprend rien (le détail est journalisé)."""
+    return HttpResponse("Refusé", status=400, content_type="text/plain")
+
+
+def _count(key, window):
+    cache.add(key, 0, window)
+    try:
+        return cache.incr(key)
+    except ValueError:  # expiré entre-temps
+        cache.set(key, 1, window)
+        return 1
+
+
+def _ip_allowed(ip: str) -> bool:
+    allowed = settings.PAYMENT_NOTIFY_IPS
+    if not allowed:
+        return True
+    try:
+        address = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(address in ipaddress.ip_network(net, strict=False) for net in allowed)
+
+
+def _reject(provider, ip, reason, *, signature=False):
+    security_log.warning("Notification de paiement refusée (%s, %s) : %s", provider, ip, reason)
+    if signature:
+        # Pic de signatures invalides : quelqu'un tente de forger des notifications.
+        hits = _count("paiement-signatures-invalides", 600)
+        if hits >= settings.PAYMENT_BAD_SIGNATURE_ALERT:
+            alerts.raise_alert(
+                alerts.Kind.BAD_SIGNATURE,
+                f"{hits} notifications à signature invalide en 10 minutes (dernière : {ip}).",
+                dedupe=True,
+            )
+    return _rejected()
+
+
+@csrf_exempt  # appel de serveur à serveur ; exempté de CSRF et de rien d'autre
 def notify(request, provider):
+    """Notification de l'agrégateur. Elle ne fait que désigner un paiement : c'est
+    l'interrogation de l'API de l'agrégateur (confirm_payment) qui fait foi."""
     if request.method == "GET":
         return HttpResponse("OK")  # test de disponibilité de l'adresse
     if request.method != "POST":
         return HttpResponse(status=405)
+    ip = client_ip(request)
+    if _count(f"paiement-notif-ip:{ip}", 60) > settings.PAYMENT_NOTIFY_RATE_PER_MINUTE:
+        security_log.warning("Notifications de paiement trop nombreuses depuis %s.", ip)
+        return HttpResponse("Trop de requêtes", status=429, content_type="text/plain")
+    if not _ip_allowed(ip):
+        return _reject(provider, ip, "adresse IP non autorisée")
+    try:
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+    except ValueError:
+        length = MAX_NOTIFICATION_BYTES + 1
+    if length > MAX_NOTIFICATION_BYTES or len(request.body) > MAX_NOTIFICATION_BYTES:
+        return _reject(provider, ip, "corps trop volumineux")
     try:
         gateway = providers.get_provider(provider)
     except ImproperlyConfigured:
-        raise Http404 from None
+        return _reject(provider, ip, "agrégateur inconnu ou désactivé")
     try:
         reference = gateway.notification_reference(request)
     except providers.NotificationRejected as exc:
-        logger.warning("Notification de paiement refusée (%s) : %s", provider, exc)
-        return HttpResponse(status=403)
+        return _reject(provider, ip, str(exc), signature=True)
     if not Payment.objects.filter(reference=reference, provider=provider).exists():
-        logger.warning("Notification pour un paiement inconnu (%s).", provider)
-        return HttpResponse(status=404)
+        return _reject(provider, ip, "paiement inconnu")
     try:
         services.confirm_payment(reference, source=f"notification {provider}")
     except providers.ProviderError:
         # L'agrégateur renverra sa notification ; la réconciliation prendra le relais sinon.
-        return HttpResponse(status=503)
+        alerts.raise_alert(
+            alerts.Kind.PROVIDER_DOWN,
+            f"Vérification de {reference} impossible : agrégateur injoignable.",
+            dedupe=True,
+        )
+        return HttpResponse("Réessayer", status=503, content_type="text/plain")
     return HttpResponse("OK")
 
 
