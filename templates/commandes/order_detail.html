@@ -67,14 +67,16 @@
           <div class="alert alert-info" style="margin:0">Un paiement est en cours de confirmation. <a href="{% url 'payments:status' pending_payment.reference %}">Voir son état</a></div>
         {% endif %}
         {% if credit > 0 %}<p class="muted" style="margin:0">Votre avoir de <b>{{ credit|fcfa }}</b> sera déduit automatiquement.</p>{% endif %}
-        <form method="post" action="{% url 'payments:start' order.number %}" class="pay-form">
+        <form method="post" action="{% url 'payments:start' order.number %}" class="pay-form" data-submit-once>
           {% csrf_token %}
+          <input type="hidden" name="cle" value="{{ pay_key }}">
           <fieldset style="border:0;padding:0;margin:0">
             <legend class="muted">Payer avec</legend>
             {% for value, label in operators %}<label style="display:block;margin:4px 0"><input type="radio" name="operator" value="{{ value }}" {% if forloop.first %}checked{% endif %}> {{ label }}</label>{% endfor %}
           </fieldset>
           {% include "communs/pay_logos.html" %}
-          <button class="btn btn-primary btn-block" type="submit">Payer {% if order.status == "pending_deposit" %}l’acompte{% else %}le solde{% endif %} par Mobile Money</button>
+          <p class="muted pay-recap">Montant débité : <b>{{ due|fcfa }}</b>. Vous confirmerez le numéro Mobile Money sur la page de paiement (numéro de votre compte : {{ debit_phone }}).</p>
+          <button class="btn btn-primary btn-block" type="submit">Payer {{ due|fcfa }} {% if order.status == "pending_deposit" %}d’acompte{% else %}de solde{% endif %}</button>
         </form>
       {% endif %}
       {% if order.status == "balance_paid" %}

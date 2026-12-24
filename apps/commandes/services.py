@@ -3,7 +3,7 @@ from decimal import ROUND_CEILING, Decimal
 from django.conf import settings
 from django.db import transaction
 
-from apps.backoffice.models import PricingSettings
+from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
 from apps.catalogue.pricing import goods_cost_xof
 from apps.journal import services as journal
 from apps.notifications import services as notifications
@@ -78,6 +78,29 @@ def delivery_fee(method) -> int:
 
 
 @transaction.atomic
+def pricing_snapshot() -> dict:
+    """Versions et valeurs des réglages de prix en vigueur (copie figée dans la commande)."""
+    pricing, rate = PricingSettings.current(), ExchangeRate.current()
+    snapshot = {
+        "exchange_rate": {"id": rate.pk, "cny_to_xof": str(rate.cny_to_xof)} if rate else None,
+        "pricing_settings": (
+            {
+                "id": pricing.pk,
+                "deposit_rate": str(pricing.deposit_rate),
+                "margin_rate": str(pricing.margin_rate),
+            }
+            if pricing
+            else None
+        ),
+        "freight": {},
+    }
+    for mode in FreightMode.values:
+        freight = FreightRate.current(mode=mode)
+        if freight:
+            snapshot["freight"][mode] = {"id": freight.pk, "price_per_kg_xof": freight.price_per_kg_xof}
+    return snapshot
+
+
 def create_order(*, client, lines, delivery_method, contact_name, contact_phone, address="", note=""):
     if not lines:
         raise OrderError("Votre panier est vide.")
@@ -104,6 +127,7 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
         total_xof=total,
         deposit_xof=compute_deposit(lines, total),
         estimated_days_max=max((line.product.estimated_days_max or 0) for line in lines) or None,
+        pricing_snapshot=pricing_snapshot(),
     )
     OrderItem.objects.bulk_create(
         OrderItem(

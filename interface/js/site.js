@@ -55,6 +55,24 @@ document.addEventListener("submit", (e) => {
   if (msg && !window.confirm(msg)) e.preventDefault();
 }, true);
 
+// <form data-submit-once> : bouton désactivé au premier envoi (paiement : pas de double clic).
+// Le serveur s'en protège aussi (clé d'idempotence, une seule tentative en cours).
+document.addEventListener("submit", (e) => {
+  const form = e.target;
+  if (e.defaultPrevented || !form.hasAttribute || !form.hasAttribute("data-submit-once")) return;
+  if (form.dataset.sent) { e.preventDefault(); return; }
+  form.dataset.sent = "1";
+  form.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
+});
+// Retour arrière vers une page en cache : le bouton redevient utilisable.
+window.addEventListener("pageshow", (e) => {
+  if (!e.persisted) return;
+  document.querySelectorAll("form[data-sent]").forEach((f) => {
+    delete f.dataset.sent;
+    f.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = false; b.removeAttribute("aria-busy"); });
+  });
+});
+
 // En-tête compact au défilement : la recherche reste accessible. Écart entre les deux
 // seuils pour éviter qu'il ne clignote quand la page change de hauteur.
 const header = document.querySelector(".header");

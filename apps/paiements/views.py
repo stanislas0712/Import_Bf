@@ -3,6 +3,7 @@ import logging
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,27 +19,52 @@ from .models import Payment
 logger = logging.getLogger(__name__)
 
 
-def _absolute(request, path):
+def _absolute(path):
+    """Adresse absolue donnée à l'agrégateur : toujours depuis SITE_URL, jamais depuis l'en-tête
+    Host ni un paramètre (sinon un en-tête forgé détournerait notifications et retours)."""
     base = settings.SITE_URL.rstrip("/")
-    return f"{base}{path}" if base else request.build_absolute_uri(path)
+    if not base:
+        raise ImproperlyConfigured("SITE_URL est requis pour les paiements (ex. https://importfaso.bf).")
+    return f"{base}{path}"
+
+
+def _urls_for(payment):
+    return {
+        "notify": _absolute(reverse("payments:notify", args=[payment.provider])),
+        "return": _absolute(reverse("payments:status", args=[payment.reference])),
+    }
+
+
+IDEMPOTENCY_TTL = 3600
 
 
 @login_required
 @require_POST
 def start(request, number):
+    """Lance le paiement de l'étape en cours. Seuls la commande, l'opérateur et la clé du
+    formulaire sont lus : un montant envoyé par le navigateur est ignoré."""
     order = get_object_or_404(Order, number=number, client=request.user)
-
-    def urls_for(payment):
-        return {
-            "notify": _absolute(request, reverse("payments:notify", args=[payment.provider])),
-            "return": _absolute(request, reverse("payments:status", args=[payment.reference])),
-        }
+    key = request.POST.get("cle", "")
+    if not key or len(key) > 64:
+        messages.error(
+            request, "Formulaire expiré : vérifiez le montant puis cliquez à nouveau sur « Payer »."
+        )
+        return redirect("orders:detail", number=number)
+    # Clé d'idempotence : un même formulaire envoyé deux fois ne lance qu'un paiement.
+    cache_key = f"paiement-cle:{request.user.pk}:{key}"
+    if not cache.add(cache_key, "", IDEMPOTENCY_TTL):
+        active = order.payments.filter(status__in=Payment.ACTIVE).exclude(checkout_url="").first()
+        if active:
+            return redirect(active.checkout_url)
+        messages.info(request, "Votre paiement est déjà en préparation.")
+        return redirect("orders:detail", number=number)
 
     try:
         payment, url = services.start_payment(
-            order, operator=request.POST.get("operator", ""), by=request.user, urls_for=urls_for
+            order, operator=request.POST.get("operator", ""), by=request.user, urls_for=_urls_for
         )
     except services.PaymentError as exc:
+        cache.delete(cache_key)  # le client peut corriger et réessayer avec le même formulaire
         messages.error(request, str(exc))
         return redirect("orders:detail", number=number)
     if payment is None:

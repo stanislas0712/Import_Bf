@@ -69,7 +69,8 @@ class CinetPayProvider:
     """CinetPay, API v2 (https://api-checkout.cinetpay.com/v2/)."""
 
     name = "cinetpay"
-    TIMEOUT = 15
+    # Délai maximum d'un appel ; jamais de nouvel essai automatique d'une initialisation.
+    TIMEOUT = 10
     # Champs concaténés, dans cet ordre, pour le jeton HMAC (en-tête x-token) des notifications.
     # À confirmer avec la documentation CinetPay lors des essais en environnement de test.
     HMAC_FIELDS = (
@@ -100,6 +101,8 @@ class CinetPayProvider:
             raise ImproperlyConfigured(
                 "CINETPAY_API_KEY, CINETPAY_SITE_ID et CINETPAY_SECRET_KEY sont requis."
             )
+        if not self.base_url.startswith("https://"):
+            raise ImproperlyConfigured("CINETPAY_BASE_URL doit être en HTTPS.")
 
     def _post(self, path, payload):
         body = json.dumps({"apikey": self.api_key, "site_id": self.site_id, **payload}).encode()
@@ -116,6 +119,10 @@ class CinetPayProvider:
             raise ProviderError(f"CinetPay injoignable : {exc.__class__.__name__}") from exc
 
     def initiate(self, payment, urls):
+        if not all(url.startswith("https://") for url in urls.values()):
+            raise ProviderError("Adresses de notification et de retour en HTTPS requises (SITE_URL).")
+        if payment.amount_xof % 5:
+            raise ProviderError("Montant non multiple de 5 FCFA, refusé par CinetPay.")
         order = payment.order
         data = self._post(
             "/payment",

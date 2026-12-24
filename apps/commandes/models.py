@@ -6,7 +6,8 @@
     (Annulée possible avant l'achat en Chine : rupture, ou acompte jamais payé.)
 
 Les montants sont des entiers en FCFA (pas de centimes). Chaque ligne garde
-une copie du nom et du prix au moment de la commande.
+une copie du nom et du prix au moment de la commande, et la commande garde les taux et
+réglages de prix utilisés. Dès qu'un paiement existe, montants et lignes sont figés.
 """
 
 import secrets
@@ -16,6 +17,10 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+
+
+class OrderLocked(Exception):
+    """Commande figée : un paiement existe, ses montants et ses lignes ne changent plus."""
 
 
 class Order(models.Model):
@@ -56,6 +61,11 @@ class Order(models.Model):
     estimated_days_max = models.PositiveSmallIntegerField(
         _("délai max annoncé (jours)"), null=True, blank=True
     )
+    # Taux de change, fret et réglages de prix en vigueur à la commande (identifiants des
+    # versions et valeurs), pour justifier chaque montant plus tard.
+    pricing_snapshot = models.JSONField(
+        _("réglages de prix utilisés"), default=dict, blank=True, editable=False
+    )
 
     created_at = models.DateTimeField(_("commandée le"), auto_now_add=True)
     updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
@@ -69,10 +79,21 @@ class Order(models.Model):
     def __str__(self):
         return self.number
 
+    AMOUNT_FIELDS = ("subtotal_xof", "delivery_fee_xof", "total_xof", "deposit_xof")
+
     def save(self, *args, **kwargs):
         if not self.number:
             self.number = "CB-" + secrets.token_hex(4).upper()
+        fields = kwargs.get("update_fields")
+        if self.pk and (fields is None or set(fields) & set(self.AMOUNT_FIELDS)) and self.is_locked:
+            stored = Order.objects.filter(pk=self.pk).values(*self.AMOUNT_FIELDS).first() or {}
+            if any(stored.get(name) != getattr(self, name) for name in self.AMOUNT_FIELDS):
+                raise OrderLocked(f"{self.number} : montants figés, un paiement a été initié.")
         super().save(*args, **kwargs)
+
+    @property
+    def is_locked(self) -> bool:
+        return self.pk is not None and self.payments.exists()
 
     @property
     def balance_xof(self):
@@ -107,6 +128,16 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} × {self.product_name}"
+
+    def save(self, *args, **kwargs):
+        if self.order_id and self.order.is_locked:
+            raise OrderLocked(f"{self.order.number} : lignes figées, un paiement a été initié.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.order.is_locked:
+            raise OrderLocked(f"{self.order.number} : lignes figées, un paiement a été initié.")
+        return super().delete(*args, **kwargs)
 
     @property
     def line_total_xof(self):

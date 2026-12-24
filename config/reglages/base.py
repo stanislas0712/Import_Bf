@@ -113,7 +113,7 @@ ADMIN_URL = env("ADMIN_URL", default="admin/")
 # « simulated » en développement ; « cinetpay » en production (voir prod.py).
 PAYMENT_PROVIDER = env("PAYMENT_PROVIDER", default="simulated")
 # Adresse publique du site, pour les adresses de notification et de retour données
-# à l'agrégateur (ex. https://importfaso.bf). Vide : déduite de la requête.
+# à l'agrégateur (ex. https://importfaso.bf). Obligatoire : jamais déduite de la requête.
 SITE_URL = env("SITE_URL", default="")
 # Seuls hôtes vers lesquels le client peut être envoyé pour payer.
 PAYMENT_REDIRECT_HOSTS = env.list("PAYMENT_REDIRECT_HOSTS", default=["checkout.cinetpay.com"])

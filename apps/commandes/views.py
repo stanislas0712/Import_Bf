@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.views.decorators.http import require_POST
 
 from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
+from apps.comptes.confidentialite import mask_phone
 from apps.comptes.telephone import PhoneError, normalize_phone
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
@@ -246,5 +248,8 @@ def order_detail(request, number):
             "pending_payment": order.payments.filter(status="pending").first(),
             "credit": Credit.balance(request.user),
             "operators": [("orange", "Orange Money"), ("moov", "Moov Money")],
+            # Clé d'idempotence du formulaire de paiement : un envoi en double ne paie pas deux fois.
+            "pay_key": secrets.token_urlsafe(16),
+            "debit_phone": mask_phone(request.user.phone),
         },
     )

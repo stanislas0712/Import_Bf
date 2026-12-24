@@ -1,5 +1,6 @@
 """Paiements Mobile Money : parcours, notifications, anomalies, avoirs, remboursements."""
 
+import secrets
 from datetime import timedelta
 
 import pytest
@@ -45,8 +46,9 @@ def logged(client, shopper):
     return client
 
 
-def _start(client, order, operator="orange"):
-    return client.post(f"/paiement/commande/{order.number}/", {"operator": operator})
+def _start(client, order, operator="orange", key=None, **extra):
+    data = {"operator": operator, "cle": key or secrets.token_urlsafe(8), **extra}
+    return client.post(f"/paiement/commande/{order.number}/", data)
 
 
 def _pending(order):
@@ -200,6 +202,7 @@ def test_provider_down_during_notification_asks_for_a_retry(logged, order, monke
 @pytest.fixture
 def cinetpay(settings, monkeypatch):
     settings.PAYMENT_PROVIDER = "cinetpay"
+    settings.SITE_URL = "https://importfaso.test"
     settings.CINETPAY_API_KEY = "cle-api"
     settings.CINETPAY_SITE_ID = "123456"
     settings.CINETPAY_SECRET_KEY = "secret-hmac"
@@ -470,7 +473,9 @@ def test_payments_and_credits_are_read_only_in_admin(paid_order, team):
 def test_order_page_offers_mobile_money_payment(logged, order):
     html = logged.get(f"/compte/commandes/{order.number}/").content.decode()
     assert f"/paiement/commande/{order.number}/" in html
-    assert "Payer l’acompte par Mobile Money" in html
+    # Récapitulatif avant paiement : montant exact, numéro du compte masqué, clé du formulaire.
+    assert "Payer 12\u202f005\u00a0FCFA d’acompte" in html and "+226 •• •• •• 01" in html
+    assert 'name="cle" value="' in html and "data-submit-once" in html
     assert "payer-simulation" not in html
 
 
