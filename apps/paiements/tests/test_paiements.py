@@ -11,7 +11,7 @@ from apps.commandes.models import Order, OrderStatusLog
 from apps.comptes.models import User
 from apps.journal.models import AuditLog
 from apps.paiements import providers, services
-from apps.paiements.models import Credit, Payment
+from apps.paiements.models import Credit, Payment, PaymentAlert
 
 OS = Order.Status
 PS = Payment.Status
@@ -139,8 +139,9 @@ def test_wrong_amount_is_an_anomaly_not_a_payment(logged, order):
     _notify(logged, payment)
     payment.refresh_from_db()
     order.refresh_from_db()
-    assert payment.status == PS.FAILED and "Anomalie" in payment.failure_reason
-    assert order.status == OS.PENDING_DEPOSIT
+    assert payment.status == PS.MISMATCH and payment.confirmed_amount_xof == 100
+    assert order.status == OS.PENDING_DEPOSIT and not order.ledger.exists()
+    assert PaymentAlert.objects.get(kind=PaymentAlert.Kind.MISMATCH, payment=payment)
 
 
 def test_refused_payment_leaves_the_order_waiting(logged, order):
@@ -153,16 +154,26 @@ def test_refused_payment_leaves_the_order_waiting(logged, order):
     assert "pas abouti" in logged.get(f"/paiement/{payment.reference}/").content.decode()
 
 
-def test_second_successful_payment_becomes_a_credit(logged, order):
+def test_second_click_resumes_the_same_attempt(logged, order):
+    first = _start(logged, order)
+    second = _start(logged, order)
+    assert order.payments.count() == 1 and first["Location"] == second["Location"]
+
+
+def test_payment_confirmed_after_the_step_was_settled_becomes_a_credit(logged, order):
     _start(logged, order)
+    first = _pending(order)
+    Payment.objects.filter(pk=first.pk).update(status=PS.EXPIRED)  # tentative abandonnée
     _start(logged, order)
-    first, second = order.payments.order_by("created_at")
-    for payment in (first, second):
+    second = _pending(order)
+    for payment in (second, first):  # le client valide aussi l'ancienne, en retard
         providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
-        _notify(logged, payment)
+        services.confirm_payment(payment.reference, source="test")
     order.refresh_from_db()
-    assert order.status == OS.DEPOSIT_PAID
-    assert Credit.balance(order.client) == second.amount_xof
+    first.refresh_from_db()
+    assert order.status == OS.DEPOSIT_PAID and first.credited
+    assert Credit.balance(order.client) == first.amount_xof
+    assert services.held(order) == second.amount_xof  # l'argent en trop a quitté la commande
 
 
 def test_unknown_reference_and_get_ping(client, db):

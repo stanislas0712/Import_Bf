@@ -5,7 +5,10 @@ Règles :
   contrôle de la devise, du montant et de la référence ;
 - chaque validation verrouille le paiement puis la commande (select_for_update) :
   une notification rejouée ou simultanée ne crédite jamais deux fois ;
-- les statuts de commande passent par commandes.services.change_status.
+- tout mouvement d'argent écrit une ligne comptable immuable (LedgerEntry) : le reste à
+  payer se calcule depuis ces lignes, jamais depuis le statut de la commande ;
+- les statuts de paiement ne changent que par set_status, ceux de commande par
+  commandes.services.change_status.
 """
 
 import logging
@@ -21,14 +24,15 @@ from apps.commandes.models import Order
 from apps.comptes.models import User
 from apps.journal import services as journal
 
-from . import providers
-from .models import Credit, Payment
+from . import alerts, providers
+from .models import Credit, LedgerEntry, Payment
 
 logger = logging.getLogger(__name__)
 
 OS = Order.Status
 K = Payment.Kind
 PS = Payment.Status
+L = LedgerEntry.Kind
 
 # Statut de commande où chaque paiement est attendu, et statut atteint une fois payé.
 EXPECTED_STATUS = {K.DEPOSIT: OS.PENDING_DEPOSIT, K.BALANCE: OS.ARRIVED}
@@ -36,9 +40,35 @@ PAID_STATUS = {K.DEPOSIT: OS.DEPOSIT_PAID, K.BALANCE: OS.BALANCE_PAID}
 # Statuts où l'acompte est encaissé et la commande encore annulable (avant l'achat en Chine).
 REFUNDABLE_STATUSES = (OS.DEPOSIT_PAID, OS.SENT_TO_SUPPLIER)
 
+# Transitions autorisées. Un statut final ne change plus, sauf :
+# - « réussi » vers « remboursé » (en partie ou en totalité) ;
+# - « expiré » vers « réussi » ou « montant incohérent » : le client a validé sur son téléphone
+#   après le délai, l'agrégateur confirme l'encaissement, cet argent doit être pris en compte.
+TRANSITIONS = {
+    PS.INITIATED: {PS.PENDING, PS.SUCCEEDED, PS.FAILED, PS.EXPIRED, PS.MISMATCH},
+    PS.PENDING: {PS.PENDING, PS.SUCCEEDED, PS.FAILED, PS.EXPIRED, PS.MISMATCH},
+    PS.EXPIRED: {PS.SUCCEEDED, PS.MISMATCH},
+    PS.SUCCEEDED: {PS.PARTLY_REFUNDED, PS.REFUNDED},
+    PS.PARTLY_REFUNDED: {PS.PARTLY_REFUNDED, PS.REFUNDED},
+    PS.FAILED: set(),
+    PS.MISMATCH: set(),
+    PS.REFUNDED: set(),
+}
+
 
 class PaymentError(Exception):
     pass
+
+
+def set_status(payment: Payment, to_status, **fields) -> Payment:
+    """Seul point où le statut d'un paiement change. À appeler sous verrou du paiement."""
+    if to_status not in TRANSITIONS[PS(payment.status)]:
+        raise PaymentError(f"Paiement {payment.reference} : passage {payment.status} → {to_status} interdit.")
+    payment.status = to_status
+    for name, value in fields.items():
+        setattr(payment, name, value)
+    payment.save()
+    return payment
 
 
 def round_up_5(amount: int) -> int:
@@ -53,15 +83,54 @@ def kind_for(order: Order):
     return None
 
 
+# --- Écritures comptables ------------------------------------------------------------
+
+
+def _write(order, kind, amount, *, step="", payment=None, note="", by=None):
+    if amount:
+        LedgerEntry.objects.create(
+            order=order,
+            kind=kind,
+            step=step,
+            amount_xof=amount,
+            payment=payment,
+            note=note[:255],
+            created_by=by if getattr(by, "is_authenticated", False) else None,
+        )
+
+
 def credit_used(order: Order, kind) -> int:
-    """Avoir net utilisé pour une étape (utilisations moins avoirs rétablis)."""
-    return -sum(order.credits.filter(step=kind).values_list("amount_xof", flat=True))
+    """Avoir net utilisé pour une étape (utilisations moins avoirs rendus)."""
+    return LedgerEntry.total(order, step=kind, kind__in=(L.CREDIT_USE, L.CREDIT_RETURN))
+
+
+def paid_for(order: Order, kind) -> int:
+    """Ce qui a été réglé pour une étape : Mobile Money, encaissement manuel, avoir."""
+    return LedgerEntry.total(order, step=kind)
+
+
+def held(order: Order) -> int:
+    """Argent du client détenu pour la commande (encaissé, moins rendu ou converti en avoir)."""
+    return LedgerEntry.total(order)
 
 
 def due_amount(order: Order, kind) -> int:
-    """Reste à payer pour cette étape, une fois déduit l'avoir déjà utilisé pour elle."""
+    """Reste à payer pour une étape."""
     base = order.deposit_xof if kind == K.DEPOSIT else order.balance_xof
-    return max(0, base - credit_used(order, kind))
+    return max(0, base - paid_for(order, kind))
+
+
+def _grant_credit(order, amount, reason, *, payment=None, by=None):
+    """L'argent quitte la commande pour devenir un avoir du client."""
+    Credit.objects.create(
+        client=order.client,
+        amount_xof=amount,
+        reason=reason[:255],
+        order=order,
+        payment=payment,
+        created_by=by,
+    )
+    _write(order, L.TO_CREDIT, -amount, payment=payment, note=reason, by=by)
 
 
 def is_allowed_redirect(url: str) -> bool:
@@ -71,18 +140,38 @@ def is_allowed_redirect(url: str) -> bool:
     return parts.scheme == "https" and parts.hostname in settings.PAYMENT_REDIRECT_HOSTS
 
 
-def start_payment(order: Order, *, operator, by, urls_for):
-    """Crée le paiement de l'étape en cours. Renvoie (paiement ou None, adresse où envoyer le client).
+# --- Initialisation ------------------------------------------------------------------
 
-    `urls_for(payment)` donne les adresses absolues de notification et de retour.
-    L'appel à l'agrégateur se fait hors transaction : un échec reste enregistré et
-    aucun verrou n'est tenu pendant l'attente du réseau.
+
+def start_payment(order: Order, *, operator, by, urls_for):
+    """Crée (ou reprend) le paiement de l'étape en cours.
+
+    Renvoie (paiement ou None, adresse où envoyer le client). Le montant vient toujours de
+    la commande figée, jamais du navigateur. `urls_for(payment)` donne les adresses absolues
+    de notification et de retour. L'appel à l'agrégateur se fait hors transaction : un échec
+    reste enregistré et aucun verrou n'est tenu pendant l'attente du réseau. Il n'est jamais
+    relancé automatiquement (risque de double débit) : en cas de doute, la réconciliation
+    interroge l'agrégateur avec la même référence.
     """
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
         kind = kind_for(order)
         if kind is None:
             raise PaymentError("Rien à payer pour cette commande pour l’instant.")
+
+        # Double clic, deux onglets, onglet de l'agrégateur fermé : on reprend la tentative.
+        active = order.payments.filter(kind=kind, status__in=Payment.ACTIVE).first()
+        if active is not None:
+            if active.checkout_url:
+                return active, active.checkout_url
+            raise PaymentError("Un paiement est déjà en cours pour cette commande. Patientez un instant.")
+
+        since = timezone.now() - timedelta(hours=1)
+        if order.payments.filter(created_at__gte=since).count() >= settings.PAYMENT_MAX_ATTEMPTS_PER_HOUR:
+            raise PaymentError(
+                "Trop de tentatives de paiement pour cette commande. Réessayez dans une heure."
+            )
+
         if operator not in Payment.Operator.values:
             operator = Payment.Operator.OTHER
 
@@ -101,6 +190,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
                 order=order,
                 created_by=by,
             )
+            _write(order, L.CREDIT_USE, use, step=kind, note=f"Avoir utilisé pour {label}", by=by)
             due -= use
         if due == 0:
             orders.change_status(order, PAID_STATUS[kind], by=by, note="Payé avec l’avoir du client")
@@ -127,14 +217,23 @@ def start_payment(order: Order, *, operator, by, urls_for):
     except providers.ProviderError as exc:
         logger.warning("Initialisation du paiement %s impossible : %s", payment.reference, exc)
         with transaction.atomic():
-            payment.status = PS.FAILED
-            payment.failure_reason = str(exc)[:255]
-            payment.save()
+            payment = Payment.objects.select_for_update().get(pk=payment.pk)
+            set_status(payment, PS.FAILED, failure_reason=str(exc)[:255])
             _release_credit(payment)
         raise PaymentError("Le service de paiement ne répond pas. Réessayez dans un instant.") from exc
 
-    payment.status = PS.PENDING
-    payment.save()
+    # initiate() a noté la réponse et le jeton de l'agrégateur sur l'objet en mémoire.
+    raw, token = payment.raw_response, payment.provider_reference
+    with transaction.atomic():
+        payment = Payment.objects.select_for_update().get(pk=payment.pk)
+        if payment.status == PS.INITIATED:  # la notification a pu arriver entre-temps
+            set_status(
+                payment,
+                PS.PENDING,
+                checkout_url=url[:500],
+                raw_response={**raw, **payment.raw_response},
+                provider_reference=payment.provider_reference or token,
+            )
     journal.record(
         journal.Action.PAYMENT,
         actor=by,
@@ -147,9 +246,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
 def _release_credit(payment: Payment):
     """Rend l'avoir réservé pour l'étape si plus aucun paiement de cette étape n'est en cours."""
     order = payment.order
-    running = order.payments.filter(kind=payment.kind, status__in=(PS.INITIATED, PS.PENDING)).exclude(
-        pk=payment.pk
-    )
+    running = order.payments.filter(kind=payment.kind, status__in=Payment.ACTIVE).exclude(pk=payment.pk)
     if running.exists() or order.status != EXPECTED_STATUS.get(payment.kind):
         return
     _restore_credit(order, payment.kind, "Avoir rétabli (paiement non abouti)", payment=payment)
@@ -168,12 +265,16 @@ def _restore_credit(order: Order, kind, reason: str, *, payment=None, by=None):
             payment=payment,
             created_by=by,
         )
+        _write(order, L.CREDIT_RETURN, -used, step=kind, payment=payment, note=reason, by=by)
+
+
+# --- Confirmation (notification, réconciliation, page de retour) ---------------------
 
 
 def confirm_payment(reference: str, *, source: str) -> Payment:
     """Vérifie un paiement auprès de l'agrégateur et en tire les conséquences.
 
-    Appelée par la notification de l'agrégateur, la réconciliation et la page simulée.
+    Appelée par la notification de l'agrégateur, la réconciliation et la page de retour.
     Sans effet sur un paiement déjà terminé (idempotence), sauf « expiré » : le client a pu
     valider sur son téléphone après le délai, et cet argent doit être pris en compte.
     """
@@ -185,18 +286,15 @@ def confirm_payment(reference: str, *, source: str) -> Payment:
         result = providers.get_provider(payment.provider).check(payment)
         if expired and result.status != providers.ACCEPTED:
             return payment
+        payment.check_count += 1
         payment.raw_response = {**payment.raw_response, "check": result.raw}
         before = payment.status
 
         if result.status == providers.PENDING:
-            payment.status = PS.PENDING
-            payment.save()
-            return payment
+            return set_status(payment, PS.PENDING)
 
         if result.status == providers.REFUSED:
-            payment.status = PS.FAILED
-            payment.failure_reason = (result.message or "Paiement refusé")[:255]
-            payment.save()
+            set_status(payment, PS.FAILED, failure_reason=(result.message or "Paiement refusé")[:255])
             _release_credit(payment)
             journal.record(
                 journal.Action.PAYMENT, obj=payment, changes={"status": [before, PS.FAILED]}, note=source
@@ -204,44 +302,56 @@ def confirm_payment(reference: str, *, source: str) -> Payment:
             return payment
 
         if result.currency != "XOF" or result.amount_xof != payment.amount_xof:
-            payment.status = PS.FAILED
-            payment.failure_reason = (
-                f"Anomalie à vérifier : reçu {result.amount_xof} {result.currency}, "
-                f"attendu {payment.amount_xof} XOF"
-            )[:255]
-            payment.save()
-            logger.error("Paiement %s : montant ou devise incorrects.", payment.reference)
+            # Jamais validé automatiquement : l'agence vérifie et rembourse ou complète.
+            set_status(
+                payment,
+                PS.MISMATCH,
+                confirmed_amount_xof=result.amount_xof
+                if result.amount_xof and result.amount_xof > 0
+                else None,
+                failure_reason=(
+                    f"Reçu {result.amount_xof} {result.currency or '?'}, attendu {payment.amount_xof} XOF"
+                )[:255],
+            )
+            alerts.raise_alert(
+                alerts.Kind.MISMATCH,
+                f"{payment.reference} : reçu {result.amount_xof} {result.currency or '?'}, "
+                f"attendu {payment.amount_xof} XOF ({source})",
+                payment=payment,
+            )
             journal.record(
                 journal.Action.PAYMENT,
                 obj=payment,
-                changes={"status": [before, PS.FAILED], "montant_recu": result.amount_xof},
-                note=f"Anomalie montant/devise ({source})",
+                changes={"status": [before, PS.MISMATCH], "montant_recu": result.amount_xof},
+                note=f"Montant incohérent ({source})",
             )
             return payment
-
-        payment.status = PS.SUCCEEDED
-        payment.failure_reason = ""
-        payment.paid_at = timezone.now()
-        payment.operator = result.operator or payment.operator
-        payment.provider_reference = result.provider_reference or payment.provider_reference
-        payment.save()
 
         order = Order.objects.select_for_update().get(pk=payment.order_id)
         # Paiement tardif : l'avoir déduit du montant a été rendu à l'expiration, le montant
         # peut donc ne plus couvrir toute l'étape.
-        covers = not expired or payment.amount_xof >= due_amount(order, payment.kind)
-        if order.status == EXPECTED_STATUS[payment.kind] and covers:
+        covers = payment.amount_xof >= due_amount(order, payment.kind) if expired else True
+        applies = order.status == EXPECTED_STATUS[payment.kind] and covers
+        set_status(
+            payment,
+            PS.SUCCEEDED,
+            credited=not applies,
+            confirmed_amount_xof=result.amount_xof,
+            failure_reason="",
+            paid_at=timezone.now(),
+            operator=result.operator or payment.operator,
+            provider_reference=result.provider_reference or payment.provider_reference,
+        )
+        if applies:
+            _write(order, L.COLLECTION, payment.amount_xof, step=payment.kind, payment=payment, note=source)
             orders.change_status(order, PAID_STATUS[payment.kind], note=f"Paiement {payment.reference}")
             note = source
         else:
             # Étape déjà réglée (double paiement), commande annulée ou montant devenu insuffisant :
             # l'argent n'est jamais perdu, il devient un avoir du client.
-            Credit.objects.create(
-                client=order.client,
-                amount_xof=payment.amount_xof,
-                reason=f"Paiement {payment.reference} converti en avoir",
-                order=order,
-                payment=payment,
+            _write(order, L.COLLECTION, payment.amount_xof, payment=payment, note=source)
+            _grant_credit(
+                order, payment.amount_xof, f"Paiement {payment.reference} converti en avoir", payment=payment
             )
             note = f"{source} · converti en avoir"
         journal.record(
@@ -259,7 +369,7 @@ def reconcile(now=None) -> dict:
     expiry = now - timedelta(minutes=settings.PAYMENT_EXPIRY_MINUTES)
     stats = {"checked": 0, "expired": 0, "errors": 0}
     waiting = Payment.objects.filter(
-        status__in=(PS.INITIATED, PS.PENDING), created_at__lt=now - timedelta(minutes=2)
+        status__in=Payment.ACTIVE, created_at__lt=now - timedelta(minutes=2)
     ).exclude(kind=K.REFUND)
     for reference, created_at in waiting.values_list("reference", "created_at"):
         try:
@@ -268,17 +378,24 @@ def reconcile(now=None) -> dict:
         except Exception as exc:  # un paiement en erreur ne bloque pas les autres
             logger.warning("Réconciliation du paiement %s impossible : %s", reference, exc.__class__.__name__)
             stats["errors"] += 1
-            continue
+            payment = Payment.objects.get(reference=reference)
         if not payment.is_final and created_at < expiry:
             with transaction.atomic():
                 payment = Payment.objects.select_for_update().get(pk=payment.pk)
                 if not payment.is_final:
-                    payment.status = PS.EXPIRED
-                    payment.failure_reason = "Délai de paiement dépassé"
-                    payment.save()
+                    set_status(payment, PS.EXPIRED, failure_reason="Délai de paiement dépassé")
                     _release_credit(payment)
                     stats["expired"] += 1
+    if stats["errors"]:
+        alerts.raise_alert(
+            alerts.Kind.PROVIDER_DOWN,
+            f"Réconciliation : {stats['errors']} paiement(s) non vérifiés auprès de l’agrégateur.",
+            dedupe=True,
+        )
     return stats
+
+
+# --- Annulations et remboursements ----------------------------------------------------
 
 
 @transaction.atomic
@@ -313,33 +430,30 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status not in REFUNDABLE_STATUSES:
         raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
-    paid = list(order.payments.select_for_update().filter(status=PS.SUCCEEDED).exclude(kind=K.REFUND))
-    amount = sum(p.amount_xof for p in paid) + credit_used(order, K.DEPOSIT) + credit_used(order, K.BALANCE)
+    paid = list(
+        order.payments.select_for_update().filter(status=PS.SUCCEEDED, credited=False).exclude(kind=K.REFUND)
+    )
+    amount = held(order)
 
     orders.change_status(order, OS.CANCELLED, by=by, note=f"Annulée et remboursée : {reason}"[:255])
-    if mode == "credit":
-        Credit.objects.create(
-            client=order.client,
-            amount_xof=amount,
-            reason=f"Remboursement : {reason}"[:255],
-            order=order,
-            created_by=by,
-        )
-    else:
-        Payment.objects.create(
-            order=order,
-            kind=K.REFUND,
-            amount_xof=amount,
-            provider="manual",
-            provider_reference=proof.strip()[:100],
-            status=PS.SUCCEEDED,
-            paid_at=timezone.now(),
-            failure_reason=reason[:255],
-            created_by=by,
-        )
+    if amount > 0:
+        if mode == "credit":
+            _grant_credit(order, amount, f"Remboursement : {reason}", by=by)
+        else:
+            refund = Payment.objects.create(
+                order=order,
+                kind=K.REFUND,
+                amount_xof=amount,
+                provider="manual",
+                provider_reference=proof.strip()[:100],
+                status=PS.SUCCEEDED,
+                paid_at=timezone.now(),
+                failure_reason=reason[:255],
+                created_by=by,
+            )
+            _write(order, L.REFUND, -amount, payment=refund, note=f"{reason} · {proof.strip()}", by=by)
     for payment in paid:
-        payment.status = PS.REFUNDED
-        payment.save(update_fields=["status", "updated_at"])
+        set_status(payment, PS.REFUNDED)
     journal.record(
         journal.Action.REFUND,
         actor=by,
