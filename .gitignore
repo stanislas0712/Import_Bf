@@ -31,3 +31,7 @@ SECURITY_PROMPT.md
 
 # Front (npm) : dépendances installées par `npm ci`
 node_modules/
+
+# Couverture de tests
+.coverage
+htmlcov/
