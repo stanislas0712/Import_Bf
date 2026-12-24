@@ -60,3 +60,41 @@ def test_page_works_without_javascript(client, pricing_params, supplier, categor
     assert "hx-swap-oob" not in html
     assert 'href="?tri=prix-asc"' in html or "tri=prix-asc" in html
     assert "js/dist/catalogue.js" in html
+
+
+@pytest.mark.django_db
+def test_product_links_are_real_links_not_htmx(client, pricing_params, supplier, category):
+    """Un lien vers une fiche ne doit pas hériter du chargement htmx des résultats : la page
+    produit entière (en-tête, pied) s'insérait sinon dans la colonne des résultats."""
+    from html.parser import HTMLParser
+
+    class Boosted(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.stack, self.boosted_cards, self.boosted_navs = [], 0, set()
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            boost = attrs.get("hx-boost")
+            inherited = self.stack[-1] if self.stack else False
+            on = inherited if boost is None else boost == "true"
+            if tag == "a" and "product-card" in (attrs.get("class") or "") and on:
+                self.boosted_cards += 1
+            if tag == "nav" and on:
+                self.boosted_navs.add(attrs.get("class"))
+            if tag not in ("img", "input", "br", "meta", "link", "source", "hr", "use", "path"):
+                self.stack.append(on)
+
+        def handle_endtag(self, tag):
+            if (
+                tag not in ("img", "input", "br", "meta", "link", "source", "hr", "use", "path")
+                and self.stack
+            ):
+                self.stack.pop()
+
+    _make(supplier, category, "Fiche de test", 20)
+    html = client.get("/produits/").content.decode()
+    parser = Boosted()
+    parser.feed(html)
+    assert "product-card" in html and parser.boosted_cards == 0
+    assert "sorts" in parser.boosted_navs

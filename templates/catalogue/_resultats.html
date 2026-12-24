@@ -1,4 +1,4 @@
-{% load store %}<div id="results" class="results" hx-boost="true" hx-target="#results" hx-swap="outerHTML" hx-indicator="#results" aria-busy="false">
+{% load store %}<div id="results" class="results" hx-target="#results" hx-swap="outerHTML" hx-indicator="#results" aria-busy="false">
   <div class="toolbar">
     <div class="toolbar-head">
       <h1>{% if q %}Résultats pour « {{ q }} »{% elif category %}{{ category.name }}{% else %}Tous les produits{% endif %}</h1>
@@ -7,12 +7,12 @@
     <button class="btn btn-outline filters-toggle" type="button" x-on:click="open" aria-controls="filtres" :aria-expanded="expanded">
       {% icon "sliders" %}Filtres{% if active_filters %} <span class="badge-count">{{ active_filters }}</span>{% endif %}
     </button>
-    <nav class="sorts" aria-label="Trier">
+    <nav class="sorts" aria-label="Trier" hx-boost="true">
       {% for key, label in sorts.items %}{% if key != "pertinence" or q %}<a href="{% query_with tri=key %}" hx-swap="outerHTML show:none" class="{% if sort == key %}active{% endif %}"{% if sort == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endif %}{% endfor %}
     </nav>
   </div>
   {% if subcategories %}
-    <div class="chips" hx-boost="false">{% for c in subcategories %}<a href="{% url 'catalog:category' c.slug %}">{{ c.name }}</a>{% endfor %}</div>
+    <div class="chips">{% for c in subcategories %}<a href="{% url 'catalog:category' c.slug %}">{{ c.name }}</a>{% endfor %}</div>
   {% endif %}
   {% include "catalogue/_product_grid.html" %}
 </div>
