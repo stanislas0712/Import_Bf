@@ -12,6 +12,7 @@ from django.urls import reverse
 from apps.catalogue.models import Product
 from apps.commandes.models import Order
 from apps.journal.models import AuditLog
+from apps.paiements.models import LedgerEntry, Payment, PaymentAlert
 
 from .models import ExchangeRate, PricingSettings
 
@@ -81,6 +82,20 @@ def _catalog_block():
     }
 
 
+def _payments_block():
+    ledger = LedgerEntry.objects
+    collected = ledger.filter(kind__in=[LedgerEntry.Kind.COLLECTION, LedgerEntry.Kind.CASH])
+    return {
+        "alerts": PaymentAlert.objects.filter(resolved_at__isnull=True).select_related("payment")[:10],
+        "alerts_count": PaymentAlert.objects.filter(resolved_at__isnull=True).count(),
+        "alerts_url": reverse("admin:payments_paymentalert_changelist") + "?resolved_at__isempty=1",
+        "collected": _sum(collected, "amount_xof"),
+        "refunded": -_sum(ledger.filter(kind=LedgerEntry.Kind.REFUND), "amount_xof"),
+        "to_credit": -_sum(ledger.filter(kind=LedgerEntry.Kind.TO_CREDIT), "amount_xof"),
+        "pending": Payment.objects.filter(status__in=Payment.ACTIVE).count(),
+    }
+
+
 def dashboard(request):
     user = request.user
     context = {
@@ -88,6 +103,7 @@ def dashboard(request):
         "title": "Tableau de bord",
         "orders": _orders_block() if user.has_perm("orders.view_order") else None,
         "catalog": _catalog_block() if user.has_perm("catalog.view_product") else None,
+        "payments": _payments_block() if user.has_perm("payments.view_paymentalert") else None,
         "journal": (
             AuditLog.objects.select_related("actor")[:10] if user.has_perm("audit.view_auditlog") else None
         ),

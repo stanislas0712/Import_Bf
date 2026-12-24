@@ -395,6 +395,62 @@ def reconcile(now=None) -> dict:
     return stats
 
 
+def daily_check(now=None) -> dict:
+    """Rapprochement quotidien : nos paiements réussis comparés à ce que dit l'agrégateur.
+
+    Pour chaque paiement réussi des derniers jours :
+    - l'agrégateur doit toujours le confirmer, au même montant et en XOF ;
+    - l'écriture comptable d'encaissement doit exister ;
+    - la commande doit avoir quitté le statut où ce paiement était attendu.
+    Chaque écart crée une alerte au tableau de bord.
+    """
+    now = now or timezone.now()
+    since = now - timedelta(days=settings.PAYMENT_RECONCILIATION_DAYS)
+    stats = {"checked": 0, "alerts": 0, "errors": 0}
+    succeeded = (
+        Payment.objects.filter(status=PS.SUCCEEDED, paid_at__gte=since)
+        .exclude(kind=K.REFUND)
+        .exclude(provider="manual")
+        .select_related("order")
+    )
+    for payment in succeeded:
+        problems = []
+        try:
+            result = providers.get_provider(payment.provider).check(payment)
+        except Exception as exc:  # un paiement en erreur ne bloque pas les autres
+            logger.warning("Rapprochement de %s impossible : %s", payment.reference, exc.__class__.__name__)
+            stats["errors"] += 1
+        else:
+            stats["checked"] += 1
+            if result.status != providers.ACCEPTED:
+                problems.append(f"l’agrégateur ne le confirme plus ({result.status})")
+            elif result.amount_xof != payment.amount_xof or result.currency != "XOF":
+                problems.append(f"l’agrégateur indique {result.amount_xof} {result.currency}")
+        if not LedgerEntry.objects.filter(payment=payment, kind=L.COLLECTION).exists():
+            problems.append("aucune écriture d’encaissement")
+        if not payment.credited and payment.order.status == EXPECTED_STATUS[payment.kind]:
+            alerts.raise_alert(
+                alerts.Kind.ORDER_NOT_UPDATED,
+                f"{payment.reference} réussi mais commande {payment.order.number} "
+                f"toujours « {payment.order.get_status_display()} ».",
+                payment=payment,
+            )
+            stats["alerts"] += 1
+        if problems:
+            alerts.raise_alert(
+                alerts.Kind.RECONCILIATION, f"{payment.reference} : " + " ; ".join(problems), payment=payment
+            )
+            stats["alerts"] += 1
+    if stats["errors"]:
+        alerts.raise_alert(
+            alerts.Kind.PROVIDER_DOWN,
+            f"Rapprochement : {stats['errors']} paiement(s) non vérifiés auprès de l’agrégateur.",
+            dedupe=True,
+        )
+    logger.info("Rapprochement quotidien : %s", stats)
+    return stats
+
+
 # --- Annulations et remboursements ----------------------------------------------------
 
 

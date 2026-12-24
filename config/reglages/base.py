@@ -125,6 +125,8 @@ PAYMENT_EXPIRY_MINUTES = env.int("PAYMENT_EXPIRY_MINUTES", default=120)
 PAYMENT_NOTIFY_IPS = env.list("PAYMENT_NOTIFY_IPS", default=[])
 PAYMENT_NOTIFY_RATE_PER_MINUTE = env.int("PAYMENT_NOTIFY_RATE_PER_MINUTE", default=60)
 PAYMENT_BAD_SIGNATURE_ALERT = env.int("PAYMENT_BAD_SIGNATURE_ALERT", default=5)
+# Rapprochement quotidien : paiements réussis des N derniers jours revérifiés.
+PAYMENT_RECONCILIATION_DAYS = env.int("PAYMENT_RECONCILIATION_DAYS", default=2)
 # Tentatives de paiement par commande et par heure (au-delà : refus, contre les abus).
 PAYMENT_MAX_ATTEMPTS_PER_HOUR = env.int("PAYMENT_MAX_ATTEMPTS_PER_HOUR", default=5)
 # Clés CinetPay : uniquement dans les variables d'environnement, jamais dans le code.
@@ -262,6 +264,10 @@ CELERY_BEAT_SCHEDULE = {
     "paiements-en-attente": {
         "task": "apps.paiements.tasks.reconcile_payments",
         "schedule": crontab(minute="*/5"),
+    },
+    "rapprochement-des-paiements-chaque-nuit": {
+        "task": "apps.paiements.tasks.daily_payment_check",
+        "schedule": crontab(hour=4, minute=0),
     },
     "purge-des-codes-sms-chaque-nuit": {
         "task": "apps.comptes.tasks.purge_otps",

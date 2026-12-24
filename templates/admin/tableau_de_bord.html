@@ -14,6 +14,22 @@
 
 {% block content %}
 <div id="content-main" class="tdb">
+  {% if payments %}
+  <div class="module">
+    <h2><a href="{{ payments.alerts_url }}" style="color:inherit">Alertes de paiement à traiter ({{ payments.alerts_count }})</a></h2>
+    {% if payments.alerts %}
+      <table style="width:100%">
+        {% for alert in payments.alerts %}<tr><td>{{ alert.created_at|date:"d/m H:i" }}</td><td><b>{{ alert.get_kind_display }}</b> · {{ alert.message }}</td></tr>{% endfor %}
+      </table>
+    {% else %}<p style="padding:0 10px">Aucune alerte ouverte.</p>{% endif %}
+    <table style="width:100%">
+      <tr><td>Encaissé (Mobile Money et manuel, registre comptable)</td><td class="n big">{{ payments.collected|fcfa }}</td></tr>
+      <tr><td>Remboursé hors plateforme</td><td class="n">{{ payments.refunded|fcfa }}</td></tr>
+      <tr><td>Rendu en avoirs</td><td class="n">{{ payments.to_credit|fcfa }}</td></tr>
+      <tr><td>Paiements en attente de confirmation</td><td class="n">{{ payments.pending }}</td></tr>
+    </table>
+  </div>
+  {% endif %}
   {% if orders %}
   <div class="module">
     <h2>Encaissements</h2>
@@ -57,6 +73,6 @@
     </table>
   </div>
   {% endif %}
-  {% if not orders and not catalog and journal is None %}<p>Vous n’avez accès à aucune donnée du tableau de bord.</p>{% endif %}
+  {% if not orders and not catalog and not payments and journal is None %}<p>Vous n’avez accès à aucune donnée du tableau de bord.</p>{% endif %}
 </div>
 {% endblock %}
