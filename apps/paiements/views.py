@@ -1,5 +1,6 @@
 import ipaddress
 import logging
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib import messages
@@ -9,6 +10,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
@@ -75,9 +77,23 @@ def start(request, number):
     return redirect(url)
 
 
+POLL_MINUTES = 10  # au-delà, la page ne se rafraîchit plus seule (bouton « Vérifier »)
+CHECK_EVERY_SECONDS = 15  # vérification à la demande auprès de l'agrégateur, au plus
+
+
+def _status_context(payment):
+    age = timezone.now() - payment.created_at
+    return {
+        "payment": payment,
+        "order": payment.order,
+        "poll": not payment.is_final and age < timedelta(minutes=POLL_MINUTES),
+    }
+
+
 @csrf_exempt  # l'agrégateur peut revenir ici en POST ; la page ne fait que lire
 def status(request, reference):
-    """Page de retour « paiement en cours ». N'écrit rien : le statut vient de la notification."""
+    """Page de retour « paiement en cours ». Lit le statut en base et n'écrit rien : les
+    paramètres ajoutés par l'agrégateur (?status=success…) sont ignorés."""
     if request.method == "POST":
         # Retour en POST depuis le site de l'agrégateur : le cookie de session (SameSite=Lax)
         # n'est pas envoyé. On repasse en GET, qui, lui, le porte.
@@ -88,7 +104,24 @@ def status(request, reference):
         Payment.objects.select_related("order"), reference=reference, order__client=request.user
     )
     template = "paiements/_statut.html" if request.htmx else "paiements/statut.html"
-    return render(request, template, {"payment": payment, "order": payment.order})
+    return render(request, template, _status_context(payment))
+
+
+@login_required
+@require_POST
+def check_now(request, reference):
+    """« Vérifier maintenant » : même service que la notification, fréquence limitée."""
+    payment = get_object_or_404(
+        Payment.objects.select_related("order"), reference=reference, order__client=request.user
+    )
+    if not payment.is_final and cache.add(f"paiement-verif:{payment.pk}", 1, CHECK_EVERY_SECONDS):
+        try:
+            payment = services.confirm_payment(reference, source="vérification par le client")
+        except providers.ProviderError:
+            messages.warning(request, "Le service de paiement ne répond pas. Réessayez dans un instant.")
+    if request.htmx:
+        return render(request, "paiements/_statut.html", _status_context(payment))
+    return redirect("payments:status", reference=reference)
 
 
 # --- Notification de l'agrégateur -------------------------------------------------------

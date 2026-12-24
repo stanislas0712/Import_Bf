@@ -1,12 +1,19 @@
-{% load store %}<div id="statut-paiement" {% if not payment.is_final %}hx-get="{% url 'payments:status' payment.reference %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
-  {% if payment.status == "succeeded" %}
-    <div class="alert alert-success">Paiement de <b>{{ payment.amount_xof|fcfa }}</b> reçu. Merci !</div>
+{% load store %}<div id="statut-paiement" {% if poll %}hx-get="{% url 'payments:status' payment.reference %}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  {% if payment.status == "succeeded" or payment.status == "partly_refunded" or payment.status == "refunded" %}
+    <div class="alert alert-success">Paiement de <b>{{ payment.amount_xof|fcfa }}</b> reçu. Merci !</div>
     <a class="btn btn-primary btn-block" href="{% url 'orders:detail' order.number %}">Voir ma commande</a>
+  {% elif payment.status == "mismatch" %}
+    <div class="alert alert-error">Le montant reçu par l’opérateur ne correspond pas à celui attendu ({{ payment.amount_xof|fcfa }}). Le paiement n’est pas validé : notre équipe vérifie et vous recontacte. Votre argent n’est pas perdu.</div>
+    <a class="btn btn-outline btn-block" href="{% url 'orders:detail' order.number %}">Retour à ma commande</a>
   {% elif payment.status == "failed" or payment.status == "expired" %}
     <div class="alert alert-error">Le paiement n’a pas abouti{% if payment.status == "expired" %} (délai dépassé){% endif %}. Aucun montant n’a été validé.</div>
     <a class="btn btn-primary btn-block" href="{% url 'orders:detail' order.number %}">Réessayer depuis ma commande</a>
   {% else %}
-    <div class="alert alert-info">Paiement de <b>{{ payment.amount_xof|fcfa }}</b> en cours de confirmation. Validez l’opération sur votre téléphone si ce n’est pas déjà fait ; cette page se met à jour toute seule.</div>
+    <div class="alert alert-info" role="status">Paiement de <b>{{ payment.amount_xof|fcfa }}</b> en cours de confirmation. Validez l’opération sur votre téléphone si ce n’est pas déjà fait{% if poll %} ; cette page se met à jour toute seule{% endif %}.</div>
+    <form method="post" action="{% url 'payments:check' payment.reference %}" hx-post="{% url 'payments:check' payment.reference %}" hx-target="#statut-paiement" hx-swap="outerHTML">
+      {% csrf_token %}
+      <button class="btn btn-outline btn-block" type="submit">Vérifier maintenant</button>
+    </form>
     <a class="btn btn-outline btn-block" href="{% url 'orders:detail' order.number %}">Retour à ma commande</a>
   {% endif %}
 </div>
