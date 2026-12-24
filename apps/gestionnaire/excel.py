@@ -22,21 +22,21 @@ MAX_UNCOMPRESSED_SIZE = 50 * 1024 * 1024  # 50 Mo une fois décompressé
 MAX_ARCHIVE_ENTRIES = 200
 
 COLUMNS = [
-    ("name_original", "Product name · 产品名称 *"),
-    ("description_original", "Description · 产品描述"),
-    ("price_cny", "Price CNY · 采购价（元）*"),
-    ("weight_kg", "Weight kg · 重量（公斤）*"),
-    ("length_cm", "Length cm · 长 *"),
-    ("width_cm", "Width cm · 宽 *"),
-    ("height_cm", "Height cm · 高 *"),
-    ("min_order_qty", "Min order · 起订量 *"),
-    ("stock", "Stock · 库存 *"),
-    ("variants", "Options, separated by ; · 规格（用 ; 分隔）"),
+    ("name_original", "Nom du produit *"),
+    ("description_original", "Description"),
+    ("price_cny", "Prix d'achat CNY *"),
+    ("weight_kg", "Poids kg *"),
+    ("length_cm", "Longueur cm *"),
+    ("width_cm", "Largeur cm *"),
+    ("height_cm", "Hauteur cm *"),
+    ("min_order_qty", "Commande minimum *"),
+    ("stock", "Stock *"),
+    ("variants", "Options, séparées par ;"),
 ]
 
 EXAMPLE = [
-    "Wireless earbuds Bluetooth 5.3",
-    "Charging case, 24 h battery",
+    "Écouteurs sans fil Bluetooth 5.3",
+    "Boîtier de charge, 24 h d'autonomie",
     28,
     0.12,
     9,
@@ -44,7 +44,7 @@ EXAMPLE = [
     4,
     1,
     300,
-    "White; Black",
+    "Blanc; Noir",
 ]
 
 
@@ -57,7 +57,7 @@ class ImportError_(Exception):
 def template_workbook() -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Products"
+    ws.title = "Produits"
     ws.append([label for _, label in COLUMNS])
     ws.append(EXAMPLE)
     header_fill = PatternFill("solid", fgColor="FF6A00")
@@ -90,11 +90,11 @@ def _check_archive(uploaded):
         with zipfile.ZipFile(uploaded) as archive:
             entries = archive.infolist()
     except (zipfile.BadZipFile, OSError, ValueError) as exc:
-        raise ImportError_(["Unreadable Excel file. · 无法读取 Excel 文件。"]) from exc
+        raise ImportError_(["Fichier Excel illisible."]) from exc
     finally:
         uploaded.seek(0)
     if len(entries) > MAX_ARCHIVE_ENTRIES or sum(e.file_size for e in entries) > MAX_UNCOMPRESSED_SIZE:
-        raise ImportError_(["Excel file too large once unzipped. · Excel 文件解压后过大。"])
+        raise ImportError_(["Fichier Excel trop lourd une fois décompressé."])
 
 
 def parse_rows(uploaded):
@@ -102,7 +102,7 @@ def parse_rows(uploaded):
     try:
         wb = load_workbook(uploaded, read_only=True, data_only=True)
     except (InvalidFileException, KeyError, OSError, ValueError) as exc:
-        raise ImportError_(["Unreadable Excel file. · 无法读取 Excel 文件。"]) from exc
+        raise ImportError_(["Fichier Excel illisible."]) from exc
     ws = wb.worksheets[0]
     rows = []
     for index, values in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
@@ -112,10 +112,10 @@ def parse_rows(uploaded):
         values += [None] * (len(COLUMNS) - len(values))
         rows.append((index, {key: _cell(v) for (key, _), v in zip(COLUMNS, values, strict=True)}))
         if len(rows) > MAX_ROWS:
-            raise ImportError_([f"Too many rows ({MAX_ROWS} max). · 行数过多（最多 {MAX_ROWS} 行）。"])
+            raise ImportError_([f"Trop de lignes ({MAX_ROWS} au maximum)."])
     wb.close()
     if not rows:
-        raise ImportError_(["The file has no product rows. · 文件中没有产品。"])
+        raise ImportError_(["Le fichier ne contient aucune ligne de produit."])
     return rows
 
 
@@ -131,7 +131,7 @@ def import_products(uploaded, supplier):
         else:
             for field, messages in form.errors.items():
                 label = form.fields[field].label if field in form.fields else field
-                errors.append(f"Row {index} · 第 {index} 行 — {label}: {' '.join(messages)}")
+                errors.append(f"Ligne {index} — {label} : {' '.join(messages)}")
     if errors:
         raise ImportError_(errors)
 
@@ -144,7 +144,7 @@ def import_products(uploaded, supplier):
         for label in [v.strip() for v in variants.replace("；", ";").split(";") if v.strip()][:30]:
             ProductVariant.objects.create(product=product, label_original=label[:120], stock=product.stock)
         ProductStatusLog.objects.create(
-            product=product, to_status=product.status, changed_by=supplier, note="Excel import"
+            product=product, to_status=product.status, changed_by=supplier, note="Import Excel"
         )
         created.append(product)
     return created

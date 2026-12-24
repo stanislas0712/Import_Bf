@@ -46,7 +46,7 @@ ORDER_STEP_ICONS = {
 }
 # Pastilles de statut d'une commande : les étapes de la frise, plus l'annulation.
 ORDER_STATUS_ICONS = {**ORDER_STEP_ICONS, "cancelled": "ban"}
-# Espace fournisseuse : une icône par statut de produit (tuiles et pastilles).
+# Espace gestionnaire : une icône par statut de produit (tuiles et pastilles).
 PRODUCT_STATUS_ICONS = {
     "proposed": "paper-plane",
     "in_review": "magnifying-glass",

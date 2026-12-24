@@ -1,7 +1,8 @@
-"""Espace fournisseuse (option C du cahier des charges).
+"""Espace gestionnaire (option C du cahier des charges).
 
-Elle propose ses produits (saisie ou import Excel), suit leur statut, met à jour
-son stock et signale les ruptures. Elle ne voit ni les clients ni les prix de vente.
+Le gestionnaire saisit les fiches (à l'écran ou par import Excel) avec leurs photos,
+suit leur statut, met à jour le stock et signale les ruptures. L'administrateur vérifie,
+fixe le prix et publie : le gestionnaire ne voit ni les clients ni les prix de vente.
 """
 
 from functools import wraps
@@ -25,28 +26,28 @@ from apps.catalogue.templatetags.store import PRODUCT_STATUS_ICONS, icon
 from apps.comptes.models import User
 
 from . import excel
-from .forms import MAX_PHOTOS, ImportForm, ProductForm, SupplierLoginForm, VariantFormSet
+from .forms import MAX_PHOTOS, ImportForm, ManagerLoginForm, ProductForm, VariantFormSet
 
 S = Product.Status
 
-# Libellés vus par la fournisseuse : « Prix calculé » devient « Approuvé » (elle ne voit pas le prix).
+# Libellés vus par le gestionnaire : « Prix calculé » devient « Validée » (il ne voit pas le prix).
 STATUS_LABELS = {
-    S.PROPOSED: ("Submitted", "已提交"),
-    S.IN_REVIEW: ("In review", "审核中"),
-    S.PRICED: ("Approved", "已批准"),
-    S.PUBLISHED: ("Online", "已上架"),
-    S.SUSPENDED: ("Suspended", "已暂停"),
-    S.REJECTED: ("Rejected", "已拒绝"),
+    S.PROPOSED: "Proposée",
+    S.IN_REVIEW: "En révision",
+    S.PRICED: "Validée",
+    S.PUBLISHED: "En ligne",
+    S.SUSPENDED: "Suspendue",
+    S.REJECTED: "Refusée",
 }
 EDITABLE = (S.PROPOSED, S.REJECTED)
 
 
-def supplier_required(view):
+def manager_required(view):
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         user = request.user
         if not user.is_authenticated:
-            return redirect(f"{reverse('supplier:login')}?next={request.path}")
+            return redirect(f"{reverse('manager:login')}?next={request.path}")
         if user.role != User.Role.MANAGER:
             return HttpResponse("Réservé aux gestionnaires.", status=403)
         return view(request, *args, **kwargs)
@@ -54,26 +55,26 @@ def supplier_required(view):
     return wrapper
 
 
-class SupplierLoginView(auth_views.LoginView):
+class ManagerLoginView(auth_views.LoginView):
     """Connexion par téléphone + mot de passe ; blocage après 5 échecs par django-axes (réglages)."""
 
-    template_name = "fournisseuse/login.html"
-    authentication_form = SupplierLoginForm
+    template_name = "gestionnaire/login.html"
+    authentication_form = ManagerLoginForm
 
     def dispatch(self, request, *args, **kwargs):
-        # Seule une fournisseuse déjà connectée est renvoyée vers son tableau de bord ;
-        # un client connecté peut se connecter ici avec le compte fournisseuse.
+        # Seul un gestionnaire déjà connecté est renvoyé vers son tableau de bord ;
+        # un client connecté peut se connecter ici avec un compte gestionnaire.
         if request.user.is_authenticated and request.user.role == User.Role.MANAGER:
-            return redirect("supplier:dashboard")
+            return redirect("manager:dashboard")
         return super().dispatch(request, *args, **kwargs)
 
     def get_default_redirect_url(self):
-        return reverse("supplier:dashboard")
+        return reverse("manager:dashboard")
 
 
 def _decorate(products):
     for product in products:
-        product.label_en, product.label_zh = STATUS_LABELS[S(product.status)]
+        product.label = STATUS_LABELS[S(product.status)]
         product.status_icon = PRODUCT_STATUS_ICONS[product.status]
         imgs = list(product.images.all())
         product.cover = imgs[0] if imgs else None
@@ -81,7 +82,7 @@ def _decorate(products):
     return products
 
 
-@supplier_required
+@manager_required
 def dashboard(request):
     mine = Product.objects.filter(supplier=request.user)
     counts = dict(mine.values_list("status").annotate(n=Count("pk")))
@@ -95,16 +96,15 @@ def dashboard(request):
     tiles = [
         {
             "value": s.value,
-            "en": en,
-            "zh": zh,
+            "label": label,
             "count": counts.get(s.value, 0),
             "icon": PRODUCT_STATUS_ICONS[s.value],
         }
-        for s, (en, zh) in STATUS_LABELS.items()
+        for s, label in STATUS_LABELS.items()
     ]
     return render(
         request,
-        "fournisseuse/dashboard.html",
+        "gestionnaire/dashboard.html",
         {
             "products": _decorate(list(products[:200])),
             "tiles": tiles,
@@ -121,7 +121,7 @@ def _save_photos(request, product, errors):
     files = request.FILES.getlist("photos")
     existing = product.images.count() if product.pk else 0
     if existing + len(files) > MAX_PHOTOS:
-        errors.append(f"{MAX_PHOTOS} photos maximum. · 最多 {MAX_PHOTOS} 张照片。")
+        errors.append(f"{MAX_PHOTOS} photos au maximum.")
         return []
     converted = []
     for f in files:
@@ -132,13 +132,13 @@ def _save_photos(request, product, errors):
     return converted
 
 
-@supplier_required
+@manager_required
 def product_form(request, pk=None):
     product = (
         get_object_or_404(Product, pk=pk, supplier=request.user) if pk else Product(supplier=request.user)
     )
     if pk and product.status not in EDITABLE:
-        return redirect("supplier:detail", pk=pk)
+        return redirect("manager:detail", pk=pk)
     form = ProductForm(request.POST or None, instance=product)
     formset = VariantFormSet(request.POST or None, instance=product, prefix="v")
     errors = []
@@ -146,7 +146,7 @@ def product_form(request, pk=None):
         photos = _save_photos(request, product, errors)
         has_photo = bool(photos) or (product.pk and product.images.exists())
         if not has_photo:
-            errors.append("Add at least one real photo. · 请至少上传一张实拍照片。")
+            errors.append("Ajoutez au moins une vraie photo du produit.")
         if form.is_valid() and formset.is_valid() and not errors:
             with transaction.atomic():
                 is_new = product.pk is None
@@ -163,39 +163,39 @@ def product_form(request, pk=None):
                 elif product.status == S.REJECTED:
                     change_status(product, S.PROPOSED, by=request.user)
                 elif product.status_reason:
-                    # Fiche renvoyée par l'agence puis corrigée : elle n'est plus « à revoir ».
+                    # Fiche renvoyée par l'administrateur puis corrigée : elle n'est plus « à revoir ».
                     product.status_reason = ""
                     product.save(update_fields=["status_reason", "updated_at"])
-            messages.success(request, "Saved and sent to the agency. · 已保存并提交给代理。")
-            return redirect("supplier:detail", pk=product.pk)
+            messages.success(request, "Fiche enregistrée et envoyée à l'administrateur pour vérification.")
+            return redirect("manager:detail", pk=product.pk)
     return render(
         request,
-        "fournisseuse/product_form.html",
+        "gestionnaire/product_form.html",
         {"form": form, "formset": formset, "product": product, "errors": errors, "max_photos": MAX_PHOTOS},
     )
 
 
-@supplier_required
+@manager_required
 def product_detail(request, pk):
     product = get_object_or_404(
         Product.objects.prefetch_related("images", "variants", "status_logs"), pk=pk, supplier=request.user
     )
     _decorate([product])
     history = [{"log": log, "label": STATUS_LABELS[S(log.to_status)]} for log in product.status_logs.all()]
-    return render(request, "fournisseuse/product_detail.html", {"product": product, "history": history})
+    return render(request, "gestionnaire/product_detail.html", {"product": product, "history": history})
 
 
-@supplier_required
+@manager_required
 @require_POST
 def delete_photo(request, pk, image_id):
     product = get_object_or_404(Product, pk=pk, supplier=request.user, status__in=EDITABLE)
     image = get_object_or_404(ProductImage, pk=image_id, product=product)
     image.image.delete(save=False)
     image.delete()
-    return redirect("supplier:edit", pk=pk)
+    return redirect("manager:edit", pk=pk)
 
 
-@supplier_required
+@manager_required
 @require_POST
 def update_stock(request, pk):
     product = get_object_or_404(Product, pk=pk, supplier=request.user)
@@ -207,42 +207,40 @@ def update_stock(request, pk):
         if request.htmx:
             # Affiché à côté du champ (htmx remplace aussi les réponses 400, voir base.html).
             return HttpResponse(
-                format_html(
-                    '<span class="bad with-icon">{}Invalid stock · 库存无效</span>', icon("xmark", "icon-sm")
-                ),
+                format_html('<span class="bad with-icon">{}Stock invalide</span>', icon("xmark", "icon-sm")),
                 status=400,
             )
-        return HttpResponse("Invalid stock · 库存无效", status=400)
+        return HttpResponse("Stock invalide", status=400)
     product.stock = stock
     product.save(update_fields=["stock", "updated_at"])
     if request.htmx:
         return HttpResponse(
-            format_html('<span class="good with-icon">{}Saved · 已保存</span>', icon("check", "icon-sm"))
+            format_html('<span class="good with-icon">{}Enregistré</span>', icon("check", "icon-sm"))
         )
-    messages.success(request, "Stock updated. · 库存已更新。")
+    messages.success(request, "Stock mis à jour.")
     back = request.POST.get("back")
     if back and url_has_allowed_host_and_scheme(back, {request.get_host()}, request.is_secure()):
         return redirect(back)
-    return redirect("supplier:dashboard")
+    return redirect("manager:dashboard")
 
 
-@supplier_required
+@manager_required
 @require_POST
 def report_out_of_stock(request, pk):
-    """Rupture : le produit publié est suspendu, l'agence est prévenue par l'historique."""
+    """Rupture : le produit publié est suspendu, l'administrateur est prévenu par l'historique."""
     product = get_object_or_404(Product, pk=pk, supplier=request.user, status=S.PUBLISHED)
     product.stock = 0
     product.save(update_fields=["stock", "updated_at"])
     try:
-        change_status(product, S.SUSPENDED, by=request.user, note="Rupture signalée par la fournisseuse")
+        change_status(product, S.SUSPENDED, by=request.user, note="Rupture signalée par le gestionnaire")
     except TransitionError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Product suspended, the agency is informed. · 产品已暂停，已通知代理。")
-    return redirect("supplier:detail", pk=pk)
+        messages.success(request, "Produit suspendu, l'administrateur est prévenu.")
+    return redirect("manager:detail", pk=pk)
 
 
-@supplier_required
+@manager_required
 def import_excel(request):
     form = ImportForm(request.POST or None, request.FILES or None)
     errors = []
@@ -254,20 +252,19 @@ def import_excel(request):
         else:
             messages.success(
                 request,
-                f"{len(created)} products imported. Add photos to each one. "
-                f"· 已导入 {len(created)} 个产品，请为每个产品添加照片。",
+                f"{len(created)} produit(s) importé(s). Ajoutez maintenant les photos de chacun.",
             )
-            return redirect(f"{reverse('supplier:dashboard')}?status={S.PROPOSED}")
+            return redirect(f"{reverse('manager:dashboard')}?status={S.PROPOSED}")
     return render(
-        request, "fournisseuse/import.html", {"form": form, "errors": errors[:50], "more": len(errors) > 50}
+        request, "gestionnaire/import.html", {"form": form, "errors": errors[:50], "more": len(errors) > 50}
     )
 
 
-@supplier_required
+@manager_required
 def excel_template(request):
     response = HttpResponse(
         excel.template_workbook(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    response["Content-Disposition"] = 'attachment; filename="products-template.xlsx"'
+    response["Content-Disposition"] = 'attachment; filename="modele-produits.xlsx"'
     return response

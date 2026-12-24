@@ -2,9 +2,9 @@
 
     python manage.py seed_demo
 
-Crée les paramètres de prix, une fournisseuse (identifiants : DEMO_SUPPLIER_*),
+Crée les paramètres de prix, un gestionnaire (identifiants : DEMO_SUPPLIER_*),
 les catégories de départ du cahier des charges (§ 9) et ~30 produits publiés, sans photo
-(« Photo à venir ») tant que la fournisseuse n'a pas envoyé les vraies.
+(« Photo à venir ») tant que le gestionnaire n'a pas envoyé les vraies.
 """
 
 import random
@@ -370,7 +370,7 @@ PRODUCTS = [
     ),
 ]
 
-# Compte fournisseuse de démonstration (développement uniquement) : téléphone et mot de passe.
+# Compte gestionnaire de démonstration (développement uniquement) : téléphone et mot de passe.
 DEMO_SUPPLIER_PHONE = "+8613800000000"
 DEMO_SUPPLIER_PASSWORD = "demo-fournisseuse-2026"
 
@@ -471,7 +471,7 @@ class Command(BaseCommand):
             for label in variants:
                 ProductVariant.objects.create(product=product, label_original=label, label=label, stock=50)
             # Pas de photo inventée : la fiche affiche « Photo à venir » jusqu'aux vraies photos
-            # de la fournisseuse. Publication sans photo réservée à la démo (DEBUG).
+            # du gestionnaire. Publication sans photo réservée à la démo (DEBUG).
             change_status(product, Product.Status.IN_REVIEW)
             change_status(product, Product.Status.PRICED)
             change_status(product, Product.Status.PUBLISHED, require_photo=False)

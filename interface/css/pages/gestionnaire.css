@@ -1,4 +1,4 @@
-/* Espace fournisseuse (Supplier Center) : version sobre, libellés anglais + chinois.
+/* Espace gestionnaire : saisie des fiches, photos et stock ; version sobre, en français.
    Lisibilité d'abord : aucun effet 3D ni parallaxe, animations limitées aux retours d'action. */
 .sc-header { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
 .sc-header .wrap { display: flex; align-items: center; gap: var(--sp-6); min-height: 60px; flex-wrap: wrap; }
@@ -14,7 +14,6 @@
 .sc-theme:hover { background: var(--surface-2); }
 .sc-theme .icon { width: 20px; height: 20px; }
 .sc-main { padding-bottom: var(--sp-10); }
-.zh { color: var(--text-3); font-weight: var(--fw-regular); }
 
 /* Mises en page communes (remplacent les styles en ligne). */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: 18px; }

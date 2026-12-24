@@ -1,4 +1,4 @@
-"""Audit H1 : un code SMS ne doit jamais ouvrir un compte de l'équipe ou de la fournisseuse."""
+"""Audit H1 : un code SMS ne doit jamais ouvrir un compte de l'équipe (gestionnaire ou administrateur)."""
 
 import pytest
 from django.core.cache import cache

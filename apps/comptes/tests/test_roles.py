@@ -75,8 +75,10 @@ def test_admin_sees_payments_and_can_settle(client):
 @pytest.mark.django_db
 def test_manager_uses_the_product_space(client):
     User.objects.create_user(phone="+8613800000077", password="pw-12345678", role=R.MANAGER)
-    response = client.post("/fournisseuse/login/", {"username": "+8613800000077", "password": "pw-12345678"})
-    assert response.status_code == 302 and client.get("/fournisseuse/").status_code == 200
+    response = client.post(
+        "/gestionnaire/connexion/", {"username": "+8613800000077", "password": "pw-12345678"}
+    )
+    assert response.status_code == 302 and client.get("/gestionnaire/").status_code == 200
 
 
 @pytest.mark.django_db

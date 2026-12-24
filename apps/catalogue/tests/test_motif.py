@@ -1,4 +1,4 @@
-"""Renvoi et refus d'une fiche : motif obligatoire, visible par la fournisseuse."""
+"""Renvoi et refus d'une fiche : motif obligatoire, visible par le gestionnaire."""
 
 import pytest
 
@@ -57,5 +57,5 @@ def test_send_back_with_reason_is_shown_to_the_supplier(team, product, supplier,
     assert product.status_reason == "Photos floues, merci d'en envoyer de nettes."
     assert product.status_logs.latest("created_at").note == product.status_reason
     client.force_login(supplier)
-    page = client.get(f"/fournisseuse/products/{product.pk}/").content.decode()
+    page = client.get(f"/gestionnaire/produits/{product.pk}/").content.decode()
     assert "Photos floues" in page

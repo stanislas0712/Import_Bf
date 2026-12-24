@@ -27,7 +27,7 @@ def test_sms_log_never_contains_the_full_number(caplog, settings):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url", ["/connexion/", "/panier/", "/fournisseuse/login/"])
+@pytest.mark.parametrize("url", ["/connexion/", "/panier/", "/gestionnaire/connexion/"])
 def test_private_pages_are_never_cached(client, url):
     response = client.get(url)
     assert "no-store" in response["Cache-Control"]

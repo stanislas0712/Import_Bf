@@ -8,7 +8,7 @@ from PIL import Image
 
 from apps.catalogue.models import Product
 from apps.comptes.models import User
-from apps.fournisseuse import excel
+from apps.gestionnaire import excel
 
 S = Product.Status
 
@@ -52,30 +52,34 @@ def sclient(client, supplier):
 
 def test_client_role_is_refused(client, db):
     client.force_login(User.objects.create_user(phone="+22670000099"))
-    assert client.get("/fournisseuse/").status_code == 403
+    assert client.get("/gestionnaire/").status_code == 403
 
 
 def test_anonymous_redirected_to_login(client, db):
-    assert client.get("/fournisseuse/").url.startswith("/fournisseuse/login/")
+    assert client.get("/gestionnaire/").url.startswith("/gestionnaire/connexion/")
 
 
-def test_client_cannot_log_in_to_supplier_space(client, db):
+def test_client_cannot_log_in_to_manager_space(client, db):
     User.objects.create_user(phone="+22670000098", password="pw-12345678")
-    response = client.post("/fournisseuse/login/", {"username": "+22670000098", "password": "pw-12345678"})
+    response = client.post(
+        "/gestionnaire/connexion/", {"username": "+22670000098", "password": "pw-12345678"}
+    )
     assert response.status_code == 200
     assert "_auth_user_id" not in client.session
 
 
 def test_login_locked_after_failures(client, supplier):
     for _ in range(5):
-        client.post("/fournisseuse/login/", {"username": supplier.phone, "password": "wrong"})
-    response = client.post("/fournisseuse/login/", {"username": supplier.phone, "password": "pw-12345678"})
+        client.post("/gestionnaire/connexion/", {"username": supplier.phone, "password": "wrong"})
+    response = client.post(
+        "/gestionnaire/connexion/", {"username": supplier.phone, "password": "pw-12345678"}
+    )
     assert "_auth_user_id" not in client.session
-    assert "Too many attempts" in response.content.decode()
+    assert "Trop de tentatives" in response.content.decode()
 
 
 def test_create_product_with_photo_and_variant(sclient, supplier):
-    response = sclient.post("/fournisseuse/products/new/", {**_data(), "photos": _photo()})
+    response = sclient.post("/gestionnaire/produits/nouveau/", {**_data(), "photos": _photo()})
     assert response.status_code == 302
     product = Product.objects.get(supplier=supplier)
     assert product.status == S.PROPOSED
@@ -84,14 +88,14 @@ def test_create_product_with_photo_and_variant(sclient, supplier):
 
 
 def test_photo_is_required(sclient, supplier):
-    response = sclient.post("/fournisseuse/products/new/", _data())
+    response = sclient.post("/gestionnaire/produits/nouveau/", _data())
     assert response.status_code == 200
     assert not Product.objects.exists()
 
 
 def test_fake_image_is_refused(sclient):
     fake = SimpleUploadedFile("x.jpg", b"not an image", content_type="image/jpeg")
-    sclient.post("/fournisseuse/products/new/", {**_data(), "photos": fake})
+    sclient.post("/gestionnaire/produits/nouveau/", {**_data(), "photos": fake})
     assert not Product.objects.exists()
 
 
@@ -108,7 +112,7 @@ def product(supplier):
 
 
 def test_supplier_never_sees_sale_price(sclient, product):
-    for url in ("/fournisseuse/", f"/fournisseuse/products/{product.pk}/"):
+    for url in ("/gestionnaire/", f"/gestionnaire/produits/{product.pk}/"):
         html = sclient.get(url).content.decode()
         assert "12345" not in html and "12 345" not in html and "9999" not in html
 
@@ -116,15 +120,15 @@ def test_supplier_never_sees_sale_price(sclient, product):
 def test_cannot_touch_other_suppliers_product(client, product):
     other = User.objects.create_user(phone="+8613800000010", password="x", role=User.Role.MANAGER)
     client.force_login(other)
-    assert client.get(f"/fournisseuse/products/{product.pk}/").status_code == 404
-    assert client.post(f"/fournisseuse/products/{product.pk}/stock/", {"stock": 0}).status_code == 404
+    assert client.get(f"/gestionnaire/produits/{product.pk}/").status_code == 404
+    assert client.post(f"/gestionnaire/produits/{product.pk}/stock/", {"stock": 0}).status_code == 404
 
 
 def test_published_product_not_editable_but_stock_is(sclient, product):
     product.status = S.PUBLISHED
     product.save()
-    assert sclient.get(f"/fournisseuse/products/{product.pk}/edit/").status_code == 302
-    sclient.post(f"/fournisseuse/products/{product.pk}/stock/", {"stock": "7"})
+    assert sclient.get(f"/gestionnaire/produits/{product.pk}/modifier/").status_code == 302
+    sclient.post(f"/gestionnaire/produits/{product.pk}/stock/", {"stock": "7"})
     product.refresh_from_db()
     assert product.stock == 7
 
@@ -132,7 +136,7 @@ def test_published_product_not_editable_but_stock_is(sclient, product):
 def test_out_of_stock_suspends(sclient, product):
     product.status = S.PUBLISHED
     product.save()
-    sclient.post(f"/fournisseuse/products/{product.pk}/out-of-stock/")
+    sclient.post(f"/gestionnaire/produits/{product.pk}/rupture/")
     product.refresh_from_db()
     assert product.status == S.SUSPENDED and product.stock == 0
 
@@ -142,7 +146,7 @@ def test_rejected_product_resubmitted_on_save(sclient, product):
     product.status_reason = "Photos floues"
     product.save()
     product.images.create(image=SimpleUploadedFile("a.webp", b"x"))
-    sclient.post(f"/fournisseuse/products/{product.pk}/edit/", _data(**{"v-TOTAL_FORMS": "0"}))
+    sclient.post(f"/gestionnaire/produits/{product.pk}/modifier/", _data(**{"v-TOTAL_FORMS": "0"}))
     product.refresh_from_db()
     assert product.status == S.PROPOSED and product.status_reason == ""
 
@@ -151,9 +155,9 @@ def test_product_sent_back_then_corrected_is_no_longer_to_fix(sclient, product):
     product.status_reason = "Photos floues"
     product.save()
     product.images.create(image=SimpleUploadedFile("a.webp", b"x"))
-    assert sclient.get("/fournisseuse/").context["to_fix"] == 1
-    sclient.post(f"/fournisseuse/products/{product.pk}/edit/", _data(**{"v-TOTAL_FORMS": "0"}))
-    assert sclient.get("/fournisseuse/").context["to_fix"] == 0
+    assert sclient.get("/gestionnaire/").context["to_fix"] == 1
+    sclient.post(f"/gestionnaire/produits/{product.pk}/modifier/", _data(**{"v-TOTAL_FORMS": "0"}))
+    assert sclient.get("/gestionnaire/").context["to_fix"] == 0
 
 
 def _xlsx(rows):
@@ -168,13 +172,13 @@ def _xlsx(rows):
 
 
 def test_excel_template_downloads(sclient):
-    response = sclient.get("/fournisseuse/products/import/template.xlsx")
+    response = sclient.get("/gestionnaire/produits/import/modele.xlsx")
     assert response.status_code == 200 and response.content[:2] == b"PK"
 
 
 def test_excel_import_creates_proposals(sclient, supplier):
     file = _xlsx([excel.EXAMPLE, ["Cap", "", 10, 0.1, 20, 20, 10, 5, 100, None]])
-    response = sclient.post("/fournisseuse/products/import/", {"file": file})
+    response = sclient.post("/gestionnaire/produits/import/", {"file": file})
     assert response.status_code == 302
     assert Product.objects.filter(supplier=supplier, status=S.PROPOSED).count() == 2
     assert Product.objects.get(name_original=excel.EXAMPLE[0]).variants.count() == 2
@@ -182,18 +186,18 @@ def test_excel_import_creates_proposals(sclient, supplier):
 
 def test_excel_import_is_all_or_nothing(sclient):
     file = _xlsx([excel.EXAMPLE, ["Bad row", "", "abc", 0.1, 20, 20, 10, 5, 100, None]])
-    response = sclient.post("/fournisseuse/products/import/", {"file": file})
+    response = sclient.post("/gestionnaire/produits/import/", {"file": file})
     assert response.status_code == 200
-    assert "Row 3" in response.content.decode()
+    assert "Ligne 3" in response.content.decode()
     assert not Product.objects.exists()
 
 
 @pytest.mark.parametrize(
     ("back", "expected"),
     [
-        ("https://evil.example.com/phish", "/fournisseuse/"),
-        ("//evil.example.com/phish", "/fournisseuse/"),
-        ("/fournisseuse/products/{pk}/", "/fournisseuse/products/{pk}/"),
+        ("https://evil.example.com/phish", "/gestionnaire/"),
+        ("//evil.example.com/phish", "/gestionnaire/"),
+        ("/gestionnaire/produits/{pk}/", "/gestionnaire/produits/{pk}/"),
     ],
 )
 def test_stock_update_only_redirects_within_the_site(sclient, supplier, back, expected):
@@ -201,7 +205,7 @@ def test_stock_update_only_redirects_within_the_site(sclient, supplier, back, ex
         supplier=supplier, name_original="Case", price_cny=Decimal("10"), weight_kg=Decimal("0.1")
     )
     response = sclient.post(
-        f"/fournisseuse/products/{product.pk}/stock/", {"stock": "5", "back": back.format(pk=product.pk)}
+        f"/gestionnaire/produits/{product.pk}/stock/", {"stock": "5", "back": back.format(pk=product.pk)}
     )
     assert response.status_code == 302
     assert response.url == expected.format(pk=product.pk)
@@ -221,11 +225,11 @@ def test_excel_zip_bomb_is_refused_before_opening(supplier):
     """Audit L2 : la taille décompressée est contrôlée avant openpyxl."""
     upload = _zip_bomb()
     assert upload.size < 1024 * 1024
-    with pytest.raises(excel.ImportError_, match="too large once unzipped"):
+    with pytest.raises(excel.ImportError_, match="trop lourd une fois décompressé"):
         excel.import_products(upload, supplier)
     assert not Product.objects.filter(supplier=supplier).exists()
 
 
 def test_excel_not_a_zip_is_refused(supplier):
-    with pytest.raises(excel.ImportError_, match="Unreadable"):
+    with pytest.raises(excel.ImportError_, match="illisible"):
         excel.import_products(SimpleUploadedFile("x.xlsx", b"not a zip"), supplier)

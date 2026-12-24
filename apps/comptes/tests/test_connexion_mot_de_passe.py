@@ -1,4 +1,4 @@
-"""Audit M2 : connexions par mot de passe (administration, fournisseuse)."""
+"""Audit M2 : connexions par mot de passe (administration, espace gestionnaire)."""
 
 import importlib
 
@@ -40,10 +40,10 @@ def test_lockout_targets_account_and_address_not_the_account_everywhere(client, 
     assert client.session["_auth_user_id"] == str(admin_user.pk)
 
 
-def test_supplier_login_does_not_reveal_a_correct_admin_password(client, admin_user):
-    response = client.post("/fournisseuse/login/", {"username": admin_user.phone, "password": PASSWORD})
+def test_manager_login_does_not_reveal_a_correct_admin_password(client, admin_user):
+    response = client.post("/gestionnaire/connexion/", {"username": admin_user.phone, "password": PASSWORD})
     body = response.content.decode()
-    assert "Wrong phone or password" in body
+    assert "Téléphone ou mot de passe incorrect" in body
     assert "partner supplier only" not in body
     assert "_auth_user_id" not in client.session
 

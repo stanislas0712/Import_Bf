@@ -24,4 +24,4 @@ Avant d’écrire un texte visible, vérifier ce glossaire.
 - Typographie : espace insécable avant `: ; ? !`, guillemets « … », apostrophe ’, intervalles avec – (15–23 jours).
   Exception : les SMS gardent l’apostrophe droite (alphabet GSM 7 bits, sinon le SMS coûte double).
 - Accords : « 0 produit », « 1 produit », « 2 produits » (filtre `|pluriel`).
-- Espace fournisseuse : anglais + chinois simplifié.
+- Espace gestionnaire (`/gestionnaire/`) : français.

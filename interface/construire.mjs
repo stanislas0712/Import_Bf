@@ -18,7 +18,7 @@ const builds = [
   {
     ...common,
     entryPoints: { site: "interface/css/site.css", ...Object.fromEntries(
-      ["accueil", "catalogue", "produit", "commande", "compte", "prose", "fournisseuse"].map((p) => [`pages/${p}`, `interface/css/pages/${p}.css`]),
+      ["accueil", "catalogue", "produit", "commande", "compte", "prose", "gestionnaire"].map((p) => [`pages/${p}`, `interface/css/pages/${p}.css`]),
     ) },
     outdir: "static/css/dist",
     // Polices servies telles quelles depuis static/polices/ (chemin relatif au fichier produit).

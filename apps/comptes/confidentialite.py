@@ -1,4 +1,4 @@
-"""Confidentialité des données des clients et de la fournisseuse.
+"""Confidentialité des données des clients et des gestionnaires.
 
 - les numéros de téléphone ne sont jamais écrits en entier dans les journaux ;
 - les pages personnelles ne sont gardées en cache ni par le navigateur (téléphones
@@ -16,7 +16,7 @@ from django.utils.cache import add_never_cache_headers
 
 # Préfixes d'URL des pages qui contiennent des données personnelles ou de gestion
 # (l'administration s'y ajoute, à son adresse réglée par ADMIN_URL).
-PRIVATE_PREFIXES = ("/compte/", "/commande/", "/panier/", "/connexion/", "/fournisseuse/", "/paiement/")
+PRIVATE_PREFIXES = ("/compte/", "/commande/", "/panier/", "/connexion/", "/gestionnaire/", "/paiement/")
 
 OTP_RETENTION = timedelta(days=1)
 

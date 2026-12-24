@@ -22,7 +22,7 @@ def _safe_next(request, url):
 
 
 def _can_use_sms_login(user) -> bool:
-    """Le code SMS ne suffit que pour un client : jamais pour l'équipe ni la fournisseuse."""
+    """Le code SMS ne suffit que pour un client : jamais pour un gestionnaire ni un administrateur."""
     return user.role == User.Role.CLIENT and not user.is_staff and not user.is_superuser
 
 
@@ -75,7 +75,7 @@ def login_code(request):
             if ok:
                 user, _ = User.objects.get_or_create(phone=phone, defaults={"role": User.Role.CLIENT})
                 if not _can_use_sms_login(user):
-                    # Équipe et fournisseuse : mot de passe obligatoire. Même message qu'un
+                    # Gestionnaire et administrateur : mot de passe obligatoire. Même message qu'un
                     # mauvais code, pour ne pas révéler quels numéros leur appartiennent.
                     error = "Code incorrect."
                 elif not user.is_active:

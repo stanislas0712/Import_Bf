@@ -1,0 +1,47 @@
+{% extends "gestionnaire/base.html" %}{% load store %}
+
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Mes fiches produits</h1>
+  <div class="actions">
+    <a class="btn btn-outline" href="{% url 'manager:import' %}">{% icon "download" "icon-sm" %}Import Excel</a>
+    <a class="btn btn-primary" href="{% url 'manager:new' %}">+ Nouvelle fiche</a>
+  </div>
+</div>
+
+{% if to_fix %}<div class="alert alert-info">{{ to_fix }} fiche(s) à reprendre : refusée(s) ou renvoyée(s) avec un commentaire de l'administrateur.</div>{% endif %}
+
+<nav class="tiles" aria-label="Filtrer par statut">
+  <a class="tile{% if not status %} active{% endif %}" href="?"{% if not status %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<b>{{ total }}</b><span>Toutes</span></a>
+  {% for t in tiles %}
+    <a class="tile tile-{{ t.value }}{% if status == t.value %} active{% endif %}{% if not t.count %} tile-zero{% endif %}" href="?status={{ t.value }}"{% if status == t.value %} aria-current="page"{% endif %}>{% icon t.icon %}<b>{{ t.count }}</b><span>{{ t.label }}</span></a>
+  {% endfor %}
+</nav>
+
+<form class="search sc-search" method="get" role="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input name="q" value="{{ q }}" placeholder="Rechercher une fiche" aria-label="Rechercher une fiche">
+  <button type="submit">{% icon "magnifying-glass" "icon-sm" %}Rechercher</button>
+</form>
+
+<div class="card table-wrap">
+  <table class="table sc-table">
+    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Prix d'achat CNY</th><th>Commande min.</th><th>Stock</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+      {% for p in products %}
+        <tr>
+          <td class="cell-photo">{% if p.cover %}<img src="{{ p.cover.thumb_url }}" alt="" width="52" height="52">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}Sans photo</span>{% endif %}</td>
+          <td class="name"><a href="{% url 'manager:detail' p.pk %}">{{ p.name_original }}</a><div class="sub">#{{ p.pk }} · {{ p.updated_at|date:"d/m/Y" }}</div>{% if p.status_reason %}<div class="reason">{{ p.status_reason }}</div>{% endif %}</td>
+          <td data-label="Prix d'achat CNY">¥ {{ p.price_cny }}</td>
+          <td data-label="Commande min.">{{ p.min_order_qty }}</td>
+          <td data-label="Stock">{% include "gestionnaire/_stock.html" %}</td>
+          <td data-label="Statut"><span class="st st-{{ p.status }}">{% icon p.status_icon "icon-sm" %}{{ p.label }}</span></td>
+          <td class="cell-action">{% if p.editable %}<a class="link" href="{% url 'manager:edit' p.pk %}">Modifier</a>{% else %}<a class="link" href="{% url 'manager:detail' p.pk %}">Voir</a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty sc-empty"><h2>Aucune fiche pour le moment</h2><a class="btn btn-primary" href="{% url 'manager:new' %}">Créer la première fiche</a></div></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

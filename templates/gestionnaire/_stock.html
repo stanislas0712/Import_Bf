@@ -1,0 +1,8 @@
+{% load store %}{# Stock d'un produit : enregistré sur place par htmx (tableau de bord, fiche), formulaire classique sinon. #}
+<form class="stock-form" method="post" action="{% url 'manager:stock' p.pk %}"
+      hx-post="{% url 'manager:stock' p.pk %}" hx-target="find .out" hx-swap="innerHTML" hx-trigger="change delay:300ms, submit" hx-sync="this:replace">
+  {% csrf_token %}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <input class="field" id="stock-{{ p.pk }}" type="number" min="0" name="stock" value="{{ p.stock }}" inputmode="numeric" aria-label="Stock ({{ p.name_original }})">
+  <button class="btn" type="submit">{% if back %}Mettre à jour{% else %}OK{% endif %}</button>
+  <span class="out" role="status"></span>
+</form>

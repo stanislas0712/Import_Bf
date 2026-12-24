@@ -1,4 +1,4 @@
-/* Photos produits animées : cartes du catalogue, galerie de la fiche, aperçu de la fournisseuse.
+/* Photos produits animées : cartes du catalogue, galerie de la fiche, aperçu de l'espace gestionnaire.
    Rien ne bouge si l'appareil demande moins d'animations ; en économie de données, les photos
    supplémentaires ne sont téléchargées que si le client les demande. */
 (function () {

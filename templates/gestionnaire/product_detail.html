@@ -1,0 +1,47 @@
+{% extends "gestionnaire/base.html" %}
+
+{% block title %}{{ product.name_original }}{% endblock %}
+
+{% block content %}
+<nav class="crumbs"><a href="{% url 'manager:dashboard' %}">Mes fiches</a><span>›</span><span>#{{ product.pk }}</span></nav>
+<div class="page-head">
+  <h1 class="page-title">{{ product.name_original }}</h1>
+  <span class="st st-lg st-{{ product.status }}">{{ product.label }}</span>
+</div>
+{% if product.status_reason %}<div class="alert alert-error">Commentaire de l'administrateur : {{ product.status_reason }}</div>{% endif %}
+
+<div class="two-col spaced">
+  <div class="card form-grid">
+    <div class="photos">{% for img in product.images.all %}<figure><img src="{{ img.thumb_url }}" alt="" width="180" height="180"></figure>{% empty %}<span class="warn">Sans photo</span>{% endfor %}</div>
+    <table class="specs">
+      <tr><th>Prix d'achat CNY</th><td>¥ {{ product.price_cny }}</td></tr>
+      <tr><th>Commande min.</th><td>{{ product.min_order_qty }}</td></tr>
+      <tr><th>Poids</th><td>{{ product.weight_kg }} kg</td></tr>
+      <tr><th>Dimensions</th><td>{{ product.length_cm }} × {{ product.width_cm }} × {{ product.height_cm }} cm</td></tr>
+      {% if product.variants.all %}<tr><th>Options</th><td>{% for v in product.variants.all %}{{ v.label_original }}{% if v.price_cny %} (¥ {{ v.price_cny }}){% endif %} – {{ v.stock }} pièces{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+    </table>
+    {% if product.description_original %}<div class="description">{{ product.description_original }}</div>{% endif %}
+  </div>
+
+  <aside class="card summary">
+    <h2 class="section-title">Stock</h2>
+    {% include "gestionnaire/_stock.html" with p=product back=request.path %}
+    {% if product.editable %}
+      <a class="btn btn-primary btn-block" href="{% url 'manager:edit' product.pk %}">Modifier la fiche</a>
+    {% else %}
+      <p class="muted note">L'administrateur vérifie ou vend déjà ce produit : seul le stock peut être modifié.</p>
+    {% endif %}
+    {% if product.status == "published" %}
+      <form method="post" action="{% url 'manager:out_of_stock' product.pk %}" data-confirm="Arrêter la vente de ce produit ?">
+        {% csrf_token %}<button class="btn btn-block" type="submit">Signaler une rupture</button>
+      </form>
+    {% endif %}
+    <h2 class="section-title history-title">Historique</h2>
+    <ul class="history">
+      {% for h in history %}
+        <li><span class="muted">{{ h.log.created_at|date:"d/m/Y H:i" }}</span><span><b>{{ h.label }}</b>{% if h.log.note %}<br><span class="muted">{{ h.log.note }}</span>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
+  </aside>
+</div>
+{% endblock %}

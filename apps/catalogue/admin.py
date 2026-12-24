@@ -86,7 +86,7 @@ def _transition_action(to_status, description):
 
 class ReasonForm(forms.Form):
     reason = forms.CharField(
-        label=_("Motif (visible par la fournisseuse)"),
+        label=_("Motif (visible par le gestionnaire)"),
         max_length=255,
         widget=forms.Textarea(attrs={"rows": 3, "cols": 60}),
         help_text=_("Expliquez quoi corriger : photos, prix, dimensions, description…"),
@@ -154,7 +154,7 @@ class ProductAdmin(admin.ModelAdmin):
         _transition_action(S.PRICED, _("Calculer le prix")),
         _transition_action(S.PUBLISHED, _("Publier")),
         _reason_action(S.SUSPENDED, _("Suspendre (avec motif)")),
-        _reason_action(S.PROPOSED, _("Renvoyer à la fournisseuse (avec motif)")),
+        _reason_action(S.PROPOSED, _("Renvoyer au gestionnaire (avec motif)")),
         _reason_action(S.REJECTED, _("Refuser (avec motif)")),
     ]
     readonly_fields = [
@@ -176,7 +176,7 @@ class ProductAdmin(admin.ModelAdmin):
     fieldsets = [
         (_("Statut"), {"fields": ["status", "status_reason", "reviewed_by"]}),
         (
-            _("Saisie de la fournisseuse"),
+            _("Saisie du gestionnaire"),
             {
                 "fields": [
                     "supplier",

@@ -4,7 +4,7 @@
 
 Les photos peuvent arriver par deux chemins :
 
-- **la fournisseuse**, depuis son espace (`/fournisseuse/`), quand elle crée ou modifie une fiche : 8 photos au maximum ;
+- **le gestionnaire**, depuis son espace (`/gestionnaire/`), quand il crée ou modifie une fiche : 8 photos au maximum ;
 - **l'agence**, depuis l'administration du site, sur n'importe quel produit.
 
 ### Depuis l'administration
@@ -38,7 +38,7 @@ Pour retirer une photo, cochez **Supprimer** sur sa ligne, puis enregistrez.
 
 Les cartes du catalogue sont **carrées**, et les bords d'une photo rectangulaire y sont rognés.
 
-- **Photos réelles du produit**, prises par la fournisseuse, pas d'images de catalogue retouchées. C'est la promesse faite aux clients.
+- **Photos réelles du produit**, prises par le gestionnaire, pas d'images de catalogue retouchées. C'est la promesse faite aux clients.
 - **Format carré**, ou presque, d'au moins **1200 × 1200 px**. Le produit est centré, avec une marge autour.
 - **Fond clair et uni**, lumière du jour, sans reflet.
 - **3 à 6 photos** : face, dos ou profil, un détail (matière, étiquette, prise), le produit en main ou porté pour donner l'échelle, l'emballage.

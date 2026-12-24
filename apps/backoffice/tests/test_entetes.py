@@ -15,7 +15,9 @@ TEMPLATES = list((Path(settings.BASE_DIR) / "templates").rglob("*.html"))
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url", ["/", "/produits/", "/connexion/", "/fournisseuse/login/", "/admin/login/"])
+@pytest.mark.parametrize(
+    "url", ["/", "/produits/", "/connexion/", "/gestionnaire/connexion/", "/admin/login/"]
+)
 def test_security_headers_on_every_page(client, url):
     response = client.get(url)
     csp = response["Content-Security-Policy"]

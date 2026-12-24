@@ -86,11 +86,11 @@ def new_product_reference() -> str:
 
 
 class Product(models.Model):
-    """Fiche produit, de la proposition de la fournisseuse à la publication.
+    """Fiche produit, de la proposition du gestionnaire à la publication.
 
-    La fournisseuse remplit les champs « original » et les données physiques ;
+    Le gestionnaire remplit les champs « original » et les données physiques ;
     l'agent catalogue traduit (name, description), catégorise et publie.
-    La fournisseuse ne doit jamais voir les prix de vente (price_xof…).
+    Le gestionnaire ne doit jamais voir les prix de vente (price_xof…).
     """
 
     class Status(models.TextChoices):
@@ -103,7 +103,7 @@ class Product(models.Model):
 
     supplier = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name=_("fournisseuse"),
+        verbose_name=_("gestionnaire"),
         on_delete=models.PROTECT,
         related_name="proposed_products",
         limit_choices_to={"role": "manager"},
@@ -112,7 +112,7 @@ class Product(models.Model):
         _("statut"), max_length=20, choices=Status.choices, default=Status.PROPOSED, db_index=True
     )
 
-    # Saisie fournisseuse (anglais ou chinois)
+    # Saisie du gestionnaire (nom et description tels que chez le fournisseur)
     name_original = models.CharField(_("nom d’origine"), max_length=255)
     description_original = models.TextField(_("description d’origine"), blank=True)
     price_cny = models.DecimalField(
@@ -156,7 +156,7 @@ class Product(models.Model):
         _("motif"), max_length=255, blank=True, help_text=_("Motif du refus, du renvoi ou de la suspension.")
     )
 
-    # Prix calculé (jamais visible par la fournisseuse)
+    # Prix calculé (jamais visible par le gestionnaire)
     price_xof = models.PositiveIntegerField(_("prix de vente (FCFA)"), null=True, blank=True)
     estimated_cost_xof = models.PositiveIntegerField(
         _("coût de revient estimé (FCFA)"), null=True, blank=True
@@ -296,7 +296,7 @@ class ProductVariant(models.Model):
 
 
 class ProductStatusLog(models.Model):
-    """Historique des statuts : visible par la fournisseuse pour suivre ses propositions."""
+    """Historique des statuts : visible par le gestionnaire pour suivre ses propositions."""
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="status_logs")
     from_status = models.CharField(max_length=20, choices=Product.Status.choices, blank=True)

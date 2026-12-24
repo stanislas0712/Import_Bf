@@ -1,7 +1,7 @@
 """Droits du gestionnaire, donnés par son rôle (pas de groupe à tenir à jour à la main).
 
 L'administrateur est super-utilisateur : il a tous les droits. Le client n'en a aucun.
-Le gestionnaire saisit les fiches dans l'espace /fournisseuse/ et, dans l'administration,
+Le gestionnaire saisit les fiches dans l'espace /gestionnaire/ et, dans l'administration,
 consulte les commandes et les fait avancer (sans paiements, remboursements ni journal).
 """
 

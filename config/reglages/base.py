@@ -44,7 +44,7 @@ LOCAL_APPS = [
     "apps.commandes",
     "apps.paiements",
     "apps.sourcing",
-    "apps.fournisseuse",
+    "apps.gestionnaire",
     "apps.backoffice",
     "apps.journal",
     "apps.notifications",
@@ -159,7 +159,7 @@ STAFF_SESSION_SECONDS = env.int("STAFF_SESSION_SECONDS", default=4 * 3600)
 OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
 
 # ---------------------------------------------------------------------------
-# Connexions par mot de passe (administration, fournisseuse) : django-axes
+# Connexions par mot de passe (administration, espace gestionnaire) : django-axes
 # ---------------------------------------------------------------------------
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
@@ -167,7 +167,7 @@ AUTHENTICATION_BACKENDS = [
     "apps.comptes.roles.RolePermissionBackend",  # droits du gestionnaire
 ]
 # 5 échecs pour un même compte depuis une même adresse → 30 minutes de blocage.
-# Le couple compte + adresse évite qu'un inconnu bloque la fournisseuse à distance.
+# Le couple compte + adresse évite qu'un inconnu bloque un gestionnaire à distance.
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 0.5  # heures
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]

@@ -1,0 +1,32 @@
+{% extends "gestionnaire/base.html" %}{% load store %}
+
+{% block title %}Import Excel{% endblock %}
+
+{% block content %}
+<h1 class="page-title">Import Excel</h1>
+<div class="two-col">
+  <div class="card form-grid">
+    <h2 class="section-title">Comment ça marche</h2>
+    <ol class="steps-list">
+      <li>Téléchargez le modèle et remplissez une ligne par produit.</li>
+      <li>Les colonnes marquées * sont obligatoires. Séparez les options par « ; ».</li>
+      <li>Envoyez le fichier : si une seule ligne contient une erreur, rien n'est importé.</li>
+      <li>Ajoutez ensuite les vraies photos de chaque produit.</li>
+    </ol>
+    <a class="btn btn-outline btn-start" href="{% url 'manager:template' %}">{% icon "download" "icon-sm" %}Télécharger le modèle</a>
+  </div>
+  <form class="card summary" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <h2 class="section-title">Envoyer le fichier</h2>
+    <label class="dropzone">{{ form.file.label }}<input type="file" name="file" accept=".xlsx" required></label>
+    {{ form.file.errors }}
+    <button class="btn btn-primary btn-block" type="submit">Importer</button>
+  </form>
+</div>
+{% if errors %}
+  <div class="card form-grid">
+    <h2 class="section-title error-title">Rien n'a été importé. Corrigez :</h2>
+    <ul class="errorlist">{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% if more %}<li>…</li>{% endif %}</ul>
+  </div>
+{% endif %}
+{% endblock %}

@@ -2,7 +2,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.http import JsonResponse
-from django.urls import include, path
+from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 
 from apps.backoffice.tableau_de_bord import dashboard
 
@@ -21,7 +22,9 @@ urlpatterns = [
     path(f"{settings.ADMIN_URL}tableau-de-bord/", admin.site.admin_view(dashboard), name="tableau_de_bord"),
     path(settings.ADMIN_URL, admin.site.urls),
     path("health/", healthcheck, name="healthcheck"),
-    path("fournisseuse/", include("apps.fournisseuse.urls")),
+    path("gestionnaire/", include("apps.gestionnaire.urls")),
+    # Ancienne adresse de l'espace (favoris, liens déjà envoyés) : renvoi vers le tableau de bord.
+    re_path(r"^fournisseuse/", RedirectView.as_view(pattern_name="manager:dashboard", permanent=True)),
     path("paiement/", include("apps.paiements.urls")),
     path("", include("apps.comptes.urls")),
     path("", include("apps.commandes.urls")),

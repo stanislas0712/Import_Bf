@@ -25,7 +25,7 @@ def _dimensions(field):
 
 @pytest.mark.django_db
 def test_admin_upload_is_converted_and_gets_a_thumbnail(product):
-    """Une photo ajoutée hors espace fournisseuse (admin) est aussi convertie."""
+    """Une photo ajoutée hors espace gestionnaire (admin) est aussi convertie."""
     image = ProductImage.objects.create(product=product, image=_upload("big.png", (2400, 1800), "PNG"))
     assert image.image.name.endswith(".webp")
     assert max(_dimensions(image.image)) == 1200
@@ -71,7 +71,7 @@ def test_catalog_cards_use_thumbnails(client, pricing_params, product):
     assert "/thumbs/" in html
 
 
-# --- Aucune image générée : emplacement neutre tant que la fournisseuse n'a pas envoyé de photo --
+# --- Aucune image générée : emplacement neutre tant que le gestionnaire n'a pas envoyé de photo --
 
 
 @pytest.mark.django_db

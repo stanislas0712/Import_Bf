@@ -17,7 +17,7 @@ docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 ```
 
 - Boutique : http://localhost:8000/ (connexion par OTP : en dev, le code s'affiche à l'écran)
-- Espace fournisseuse (anglais / chinois) : http://localhost:8000/fournisseuse/ (compte de démo : voir `seed_demo.py`)
+- Espace gestionnaire : http://localhost:8000/gestionnaire/ (compte de démo : voir `seed_demo.py` ; l'ancienne adresse `/fournisseuse/` y renvoie)
 - Back-office (Django admin) : http://localhost:8000/admin/
 - Worker Celery (facultatif en local, les tâches s'exécutent tout de suite) :
   `DJANGO_SETTINGS_MODULE=config.reglages.dev .venv/Scripts/celery -A config worker -l info --pool=solo`
@@ -39,10 +39,10 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 |---|---|
 | `config/reglages/` | `base`, `dev`, `test`, `prod` (variables lues dans `.env`) |
 | `apps/comptes` | Utilisateur identifié par téléphone ; trois rôles (client, gestionnaire, administrateur) qui décident des accès |
-| `apps/catalogue` | Produits, catégories, propositions de la fournisseuse, calcul du prix |
+| `apps/catalogue` | Produits, catégories, fiches proposées par le gestionnaire, calcul du prix |
 | `apps/commandes` | Panier, commandes, acompte/solde, lots de fret |
 | `apps/paiements` | Orange Money / Moov Money via CinetPay (simulé en local), notifications vérifiées, avoirs et remboursements |
-| `apps/fournisseuse` | Espace du gestionnaire : saisie des fiches, photos, import Excel, stock, ruptures |
+| `apps/gestionnaire` | Espace du gestionnaire (en français) : saisie des fiches, photos, import Excel, stock, ruptures |
 | `apps/sourcing` | Demandes de sourcing (phase 2, application encore vide) |
 | `apps/backoffice` | Taux de change, tarifs de fret, paramètres de prix, tableau de bord de l'agence |
 | `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
@@ -53,7 +53,7 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | Rôle | Où | Peut |
 |---|---|---|
 | Client | le site | acheter, payer, suivre ses commandes (connexion par code SMS) |
-| Gestionnaire | `/fournisseuse/` et l'administration | saisir les fiches et les photos, faire avancer les commandes, remettre au client ; ni paiements, ni remboursements, ni journal |
+| Gestionnaire | `/gestionnaire/` et l'administration | saisir les fiches et les photos, faire avancer les commandes, remettre au client ; ni paiements, ni remboursements, ni journal |
 | Administrateur | l'administration | tout : vérifier, fixer le prix et publier les fiches, paiements, alertes, remboursements et régularisations |
 
 Les accès à l'administration (`is_staff`, `is_superuser`) découlent du rôle : on change le rôle,

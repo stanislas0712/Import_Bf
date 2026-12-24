@@ -61,7 +61,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=Role.CLIENT,
         help_text=_(
             "Client : achète sur le site. Gestionnaire : saisit les fiches et les photos (espace "
-            "/fournisseuse/) et fait avancer les commandes, sans accès aux paiements. "
+            "/gestionnaire/) et fait avancer les commandes, sans accès aux paiements. "
             "Administrateur : voit tout et régularise."
         ),
     )

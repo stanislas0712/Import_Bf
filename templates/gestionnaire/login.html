@@ -1,0 +1,18 @@
+{% extends "gestionnaire/base.html" %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<div class="card auth">
+  <h1>Connexion gestionnaire</h1>
+  <p class="muted flush">Compte créé par l'administrateur.</p>
+  {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field-label">{{ form.username.label }}<input class="field" name="username" value="{{ form.username.value|default:'' }}" placeholder="+226 70 00 00 00" autocomplete="username" required autofocus></label>
+    <label class="field-label">{{ form.password.label }}<input class="field" type="password" name="password" autocomplete="current-password" required></label>
+    <button class="btn btn-primary btn-lg btn-block" type="submit">Se connecter</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,7 +1,7 @@
 """Circuit d'une fiche produit et recalcul des prix.
 
 Proposée → En révision → Prix calculé → Publiée ⇄ Suspendue
-                ↘ Refusée / renvoyée à la fournisseuse
+                ↘ Refusée / renvoyée au gestionnaire
 """
 
 import logging
@@ -28,7 +28,7 @@ ALLOWED_TRANSITIONS = {
     S.REJECTED: {S.PROPOSED},
 }
 
-# Passages décidés par l'agence que la fournisseuse doit comprendre : motif obligatoire,
+# Passages décidés par l'agence que le gestionnaire doit comprendre : motif obligatoire,
 # affiché dans son espace.
 REASON_REQUIRED = {(S.IN_REVIEW, S.PROPOSED), (S.PROPOSED, S.REJECTED), (S.IN_REVIEW, S.REJECTED)}
 
@@ -112,7 +112,7 @@ def change_status(
         raise TransitionError(f"Passage impossible de « {S(from_status).label} » à « {S(to_status).label} ».")
     note = (note or "").strip()
     if (from_status, to_status) in REASON_REQUIRED and not note:
-        raise TransitionError("Indiquez le motif : la fournisseuse le verra dans son espace.")
+        raise TransitionError("Indiquez le motif : le gestionnaire le verra dans son espace.")
 
     if to_status == S.PRICED:
         if product.category_id is None:
