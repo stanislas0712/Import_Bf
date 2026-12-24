@@ -40,11 +40,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     """
 
     class Role(models.TextChoices):
+        # Trois rôles ; les accès (is_staff, is_superuser) en découlent, voir save().
         CLIENT = "client", _("Client")
-        SUPPLIER = "supplier", _("Fournisseuse partenaire")
-        CATALOG_AGENT = "catalog_agent", _("Agent catalogue")
-        LOGISTICS = "logistics", _("Gestionnaire logistique")
-        ADMIN = "admin", _("Administrateur")
+        MANAGER = "manager", _("Gestionnaire")  # fiches, photos, suivi des commandes
+        ADMIN = "admin", _("Administrateur")  # tout, paiements et régularisations compris
 
     phone = models.CharField(
         _("téléphone"),
@@ -55,7 +54,17 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(_("e-mail"), blank=True)
     first_name = models.CharField(_("prénom"), max_length=150, blank=True)
     last_name = models.CharField(_("nom"), max_length=150, blank=True)
-    role = models.CharField(_("rôle"), max_length=20, choices=Role.choices, default=Role.CLIENT)
+    role = models.CharField(
+        _("rôle"),
+        max_length=20,
+        choices=Role.choices,
+        default=Role.CLIENT,
+        help_text=_(
+            "Client : achète sur le site. Gestionnaire : saisit les fiches et les photos (espace "
+            "/fournisseuse/) et fait avancer les commandes, sans accès aux paiements. "
+            "Administrateur : voit tout et régularise."
+        ),
+    )
     preferred_language = models.CharField(_("langue"), max_length=10, default="fr")
     sms_notifications = models.BooleanField(
         _("SMS de suivi de commande"),
@@ -85,9 +94,24 @@ class User(AbstractBaseUser, PermissionsMixin):
     def get_short_name(self):
         return self.first_name or self.phone
 
+    def save(self, *args, **kwargs):
+        # Le rôle décide seul des accès : un client n'entre jamais dans l'administration,
+        # seul l'administrateur a tous les droits.
+        self.is_staff = self.role in (self.Role.MANAGER, self.Role.ADMIN)
+        self.is_superuser = self.role == self.Role.ADMIN
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and "role" in update_fields:
+            kwargs["update_fields"] = {*update_fields, "is_staff", "is_superuser"}
+        super().save(*args, **kwargs)
+
+    @property
+    def is_manager(self):
+        return self.role == self.Role.MANAGER
+
     @property
     def is_agency_staff(self):
-        return self.role in {self.Role.CATALOG_AGENT, self.Role.LOGISTICS, self.Role.ADMIN}
+        """Vérifie et publie les fiches : l'administrateur."""
+        return self.role == self.Role.ADMIN
 
 
 class PhoneOTP(models.Model):

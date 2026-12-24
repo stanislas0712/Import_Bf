@@ -1,8 +1,9 @@
 """Remboursements, avoirs et encaissements manuels.
 
 - droit « payments.peut_rembourser » exigé pour demander comme pour valider ;
-- au-delà de PAYMENT_DOUBLE_VALIDATION_ABOVE (et toujours pour un encaissement manuel),
-  une autre personne valide : la demandeuse ne peut pas valider sa propre demande ;
+- si PAYMENT_DOUBLE_VALIDATION est activé : au-delà de PAYMENT_DOUBLE_VALIDATION_ABOVE (et
+  toujours pour un encaissement manuel), une autre personne valide ; la demandeuse ne peut
+  pas valider sa propre demande. Désactivé, l'administrateur exécute seul ;
 - plafond : remboursements et avoirs ne dépassent jamais ce que la commande détient,
   vérifié sous verrou de la commande, à la demande et à l'exécution ;
 - chaque demande porte une clé : renvoyée deux fois, elle ne crée qu'une opération.
@@ -33,6 +34,8 @@ def _allowed(user):
 
 
 def needs_second_person(kind, amount) -> bool:
+    if not settings.PAYMENT_DOUBLE_VALIDATION:
+        return False
     return kind == OP.Kind.CASH or amount > settings.PAYMENT_DOUBLE_VALIDATION_ABOVE
 
 
@@ -121,6 +124,8 @@ def request_cash(order, *, amount, reason, proof, by, key, request=None) -> Manu
             note=f"Demande d’encaissement manuel : {reason}",
             request=request,
         )
+        if not needs_second_person(op.kind, amount):
+            _execute(op, decided_by=None, request=request)
     return op
 
 

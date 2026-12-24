@@ -19,7 +19,7 @@
   <header class="sc-header">
     <div class="wrap">
       <a class="logo" href="{% url 'supplier:dashboard' %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span>Supplier Center<small>供应商中心</small></span></a>
-      {% if user.role == "supplier" %}
+      {% if user.role == "manager" %}
         {% with here=request.resolver_match.url_name %}
         <nav class="sc-nav" aria-label="Supplier menu · 菜单">
           <a href="{% url 'supplier:dashboard' %}"{% if here == "dashboard" or here == "detail" or here == "edit" %} aria-current="page"{% endif %}>My products · 我的产品</a>

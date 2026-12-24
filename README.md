@@ -38,15 +38,28 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | Dossier | Rôle |
 |---|---|
 | `config/reglages/` | `base`, `dev`, `test`, `prod` (variables lues dans `.env`) |
-| `apps/comptes` | Utilisateur identifié par téléphone, rôles : client, fournisseuse, agent catalogue, logistique, admin |
+| `apps/comptes` | Utilisateur identifié par téléphone ; trois rôles (client, gestionnaire, administrateur) qui décident des accès |
 | `apps/catalogue` | Produits, catégories, propositions de la fournisseuse, calcul du prix |
 | `apps/commandes` | Panier, commandes, acompte/solde, lots de fret |
 | `apps/paiements` | Orange Money / Moov Money via CinetPay (simulé en local), notifications vérifiées, avoirs et remboursements |
-| `apps/fournisseuse` | Espace fournisseuse : saisie, photos, import Excel, stock, ruptures |
+| `apps/fournisseuse` | Espace du gestionnaire : saisie des fiches, photos, import Excel, stock, ruptures |
 | `apps/sourcing` | Demandes de sourcing (phase 2, application encore vide) |
 | `apps/backoffice` | Taux de change, tarifs de fret, paramètres de prix, tableau de bord de l'agence |
 | `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
 | `apps/journal` | Journal d'audit en lecture seule |
+
+## Rôles
+
+| Rôle | Où | Peut |
+|---|---|---|
+| Client | le site | acheter, payer, suivre ses commandes (connexion par code SMS) |
+| Gestionnaire | `/fournisseuse/` et l'administration | saisir les fiches et les photos, faire avancer les commandes, remettre au client ; ni paiements, ni remboursements, ni journal |
+| Administrateur | l'administration | tout : vérifier, fixer le prix et publier les fiches, paiements, alertes, remboursements et régularisations |
+
+Les accès à l'administration (`is_staff`, `is_superuser`) découlent du rôle : on change le rôle,
+jamais ces cases. Droits du gestionnaire : `apps/comptes/roles.py`. Double validation des
+remboursements et encaissements manuels : `PAYMENT_DOUBLE_VALIDATION=True` quand il y aura deux
+administrateurs (désactivée par défaut, tout reste journalisé avec sa preuve).
 
 ## Front (CSS et JavaScript)
 

@@ -106,7 +106,7 @@ class Product(models.Model):
         verbose_name=_("fournisseuse"),
         on_delete=models.PROTECT,
         related_name="proposed_products",
-        limit_choices_to={"role": "supplier"},
+        limit_choices_to={"role": "manager"},
     )
     status = models.CharField(
         _("statut"), max_length=20, choices=Status.choices, default=Status.PROPOSED, db_index=True

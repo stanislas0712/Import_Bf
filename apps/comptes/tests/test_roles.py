@@ -1,0 +1,101 @@
+"""Trois rôles : client, gestionnaire, administrateur. Les accès découlent du rôle."""
+
+import importlib
+
+import pytest
+from django.apps import apps as django_apps
+
+from apps.comptes.models import User
+from apps.comptes.tests.outils import login_team
+
+R = User.Role
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("role", "staff", "superuser"),
+    [(R.CLIENT, False, False), (R.MANAGER, True, False), (R.ADMIN, True, True)],
+)
+def test_access_follows_the_role(role, staff, superuser):
+    user = User.objects.create_user(phone="+22670977001", role=role, is_staff=True, is_superuser=True)
+    user.refresh_from_db()
+    assert (user.is_staff, user.is_superuser) == (staff, superuser)
+
+
+@pytest.mark.django_db
+def test_demoting_an_admin_removes_every_right():
+    user = User.objects.create_superuser(phone="+22670977002", password="pw-solide-123")
+    user.role = R.CLIENT
+    user.save(update_fields=["role"])
+    user.refresh_from_db()
+    assert not user.is_staff and not user.is_superuser
+
+
+@pytest.mark.django_db
+def test_manager_rights():
+    manager = User.objects.create_user(phone="+22670977003", role=R.MANAGER)
+    assert manager.has_perm("orders.view_order") and manager.has_perm("orders.peut_remettre")
+    for perm in (
+        "payments.view_payment",
+        "payments.peut_rembourser",
+        "audit.view_auditlog",
+        "catalog.change_product",
+    ):
+        assert not manager.has_perm(perm), perm
+    manager.is_active = False
+    assert not manager.has_perm("orders.view_order")
+
+
+@pytest.mark.django_db
+def test_manager_in_the_admin_sees_orders_not_money(client):
+    login_team(client, User.objects.create_user(phone="+22670977004", role=R.MANAGER))
+    assert client.get("/admin/orders/order/").status_code == 200
+    actions = {
+        name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
+    }
+    assert "to_shipped" in actions and "cancel_and_refund" not in actions
+    assert client.get("/admin/payments/payment/").status_code == 403
+    assert client.get("/admin/payments/manualoperation/").status_code == 403
+    assert client.get("/admin/accounts/user/").status_code == 403
+    html = client.get("/admin/tableau-de-bord/").content.decode()
+    assert "Commandes par statut" in html
+    assert "Encaissements" not in html and "Alertes de paiement" not in html
+
+
+@pytest.mark.django_db
+def test_admin_sees_payments_and_can_settle(client):
+    admin = User.objects.create_superuser(phone="+22670977005", password="pw-solide-123")
+    login_team(client, admin)
+    assert client.get("/admin/payments/payment/").status_code == 200
+    assert client.get("/admin/payments/manualoperation/add/").status_code == 200
+    html = client.get("/admin/tableau-de-bord/").content.decode()
+    assert "Encaissements" in html and "Alertes de paiement" in html
+
+
+@pytest.mark.django_db
+def test_manager_uses_the_product_space(client):
+    User.objects.create_user(phone="+8613800000077", password="pw-12345678", role=R.MANAGER)
+    response = client.post("/fournisseuse/login/", {"username": "+8613800000077", "password": "pw-12345678"})
+    assert response.status_code == 302 and client.get("/fournisseuse/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_old_roles_become_three():
+    migration = importlib.import_module("apps.comptes.migrations.0005_trois_roles")
+    make = User.objects.create_user
+    old = {
+        "supplier": make(phone="+22670977010"),
+        "catalog_agent": make(phone="+22670977011"),
+        "logistics": make(phone="+22670977012"),
+    }
+    for role, user in old.items():
+        User.objects.filter(pk=user.pk).update(role=role, is_staff=role != "supplier")
+    boss = make(phone="+22670977013")
+    User.objects.filter(pk=boss.pk).update(is_staff=True, is_superuser=True)
+    staff_client = make(phone="+22670977014")
+    User.objects.filter(pk=staff_client.pk).update(is_staff=True)
+    migration.to_three_roles(django_apps, None)
+    roles = dict(User.objects.values_list("phone", "role"))
+    assert {roles[u.phone] for u in old.values()} == {"manager"}
+    assert roles[boss.phone] == "admin" and roles[staff_client.phone] == "manager"
+    assert User.objects.get(pk=old["supplier"].pk).is_staff

@@ -29,6 +29,9 @@ class UserAdmin(BaseUserAdmin):
         (_("Dates"), {"fields": ("last_login", "date_joined")}),
     )
 
+    # is_staff et is_superuser découlent du rôle (User.save) : affichés, jamais saisis.
+    readonly_fields = ["is_staff", "is_superuser"]
+
     def save_model(self, request, obj, form, change):
         tracked = ("role", "is_active", "is_staff", "is_superuser")
         before = {}

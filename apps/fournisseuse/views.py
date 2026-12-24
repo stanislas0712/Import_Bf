@@ -47,8 +47,8 @@ def supplier_required(view):
         user = request.user
         if not user.is_authenticated:
             return redirect(f"{reverse('supplier:login')}?next={request.path}")
-        if user.role != User.Role.SUPPLIER:
-            return HttpResponse("Réservé à la fournisseuse partenaire.", status=403)
+        if user.role != User.Role.MANAGER:
+            return HttpResponse("Réservé aux gestionnaires.", status=403)
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -63,7 +63,7 @@ class SupplierLoginView(auth_views.LoginView):
     def dispatch(self, request, *args, **kwargs):
         # Seule une fournisseuse déjà connectée est renvoyée vers son tableau de bord ;
         # un client connecté peut se connecter ici avec le compte fournisseuse.
-        if request.user.is_authenticated and request.user.role == User.Role.SUPPLIER:
+        if request.user.is_authenticated and request.user.role == User.Role.MANAGER:
             return redirect("supplier:dashboard")
         return super().dispatch(request, *args, **kwargs)
 

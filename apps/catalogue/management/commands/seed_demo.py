@@ -397,7 +397,7 @@ class Command(BaseCommand):
             raise CommandError("Commande réservée au développement (DEBUG=True).")
 
         supplier, _ = User.objects.get_or_create(
-            phone=DEMO_SUPPLIER_PHONE, defaults={"role": User.Role.SUPPLIER, "first_name": "Fournisseuse"}
+            phone=DEMO_SUPPLIER_PHONE, defaults={"role": User.Role.MANAGER, "first_name": "Fournisseuse"}
         )
         if not supplier.password or not supplier.has_usable_password():
             supplier.set_password(DEMO_SUPPLIER_PASSWORD)

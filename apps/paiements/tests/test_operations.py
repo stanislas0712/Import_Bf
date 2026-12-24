@@ -20,10 +20,16 @@ OP = ManualOperation
 
 
 def _agent(phone, allowed=True):
-    user = User.objects.create_user(phone=phone, role=User.Role.LOGISTICS, is_staff=True)
+    user = User.objects.create_user(phone=phone, role=User.Role.MANAGER, is_staff=True)
     if allowed:
         user.user_permissions.add(Permission.objects.get(codename="peut_rembourser"))
     return User.objects.get(pk=user.pk)
+
+
+@pytest.fixture(autouse=True)
+def _double_validation(settings):
+    # La plupart des tests ci-dessous portent sur la double validation (réglage activé).
+    settings.PAYMENT_DOUBLE_VALIDATION = True
 
 
 @pytest.fixture
@@ -269,3 +275,20 @@ def test_tasks_call_the_services(monkeypatch):
     monkeypatch.setattr(services, "reconcile", lambda: "r")
     monkeypatch.setattr(services, "daily_check", lambda: "d")
     assert tasks.reconcile_payments() == "r" and tasks.daily_payment_check() == "d"
+
+
+def test_without_double_validation_the_admin_settles_alone(order, paid_order, anna, settings, shopper):  # noqa: F811
+    """Réglage par défaut (un seul administrateur) : exécution immédiate, tout est journalisé."""
+    settings.PAYMENT_DOUBLE_VALIDATION = False
+    op = _refund(paid_order, anna, 12_005)
+    assert op.status == OP.Status.DONE and Credit.balance(shopper) == 12_005
+    assert AuditLog.objects.filter(action="refund").count() >= 2  # demande puis exécution
+
+
+def test_cash_without_double_validation_is_immediate(settings, anna):
+    settings.PAYMENT_DOUBLE_VALIDATION = False
+    client_user = User.objects.create_user(phone="+22670911050")
+    target = _new_order(client_user)
+    op = operations.request_cash(target, amount=12_001, reason="Agence", proof="Reçu 7", by=anna, key="solo")
+    target.refresh_from_db()
+    assert op.status == OP.Status.DONE and target.status == OS.DEPOSIT_PAID

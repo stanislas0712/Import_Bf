@@ -41,7 +41,7 @@ def _data(**extra):
 
 @pytest.fixture
 def supplier(db):
-    return User.objects.create_user(phone="+8613800000009", password="pw-12345678", role=User.Role.SUPPLIER)
+    return User.objects.create_user(phone="+8613800000009", password="pw-12345678", role=User.Role.MANAGER)
 
 
 @pytest.fixture
@@ -114,7 +114,7 @@ def test_supplier_never_sees_sale_price(sclient, product):
 
 
 def test_cannot_touch_other_suppliers_product(client, product):
-    other = User.objects.create_user(phone="+8613800000010", password="x", role=User.Role.SUPPLIER)
+    other = User.objects.create_user(phone="+8613800000010", password="x", role=User.Role.MANAGER)
     client.force_login(other)
     assert client.get(f"/fournisseuse/products/{product.pk}/").status_code == 404
     assert client.post(f"/fournisseuse/products/{product.pk}/stock/", {"stock": 0}).status_code == 404

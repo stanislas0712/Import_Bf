@@ -76,6 +76,7 @@ def _transition_action(target):
             modeladmin.message_user(request, error, messages.WARNING)
 
     action.__name__ = f"to_{target.value}"
+    action.allowed_permissions = ("change",)
     action.short_description = _("Passer à « %(label)s »") % {"label": target.label}
     return action
 
@@ -182,7 +183,10 @@ class OrderAdmin(admin.ModelAdmin):
             self.message_user(request, f"{order.number} : nouveau code envoyé par SMS.", messages.SUCCESS)
         return redirect(reverse("admin:orders_order_remise", args=[pk]))
 
-    @admin.action(description=_("Annuler et rembourser (avoir ou Mobile Money)"))
+    def has_rembourser_permission(self, request):
+        return request.user.has_perm("payments.peut_rembourser")
+
+    @admin.action(description=_("Annuler et rembourser (avoir ou Mobile Money)"), permissions=["rembourser"])
     def cancel_and_refund(self, request, queryset):
         form = RefundForm(request.POST if "apply" in request.POST else None)
         if form.is_bound and form.is_valid():

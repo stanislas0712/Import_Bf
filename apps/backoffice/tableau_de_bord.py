@@ -102,6 +102,8 @@ def dashboard(request):
         **admin.site.each_context(request),
         "title": "Tableau de bord",
         "orders": _orders_block() if user.has_perm("orders.view_order") else None,
+        # Montants encaissés : réservés à qui voit les paiements (pas le gestionnaire).
+        "money": user.has_perm("payments.view_payment"),
         "catalog": _catalog_block() if user.has_perm("catalog.view_product") else None,
         "payments": _payments_block() if user.has_perm("payments.view_paymentalert") else None,
         "journal": (

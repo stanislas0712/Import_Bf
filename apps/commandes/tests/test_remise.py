@@ -4,7 +4,6 @@ import re
 from datetime import timedelta
 
 import pytest
-from django.contrib.auth.models import Permission
 from django.utils import timezone
 
 from apps.commandes import remise, services
@@ -144,14 +143,14 @@ def test_action_opens_the_screen_and_direct_delivery_is_gone(boss, order, code):
     assert order.status == S.BALANCE_PAID
 
 
-def test_permission_is_required(client, order, code):
-    agent = User.objects.create_user(phone="+22670960010", role=User.Role.LOGISTICS, is_staff=True)
-    agent.user_permissions.add(*Permission.objects.filter(codename__in=["view_order", "change_order"]))
-    login_team(client, agent)
-    assert client.get(_url(order)).status_code == 403
-    assert client.post(_url(order, "renvoyer/")).status_code == 403
-    agent.user_permissions.add(Permission.objects.get(codename="peut_remettre"))
+def test_hand_over_is_for_managers_and_admins_only(client, order, code):
+    manager = User.objects.create_user(phone="+22670960010", role=User.Role.MANAGER)
+    login_team(client, manager)
     assert client.get(_url(order)).status_code == 200
+    client.logout()
+    client.force_login(order.client)
+    assert client.get(_url(order)).status_code == 302  # renvoyé vers la connexion de l'admin
+    assert client.post(_url(order, "renvoyer/")).status_code == 302
 
 
 def test_client_page_explains_the_code_without_showing_it(client, order, code):

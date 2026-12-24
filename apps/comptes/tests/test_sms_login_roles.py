@@ -26,10 +26,7 @@ def _login_with_sms(client, phone):
     "attrs",
     [
         {"role": User.Role.ADMIN, "is_staff": True, "is_superuser": True},
-        {"role": User.Role.CATALOG_AGENT, "is_staff": True},
-        {"role": User.Role.LOGISTICS},
-        {"role": User.Role.SUPPLIER},
-        {"role": User.Role.CLIENT, "is_staff": True},
+        {"role": User.Role.MANAGER},
     ],
 )
 def test_sms_code_never_opens_a_privileged_account(client, attrs):

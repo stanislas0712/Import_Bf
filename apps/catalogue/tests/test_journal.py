@@ -86,7 +86,7 @@ def test_role_change_in_admin_is_logged(client, admin_user):
         "last_name": "",
         "email": "",
         "preferred_language": target.preferred_language,
-        "role": User.Role.LOGISTICS,
+        "role": User.Role.MANAGER,
         "is_active": "on",
         "is_staff": "on",
         "date_joined_0": target.date_joined.strftime("%Y-%m-%d"),
@@ -96,7 +96,7 @@ def test_role_change_in_admin_is_logged(client, admin_user):
     assert response.status_code == 302, response.content.decode()[:3000]
     entry = AuditLog.objects.get(action=A.USER_RIGHTS)
     assert entry.actor == admin_user
-    assert entry.changes["role"] == ["client", "logistics"]
+    assert entry.changes["role"] == ["client", "manager"]
     assert entry.changes["is_staff"] == [False, True]
 
 

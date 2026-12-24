@@ -28,7 +28,7 @@ def product(db, settings):
     FreightRate.objects.create(
         mode=FreightMode.AIR, price_per_kg_xof=7500, transit_days_min=10, transit_days_max=18
     )
-    supplier = User.objects.create_user(phone="+8613800000001", role=User.Role.SUPPLIER)
+    supplier = User.objects.create_user(phone="+8613800000001", role=User.Role.MANAGER)
     cat = Category.objects.create(name="Écouteurs", slug="ecouteurs")
     p = Product.objects.create(
         supplier=supplier,

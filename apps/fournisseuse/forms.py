@@ -27,7 +27,7 @@ class SupplierLoginForm(AuthenticationForm):
         super().confirm_login_allowed(user)
         # Même message qu'un mauvais mot de passe : un message propre aux comptes non
         # fournisseuse confirmerait à un attaquant que le mot de passe d'un admin est juste.
-        if user.role != User.Role.SUPPLIER:
+        if user.role != User.Role.MANAGER:
             raise forms.ValidationError(self.error_messages["invalid_login"], code="invalid_login")
 
 

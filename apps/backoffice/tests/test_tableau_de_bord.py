@@ -50,7 +50,7 @@ def test_superuser_sees_amounts_orders_and_catalog(client, orders):
 
 
 def test_blocks_follow_the_permissions(client, orders):
-    agent = User.objects.create_user(phone="+22670888003", password="pw-solide-123", is_staff=True)
+    agent = User.objects.create_user(phone="+22670888003", password="pw-solide-123", role=User.Role.MANAGER)
     agent.user_permissions.add(Permission.objects.get(codename="view_product"))
     login_team(client, agent)
     html = client.get(URL).content.decode()

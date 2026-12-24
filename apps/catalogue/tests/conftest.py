@@ -35,12 +35,13 @@ def pricing_params(db):
 
 @pytest.fixture
 def supplier(db):
-    return User.objects.create_user(phone="+8613800000000", role=User.Role.SUPPLIER)
+    return User.objects.create_user(phone="+8613800000000", role=User.Role.MANAGER)
 
 
 @pytest.fixture
 def agent(db):
-    return User.objects.create_user(phone="+22670000010", role=User.Role.CATALOG_AGENT)
+    # Vérifie et publie les fiches : l'administrateur.
+    return User.objects.create_user(phone="+22670000010", role=User.Role.ADMIN)
 
 
 @pytest.fixture

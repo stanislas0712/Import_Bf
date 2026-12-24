@@ -125,7 +125,10 @@ PAYMENT_EXPIRY_MINUTES = env.int("PAYMENT_EXPIRY_MINUTES", default=120)
 PAYMENT_NOTIFY_IPS = env.list("PAYMENT_NOTIFY_IPS", default=[])
 PAYMENT_NOTIFY_RATE_PER_MINUTE = env.int("PAYMENT_NOTIFY_RATE_PER_MINUTE", default=60)
 PAYMENT_BAD_SIGNATURE_ALERT = env.int("PAYMENT_BAD_SIGNATURE_ALERT", default=5)
-# Remboursement au-delà de ce montant : validé par une seconde personne.
+# Double validation (une seconde personne valide) : désactivée tant qu'il n'y a qu'un
+# administrateur, qui régularise seul, chaque opération étant journalisée avec sa preuve.
+# Activée : remboursements au-delà du seuil et encaissements manuels.
+PAYMENT_DOUBLE_VALIDATION = env.bool("PAYMENT_DOUBLE_VALIDATION", default=False)
 PAYMENT_DOUBLE_VALIDATION_ABOVE = env.int("PAYMENT_DOUBLE_VALIDATION_ABOVE", default=100_000)
 # Rapprochement quotidien : paiements réussis des N derniers jours revérifiés.
 PAYMENT_RECONCILIATION_DAYS = env.int("PAYMENT_RECONCILIATION_DAYS", default=2)
@@ -161,6 +164,7 @@ OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
     "django.contrib.auth.backends.ModelBackend",
+    "apps.comptes.roles.RolePermissionBackend",  # droits du gestionnaire
 ]
 # 5 échecs pour un même compte depuis une même adresse → 30 minutes de blocage.
 # Le couple compte + adresse évite qu'un inconnu bloque la fournisseuse à distance.

@@ -30,7 +30,7 @@
     </table>
   </div>
   {% endif %}
-  {% if orders %}
+  {% if orders and money %}
   <div class="module">
     <h2>Encaissements</h2>
     <table style="width:100%">
@@ -41,6 +41,8 @@
     </table>
     <p class="help" style="padding:0 10px">D’après les statuts des commandes ; les montants réglés avec un avoir sont compris.</p>
   </div>
+  {% endif %}
+  {% if orders %}
   <div class="module">
     <h2>Commandes par statut</h2>
     <table style="width:100%">

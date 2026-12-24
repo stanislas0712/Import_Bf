@@ -394,7 +394,7 @@ def paid_order(logged, order):
 def _refunder(phone="+22670900003"):
     from django.contrib.auth.models import Permission
 
-    agent = User.objects.create_user(phone=phone, role=User.Role.LOGISTICS, is_staff=True)
+    agent = User.objects.create_user(phone=phone, role=User.Role.MANAGER, is_staff=True)
     agent.user_permissions.add(Permission.objects.get(codename="peut_rembourser"))
     return User.objects.get(pk=agent.pk)  # cache des droits vidé
 
