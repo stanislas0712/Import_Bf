@@ -1,12 +1,16 @@
 import json
+import secrets
 
-from django.contrib import admin
+from django import forms
+from django.contrib import admin, messages
 from django.utils import timezone
 from django.utils.html import format_html
 
 from apps.journal import services as journal
 
-from .models import Credit, LedgerEntry, Payment, PaymentAlert
+from . import operations
+from .models import Credit, LedgerEntry, ManualOperation, Payment, PaymentAlert
+from .services import PaymentError
 
 
 @admin.register(Payment)
@@ -139,3 +143,105 @@ class PaymentAlertAdmin(ReadOnlyAdmin):
             journal.record(
                 journal.Action.PAYMENT, actor=request.user, obj=alert, note="Alerte traitée", request=request
             )
+
+
+class ManualOperationForm(forms.ModelForm):
+    """La demande passe par les services : plafond, droits, double validation."""
+
+    cle = forms.CharField(widget=forms.HiddenInput)
+
+    class Meta:
+        model = ManualOperation
+        fields = ["order", "kind", "mode", "amount_xof", "reason", "proof"]
+        help_texts = {
+            "mode": "Pour un remboursement seulement.",
+            "proof": "Référence Mobile Money ou numéro de reçu : obligatoire sauf avoir.",
+        }
+
+    request = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["cle"].initial = secrets.token_urlsafe(16)
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        common = {
+            "amount": data["amount_xof"],
+            "reason": data["reason"],
+            "proof": data.get("proof", ""),
+            "by": self.request.user,
+            "key": data["cle"],
+            "request": self.request,
+        }
+        try:
+            if data["kind"] == ManualOperation.Kind.REFUND:
+                self.instance = operations.request_refund(data["order"], mode=data.get("mode"), **common)
+            else:
+                self.instance = operations.request_cash(data["order"], **common)
+        except PaymentError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+        return data
+
+
+@admin.register(ManualOperation)
+class ManualOperationAdmin(admin.ModelAdmin):
+    form = ManualOperationForm
+    list_display = [
+        "created_at",
+        "order",
+        "kind",
+        "mode",
+        "amount_xof",
+        "status",
+        "requested_by",
+        "decided_by",
+    ]
+    list_filter = ["status", "kind", "mode", "created_at"]
+    search_fields = ["order__number", "proof", "reason"]
+    list_select_related = ["order", "requested_by", "decided_by"]
+    raw_id_fields = ["order"]
+    actions = ["approve", "reject"]
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj is None:
+            return []
+        return [*self.list_display, "step", "reason", "proof", "payment", "decided_at", "key"]
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+        return type(form.__name__, (form,), {"request": request})
+
+    def has_add_permission(self, request):
+        return request.user.has_perm(operations.PERMISSION)
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def has_rembourser_permission(self, request):
+        return request.user.has_perm(operations.PERMISSION)
+
+    def save_model(self, request, obj, form, change):
+        pass  # déjà enregistrée (et exécutée sous le seuil) par le service
+
+    def _decide(self, request, queryset, decide, done):
+        for op in queryset:
+            try:
+                decide(op, by=request.user, request=request)
+            except PaymentError as exc:
+                self.message_user(request, f"{op} : {exc}", messages.ERROR)
+            else:
+                self.message_user(request, f"{op} : {done}.", messages.SUCCESS)
+
+    @admin.action(description="Valider (seconde personne)", permissions=["rembourser"])
+    def approve(self, request, queryset):
+        self._decide(request, queryset, operations.approve, "validée et exécutée")
+
+    @admin.action(description="Rejeter", permissions=["rembourser"])
+    def reject(self, request, queryset):
+        self._decide(request, queryset, operations.reject, "rejetée")

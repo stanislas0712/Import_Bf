@@ -1,0 +1,218 @@
+"""Remboursements, avoirs et encaissements manuels.
+
+- droit « payments.peut_rembourser » exigé pour demander comme pour valider ;
+- au-delà de PAYMENT_DOUBLE_VALIDATION_ABOVE (et toujours pour un encaissement manuel),
+  une autre personne valide : la demandeuse ne peut pas valider sa propre demande ;
+- plafond : remboursements et avoirs ne dépassent jamais ce que la commande détient,
+  vérifié sous verrou de la commande, à la demande et à l'exécution ;
+- chaque demande porte une clé : renvoyée deux fois, elle ne crée qu'une opération.
+"""
+
+from django.conf import settings
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from apps.commandes import services as orders
+from apps.commandes.models import Order
+from apps.journal import services as journal
+
+from . import services
+from .models import ManualOperation, Payment
+from .services import EXPECTED_STATUS, PAID_STATUS, PaymentError
+
+PERMISSION = "payments.peut_rembourser"
+OP = ManualOperation
+K = Payment.Kind
+L = services.L
+PS = Payment.Status
+
+
+def _allowed(user):
+    if user is None or not user.is_active or not user.has_perm(PERMISSION):
+        raise PaymentError("Vous n’avez pas le droit de rembourser ou d’encaisser à la main.")
+
+
+def needs_second_person(kind, amount) -> bool:
+    return kind == OP.Kind.CASH or amount > settings.PAYMENT_DOUBLE_VALIDATION_ABOVE
+
+
+def refundable(order: Order) -> int:
+    """Ce qui peut encore être rendu : argent détenu moins les demandes en attente."""
+    pending = sum(
+        order.manual_operations.filter(kind=OP.Kind.REFUND, status=OP.Status.REQUESTED).values_list(
+            "amount_xof", flat=True
+        )
+    )
+    return max(0, services.held(order) - pending)
+
+
+def _existing(key, order):
+    op = ManualOperation.objects.filter(key=key).first()
+    if op is not None and op.order_id != order.pk:
+        raise PaymentError("Clé de demande déjà utilisée pour une autre commande.")
+    return op
+
+
+def _clean_key(key):
+    key = (key or "").strip()
+    if not key or len(key) > 64:
+        raise PaymentError("Demande invalide : rechargez le formulaire.")
+    return key
+
+
+def request_refund(order, *, amount, mode, reason, by, key, proof="", request=None) -> ManualOperation:
+    """Demande (et, sous le seuil, exécute) un remboursement partiel ou total."""
+    _allowed(by)
+    key = _clean_key(key)
+    reason, proof = (reason or "").strip(), (proof or "").strip()
+    if not reason:
+        raise PaymentError("Indiquez le motif du remboursement.")
+    if mode not in OP.Mode.values:
+        raise PaymentError("Mode de remboursement inconnu.")
+    if mode == OP.Mode.MOBILE_MONEY and not proof:
+        raise PaymentError("Indiquez la référence du remboursement Mobile Money (preuve).")
+    if not isinstance(amount, int) or amount <= 0:
+        raise PaymentError("Le montant doit être un nombre entier positif.")
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if op := _existing(key, order):
+            return op
+        if amount > refundable(order):
+            raise PaymentError(f"Montant supérieur à ce qui reste remboursable ({refundable(order)} FCFA).")
+        op = _create(
+            order, kind=OP.Kind.REFUND, mode=mode, amount=amount, reason=reason, proof=proof, by=by, key=key
+        )
+        journal.record(
+            journal.Action.REFUND,
+            actor=by,
+            obj=order,
+            changes={"montant": amount, "mode": mode, "preuve": proof[:100], "operation": op.pk},
+            note=f"Demande de remboursement : {reason}",
+            request=request,
+        )
+        if not needs_second_person(op.kind, amount):
+            _execute(op, decided_by=None, request=request)
+    return op
+
+
+def request_cash(order, *, amount, reason, proof, by, key, request=None) -> ManualOperation:
+    """Encaissement en espèces ou par un autre moyen : preuve obligatoire, toujours validé
+    par une seconde personne. Il solde l'étape attendue (acompte ou solde)."""
+    _allowed(by)
+    key = _clean_key(key)
+    reason, proof = (reason or "").strip(), (proof or "").strip()
+    if not proof:
+        raise PaymentError("Indiquez la preuve de l’encaissement (reçu, référence).")
+    if not reason:
+        raise PaymentError("Indiquez le motif de l’encaissement manuel.")
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if op := _existing(key, order):
+            return op
+        step = _step_due(order, amount)
+        op = _create(
+            order, kind=OP.Kind.CASH, step=step, amount=amount, reason=reason, proof=proof, by=by, key=key
+        )
+        journal.record(
+            journal.Action.PAYMENT,
+            actor=by,
+            obj=order,
+            changes={"montant": amount, "etape": step, "preuve": proof[:100], "operation": op.pk},
+            note=f"Demande d’encaissement manuel : {reason}",
+            request=request,
+        )
+    return op
+
+
+def _step_due(order, amount):
+    step = next((kind for kind, status in EXPECTED_STATUS.items() if status == order.status), None)
+    if step is None:
+        raise PaymentError("Aucun paiement n’est attendu pour cette commande.")
+    due = services.due_amount(order, step)
+    if amount != due:
+        raise PaymentError(f"L’encaissement manuel doit couvrir tout le reste à payer ({due} FCFA).")
+    if order.payments.filter(kind=step, status__in=Payment.ACTIVE).exists():
+        raise PaymentError("Un paiement Mobile Money est en cours pour cette étape.")
+    if order.manual_operations.filter(kind=OP.Kind.CASH, status=OP.Status.REQUESTED).exists():
+        raise PaymentError("Un encaissement manuel attend déjà sa validation.")
+    return step
+
+
+def _create(order, *, by, key, **fields):
+    amount = fields.pop("amount")
+    try:
+        with transaction.atomic():
+            return ManualOperation.objects.create(
+                order=order, requested_by=by, key=key, amount_xof=amount, **fields
+            )
+    except IntegrityError:  # même clé envoyée en parallèle
+        return ManualOperation.objects.get(key=key)
+
+
+def approve(op, *, by, request=None) -> ManualOperation:
+    _allowed(by)
+    with transaction.atomic():
+        op = ManualOperation.objects.select_for_update().get(pk=op.pk)
+        if op.status != OP.Status.REQUESTED:
+            raise PaymentError("Cette opération a déjà été traitée.")
+        if op.requested_by_id == by.pk:
+            raise PaymentError("La validation doit être faite par une autre personne que la demandeuse.")
+        _execute(op, decided_by=by, request=request)
+    return op
+
+
+def reject(op, *, by, request=None) -> ManualOperation:
+    _allowed(by)
+    with transaction.atomic():
+        op = ManualOperation.objects.select_for_update().get(pk=op.pk)
+        if op.status != OP.Status.REQUESTED:
+            raise PaymentError("Cette opération a déjà été traitée.")
+        op.status, op.decided_by, op.decided_at = OP.Status.REJECTED, by, timezone.now()
+        op.save(update_fields=["status", "decided_by", "decided_at"])
+        journal.record(
+            journal.Action.REFUND, actor=by, obj=op.order, note=f"Opération {op.pk} rejetée", request=request
+        )
+    return op
+
+
+def _execute(op, *, decided_by, request=None):
+    order = Order.objects.select_for_update().get(pk=op.order_id)
+    if op.kind == OP.Kind.REFUND:
+        if op.amount_xof > services.held(order):  # plafond revérifié sous verrou
+            raise PaymentError(
+                f"Montant supérieur à ce que la commande détient ({services.held(order)} FCFA)."
+            )
+        op.payment = services.give_back(
+            order, op.amount_xof, mode=op.mode, reason=op.reason, proof=op.proof, by=op.requested_by
+        )
+    else:
+        if order.status != EXPECTED_STATUS[op.step] or services.due_amount(order, op.step) != op.amount_xof:
+            raise PaymentError("La commande a changé depuis la demande : refaites-la.")
+        op.payment = Payment.objects.create(
+            order=order,
+            kind=op.step,
+            amount_xof=op.amount_xof,
+            confirmed_amount_xof=op.amount_xof,
+            provider="manual",
+            provider_reference=op.proof[:100],
+            status=PS.SUCCEEDED,
+            paid_at=timezone.now(),
+            created_by=op.requested_by,
+        )
+        services._write(
+            order, L.CASH, op.amount_xof, step=op.step, payment=op.payment, note=op.proof, by=decided_by
+        )
+        orders.change_status(
+            order, PAID_STATUS[op.step], by=decided_by, note=f"Encaissement manuel : {op.proof}"[:255]
+        )
+    op.status, op.decided_by, op.decided_at = OP.Status.DONE, decided_by, timezone.now()
+    op.save(update_fields=["status", "decided_by", "decided_at", "payment"])
+    journal.record(
+        journal.Action.REFUND if op.kind == OP.Kind.REFUND else journal.Action.PAYMENT,
+        actor=decided_by or op.requested_by,
+        obj=order,
+        changes={"montant": op.amount_xof, "operation": op.pk},
+        note=f"{op.get_kind_display()} exécuté"
+        + (" (validé par une seconde personne)" if decided_by else ""),
+        request=request,
+    )

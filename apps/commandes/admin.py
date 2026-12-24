@@ -194,12 +194,13 @@ class OrderAdmin(admin.ModelAdmin):
                         mode=form.cleaned_data["mode"],
                         reason=form.cleaned_data["reason"],
                         proof=form.cleaned_data["proof"],
+                        request=request,
                     )
                 except refunds.PaymentError as exc:
                     self.message_user(request, f"{order.number} : {exc}", messages.ERROR)
                 else:
                     self.message_user(
-                        request, f"{order.number} : annulée, {fcfa(amount)} rendus.", messages.SUCCESS
+                        request, f"{order.number} : annulée, {fcfa(amount)} à rendre.", messages.SUCCESS
                     )
             return None
         return TemplateResponse(

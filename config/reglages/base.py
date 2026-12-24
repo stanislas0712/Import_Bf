@@ -125,6 +125,8 @@ PAYMENT_EXPIRY_MINUTES = env.int("PAYMENT_EXPIRY_MINUTES", default=120)
 PAYMENT_NOTIFY_IPS = env.list("PAYMENT_NOTIFY_IPS", default=[])
 PAYMENT_NOTIFY_RATE_PER_MINUTE = env.int("PAYMENT_NOTIFY_RATE_PER_MINUTE", default=60)
 PAYMENT_BAD_SIGNATURE_ALERT = env.int("PAYMENT_BAD_SIGNATURE_ALERT", default=5)
+# Remboursement au-delà de ce montant : validé par une seconde personne.
+PAYMENT_DOUBLE_VALIDATION_ABOVE = env.int("PAYMENT_DOUBLE_VALIDATION_ABOVE", default=100_000)
 # Rapprochement quotidien : paiements réussis des N derniers jours revérifiés.
 PAYMENT_RECONCILIATION_DAYS = env.int("PAYMENT_RECONCILIATION_DAYS", default=2)
 # Tentatives de paiement par commande et par heure (au-delà : refus, contre les abus).

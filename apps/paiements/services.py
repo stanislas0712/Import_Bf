@@ -469,13 +469,48 @@ def cancel_unpaid(order: Order, *, by=None) -> Order:
 
 
 @transaction.atomic
-def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = "") -> int:
-    """Annule une commande avant l'achat en Chine et rend ce que le client a payé.
+def give_back(order: Order, amount: int, *, mode: str, reason: str, proof: str = "", by=None):
+    """Rend `amount` au client (avoir ou Mobile Money hors plateforme), sous verrou de la
+    commande tenu par l'appelant. Met à jour le statut des paiements encaissés.
+    Renvoie le paiement de remboursement (Mobile Money) ou None (avoir)."""
+    refund = None
+    if mode == "credit":
+        _grant_credit(order, amount, f"Remboursement : {reason}", by=by)
+    else:
+        refund = Payment.objects.create(
+            order=order,
+            kind=K.REFUND,
+            amount_xof=amount,
+            provider="manual",
+            provider_reference=proof.strip()[:100],
+            status=PS.SUCCEEDED,
+            paid_at=timezone.now(),
+            failure_reason=reason[:255],
+            created_by=by,
+        )
+        _write(order, L.REFUND, -amount, payment=refund, note=f"{reason} · {proof.strip()}", by=by)
+    left = held(order)
+    paid = (
+        order.payments.select_for_update()
+        .filter(status__in=(PS.SUCCEEDED, PS.PARTLY_REFUNDED), credited=False)
+        .exclude(kind=K.REFUND)
+    )
+    for payment in paid:
+        set_status(payment, PS.REFUNDED if left <= 0 else PS.PARTLY_REFUNDED)
+    return refund
+
+
+def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = "", request=None) -> int:
+    """Annule une commande avant l'achat en Chine et rend tout ce que le client a payé.
 
     mode « credit » : avoir utilisable sur une prochaine commande.
     mode « manual » : remboursement fait hors plateforme (Mobile Money), tracé avec sa preuve.
-    Renvoie le montant rendu.
+    Au-delà du seuil de double validation, la commande est annulée et le remboursement
+    attend la validation d'une autre personne. Renvoie le montant rendu ou à rendre.
     """
+    from . import operations
+
+    operations._allowed(by)
     reason = (reason or "").strip()
     if not reason:
         raise PaymentError("Indiquez le motif du remboursement.")
@@ -483,38 +518,21 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
         raise PaymentError("Mode de remboursement inconnu.")
     if mode == "manual" and not proof.strip():
         raise PaymentError("Indiquez la référence du remboursement Mobile Money (preuve).")
-    order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status not in REFUNDABLE_STATUSES:
-        raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
-    paid = list(
-        order.payments.select_for_update().filter(status=PS.SUCCEEDED, credited=False).exclude(kind=K.REFUND)
-    )
-    amount = held(order)
-
-    orders.change_status(order, OS.CANCELLED, by=by, note=f"Annulée et remboursée : {reason}"[:255])
-    if amount > 0:
-        if mode == "credit":
-            _grant_credit(order, amount, f"Remboursement : {reason}", by=by)
-        else:
-            refund = Payment.objects.create(
-                order=order,
-                kind=K.REFUND,
-                amount_xof=amount,
-                provider="manual",
-                provider_reference=proof.strip()[:100],
-                status=PS.SUCCEEDED,
-                paid_at=timezone.now(),
-                failure_reason=reason[:255],
-                created_by=by,
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=order.pk)
+        if order.status not in REFUNDABLE_STATUSES:
+            raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
+        amount = operations.refundable(order)
+        orders.change_status(order, OS.CANCELLED, by=by, note=f"Annulée et remboursée : {reason}"[:255])
+        if amount > 0:
+            operations.request_refund(
+                order,
+                amount=amount,
+                mode=mode,
+                reason=reason,
+                proof=proof,
+                by=by,
+                key=f"annulation-{order.pk}",
+                request=request,
             )
-            _write(order, L.REFUND, -amount, payment=refund, note=f"{reason} · {proof.strip()}", by=by)
-    for payment in paid:
-        set_status(payment, PS.REFUNDED)
-    journal.record(
-        journal.Action.REFUND,
-        actor=by,
-        obj=order,
-        changes={"montant": amount, "mode": mode, "preuve": proof.strip()[:100]},
-        note=reason,
-    )
     return amount

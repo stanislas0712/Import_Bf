@@ -290,3 +290,67 @@ class PaymentAlert(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} · {self.message}"
+
+
+class ManualOperation(models.Model):
+    """Remboursement ou encaissement fait à la main : demandé par une personne, exécuté
+    tout de suite sous le seuil, sinon validé par une autre personne.
+
+    La clé, générée par le formulaire, rend la demande idempotente (double clic, renvoi).
+    """
+
+    class Kind(models.TextChoices):
+        REFUND = "refund", _("Remboursement")
+        CASH = "cash", _("Encaissement manuel")
+
+    class Mode(models.TextChoices):
+        CREDIT = "credit", _("Avoir sur une prochaine commande")
+        MOBILE_MONEY = "manual", _("Mobile Money hors plateforme")
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested", _("À valider")
+        DONE = "done", _("Exécutée")
+        REJECTED = "rejected", _("Rejetée")
+
+    key = models.CharField(_("clé"), max_length=64, unique=True, editable=False)
+    order = models.ForeignKey(
+        "orders.Order", verbose_name=_("commande"), on_delete=models.PROTECT, related_name="manual_operations"
+    )
+    kind = models.CharField(_("nature"), max_length=10, choices=Kind.choices)
+    mode = models.CharField(_("mode"), max_length=10, choices=Mode.choices, blank=True)
+    step = models.CharField(_("étape"), max_length=10, choices=Payment.Kind.choices, blank=True)
+    amount_xof = models.PositiveIntegerField(_("montant (FCFA)"))
+    reason = models.CharField(_("motif"), max_length=255)
+    proof = models.CharField(_("preuve"), max_length=100, blank=True)
+    status = models.CharField(_("statut"), max_length=10, choices=Status.choices, default=Status.REQUESTED)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("demandée par"), on_delete=models.PROTECT, related_name="+"
+    )
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("validée ou rejetée par"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    payment = models.ForeignKey(
+        Payment, verbose_name=_("paiement"), on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(_("demandée le"), auto_now_add=True)
+    decided_at = models.DateTimeField(_("décidée le"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("opération manuelle")
+        verbose_name_plural = _("opérations manuelles")
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount_xof__gt=0), name="operation_montant_positif"),
+            models.CheckConstraint(
+                condition=Q(decided_by__isnull=True) | ~Q(decided_by=models.F("requested_by")),
+                name="operation_validee_par_une_autre_personne",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.amount_xof} FCFA · {self.order}"

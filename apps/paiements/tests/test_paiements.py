@@ -391,8 +391,16 @@ def paid_order(logged, order):
     return order
 
 
+def _refunder(phone="+22670900003"):
+    from django.contrib.auth.models import Permission
+
+    agent = User.objects.create_user(phone=phone, role=User.Role.LOGISTICS, is_staff=True)
+    agent.user_permissions.add(Permission.objects.get(codename="peut_rembourser"))
+    return User.objects.get(pk=agent.pk)  # cache des droits vidé
+
+
 def test_refund_as_credit(paid_order, shopper):
-    agent = User.objects.create_user(phone="+22670900003", role=User.Role.LOGISTICS, is_staff=True)
+    agent = _refunder()
     amount = services.cancel_and_refund(
         paid_order, by=agent, mode="credit", reason="Rupture chez la fournisseuse"
     )
@@ -405,9 +413,10 @@ def test_refund_as_credit(paid_order, shopper):
 
 
 def test_manual_refund_requires_a_proof(paid_order):
+    agent = _refunder()
     with pytest.raises(services.PaymentError, match="preuve"):
-        services.cancel_and_refund(paid_order, by=None, mode="manual", reason="Rupture")
-    services.cancel_and_refund(paid_order, by=None, mode="manual", reason="Rupture", proof="OM-REF-778899")
+        services.cancel_and_refund(paid_order, by=agent, mode="manual", reason="Rupture")
+    services.cancel_and_refund(paid_order, by=agent, mode="manual", reason="Rupture", proof="OM-REF-778899")
     refund = paid_order.payments.get(kind="refund")
     assert refund.amount_xof == 12_005 and refund.provider_reference == "OM-REF-778899"
 
@@ -415,7 +424,7 @@ def test_manual_refund_requires_a_proof(paid_order):
 def test_no_refund_after_purchase_in_china(paid_order):
     Order.objects.filter(pk=paid_order.pk).update(status=OS.PURCHASED)
     with pytest.raises(services.PaymentError, match="avant l’achat"):
-        services.cancel_and_refund(paid_order, by=None, mode="credit", reason="Changement d'avis")
+        services.cancel_and_refund(paid_order, by=_refunder(), mode="credit", reason="Changement d'avis")
 
 
 def test_rounding_to_5():
