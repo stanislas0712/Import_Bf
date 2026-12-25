@@ -6,3 +6,4 @@ class OrdersConfig(AppConfig):
     name = "apps.commandes"
     # Nom interne gardé en anglais : tables (orders_…), migrations et URL de l'admin inchangées.
     label = "orders"
+    verbose_name = "Commandes"

@@ -18,7 +18,7 @@ docker compose up -d db redis   # PostgreSQL sur le port 55432, Redis sur 6379
 
 - Boutique : http://localhost:8000/ (connexion par OTP : en dev, le code s'affiche à l'écran)
 - Espace gestionnaire : http://localhost:8000/gestionnaire/ (compte de démo : voir `seed_demo.py` ; l'ancienne adresse `/fournisseuse/` y renvoie)
-- Back-office (Django admin) : http://localhost:8000/admin/ — connexion par e-mail + mot de passe,
+- Back-office (Django admin, thème Jazzmin réglé dans `JAZZMIN_SETTINGS`) : http://localhost:8000/admin/ — connexion par e-mail + mot de passe,
   sans code d'application (`ADMIN_2FA=True` rend la double authentification obligatoire)
 - Worker Celery (facultatif en local, les tâches s'exécutent tout de suite) :
   `DJANGO_SETTINGS_MODULE=config.reglages.dev .venv/Scripts/celery -A config worker -l info --pool=solo`

@@ -32,7 +32,8 @@ def test_email_and_password_open_the_admin_without_a_code(client, admin_user):
 
 def test_login_page_asks_for_an_email(client, db):
     html = client.get("/admin/login/").content.decode()
-    assert 'type="email"' in html and "E-mail" in html
+    # Page du thème Jazzmin : champ texte libellé « E-mail » ; le formulaire exige une adresse valide.
+    assert 'placeholder="E-mail"' in html
 
 
 def test_phone_is_no_longer_accepted_in_the_admin(client, admin_user):

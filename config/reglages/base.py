@@ -22,6 +22,7 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 # Applications
 # ---------------------------------------------------------------------------
 DJANGO_APPS = [
+    "jazzmin",  # thème de l'administration : avant django.contrib.admin
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -304,4 +305,83 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": "INFO"},
+}
+
+# ---------------------------------------------------------------------------
+# Thème de l'administration : Jazzmin (AdminLTE 4, Bootstrap 5, Font Awesome),
+# servi par le site : aucun script en ligne ni police externe, compatible avec la CSP.
+# ---------------------------------------------------------------------------
+JAZZMIN_SETTINGS = {
+    "site_title": "Back-office",
+    "site_header": SITE_NAME,
+    "site_brand": SITE_NAME,
+    "site_logo": "images/favicon.svg",
+    "login_logo": "images/favicon.svg",
+    "site_icon": "images/favicon.svg",
+    "site_logo_classes": "",
+    "welcome_sign": f"Administration {SITE_NAME}",
+    "copyright": SITE_NAME,
+    # Recherche des commandes en haut de page : seul modèle commun aux deux rôles de l'équipe.
+    "search_model": "orders.Order",
+    "topmenu_links": [
+        {"name": "Accueil", "url": "admin:index"},
+        {"name": "Tableau de bord de l'agence", "url": "tableau_de_bord"},
+        {"name": "Voir le site", "url": "/", "new_window": True},
+    ],
+    "usermenu_links": [{"name": "Voir le site", "url": "/", "new_window": True, "icon": "fas fa-store"}],
+    "order_with_respect_to": [
+        "orders",
+        "payments",
+        "catalog",
+        "backoffice",
+        "accounts",
+        "notifications",
+        "audit",
+        "auth",
+        "axes",
+    ],
+    # La double authentification est désactivée par défaut : ses appareils n'encombrent pas le menu.
+    "hide_apps": [] if ADMIN_2FA else ["otp_totp"],
+    "icons": {
+        "orders.Order": "fas fa-box",
+        "payments.Payment": "fas fa-money-bill-wave",
+        "payments.PaymentAlert": "fas fa-triangle-exclamation",
+        "payments.ManualOperation": "fas fa-hand-holding-dollar",
+        "payments.LedgerEntry": "fas fa-book",
+        "payments.Credit": "fas fa-ticket",
+        "catalog.Product": "fas fa-tag",
+        "catalog.Category": "fas fa-folder-tree",
+        "backoffice.ExchangeRate": "fas fa-yen-sign",
+        "backoffice.ExchangeRateQuote": "fas fa-chart-line",
+        "backoffice.FreightRate": "fas fa-plane",
+        "backoffice.PricingSettings": "fas fa-sliders",
+        "accounts.User": "fas fa-user",
+        "auth.Group": "fas fa-users",
+        "notifications.SmsLog": "fas fa-comment-sms",
+        "audit.AuditLog": "fas fa-clipboard-list",
+        "axes.AccessAttempt": "fas fa-user-lock",
+        "axes.AccessFailureLog": "fas fa-ban",
+        "axes.AccessLog": "fas fa-right-to-bracket",
+        "otp_totp.TOTPDevice": "fas fa-mobile-screen",
+    },
+    # Chiffres de l'agence (encaissements, commandes, alertes) : lien sous « Commandes ».
+    "custom_links": {
+        "orders": [
+            {"name": "Tableau de bord de l'agence", "url": "tableau_de_bord", "icon": "fas fa-gauge-high"}
+        ]
+    },
+    "default_icon_parents": "fas fa-folder",
+    "default_icon_children": "fas fa-circle",
+    "custom_css": "css/admin.css",
+    "related_modal_active": False,  # fenêtres en iframe : interdites par frame-ancestors 'none'
+    "use_google_fonts_cdn": False,
+    "show_ui_builder": False,
+    "language_chooser": False,
+    "changeform_format": "horizontal_tabs",
+}
+JAZZMIN_UI_TWEAKS = {
+    "navbar_theme": "auto",
+    "sidebar_theme": "dark",
+    "default_theme_mode": "light",
+    "actions_sticky_top": True,
 }

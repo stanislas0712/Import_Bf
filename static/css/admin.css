@@ -1,0 +1,54 @@
+/* Administration (Jazzmin) aux couleurs du site : orange de la marque pour les actions principales. */
+:root,
+[data-bs-theme="light"] {
+  --bs-primary: #c24e00;
+  --bs-primary-rgb: 194, 78, 0;
+  --bs-link-color: #b34700;
+  --bs-link-color-rgb: 179, 71, 0;
+  --bs-link-hover-color: #a84300;
+}
+[data-bs-theme="dark"] {
+  --bs-primary: #ff7a1a;
+  --bs-primary-rgb: 255, 122, 26;
+  --bs-link-color: #ff9447;
+  --bs-link-color-rgb: 255, 148, 71;
+}
+.btn-primary {
+  --bs-btn-bg: var(--bs-primary);
+  --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: #a84300;
+  --bs-btn-hover-border-color: #a84300;
+  --bs-btn-active-bg: #a84300;
+}
+.brand-link .brand-image { background: #ff6a00; border-radius: 8px; padding: 2px; }
+/* Page de connexion : logo à taille raisonnable (le SVG s'étire sinon sur toute la largeur). */
+.login-logo img { max-width: 88px; height: auto; }
+/* Pas de numéro de version du thème affiché dans le pied de page. */
+.app-footer .float-end { display: none !important; }
+
+/* Pages propres au site (tableau de bord de l'agence, motif, remboursement, remise, taux) :
+   écrites pour l'admin Django d'origine, mises au format des cartes du thème. */
+#content-main .module,
+.tdb .module {
+  background: var(--bs-body-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 12px 16px;
+}
+#content-main .module h2,
+.tdb .module h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 10px; padding: 0; background: none; color: inherit; }
+.tdb .module table td { padding: 3px 4px; border-top: 1px solid var(--bs-border-color-translucent); }
+#content-main form input[type="submit"],
+#content-main a.button {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: var(--bs-border-radius);
+  border: 1px solid var(--bs-primary);
+  background: var(--bs-primary);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+#content-main a.button.cancel-link { background: transparent; color: var(--bs-body-color); border-color: var(--bs-border-color); margin-left: 8px; }
+#content-main .help { color: var(--bs-secondary-color); font-size: .875rem; }
+#content-main .errornote { color: var(--bs-danger); font-weight: 600; }
