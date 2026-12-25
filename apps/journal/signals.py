@@ -9,7 +9,7 @@ from django.forms.models import model_to_dict
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from apps.backoffice.models import ExchangeRate, FreightRate, PricingSettings
-from apps.comptes.confidentialite import mask_phone
+from apps.comptes.confidentialite import mask_login
 
 from .services import Action, diff, record
 
@@ -45,7 +45,7 @@ def log_staff_login(sender, request, user, **kwargs):
 @receiver(user_locked_out)
 def log_lockout(sender, request, username, ip_address, **kwargs):
     path = getattr(request, "path", "")
-    record(Action.LOCKOUT, note=f"{mask_phone(username or '')} sur {path}", request=request)
+    record(Action.LOCKOUT, note=f"{mask_login(username or '')} sur {path}", request=request)
 
 
 @receiver(post_save, sender=TOTPDevice)

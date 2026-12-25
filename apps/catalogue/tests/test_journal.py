@@ -19,7 +19,9 @@ A = AuditLog.Action
 
 @pytest.fixture
 def admin_user(db):
-    return User.objects.create_superuser(phone="+22670666001", password="Mot-de-passe-solide-1")
+    return User.objects.create_superuser(
+        phone="+22670666001", email="admin-journal@example.com", password="Mot-de-passe-solide-1"
+    )
 
 
 def test_new_exchange_rate_is_logged_with_before_and_after(pricing_params, admin_user):
@@ -84,7 +86,7 @@ def test_role_change_in_admin_is_logged(client, admin_user):
         "phone": target.phone,
         "first_name": "",
         "last_name": "",
-        "email": "",
+        "email": "nouveau-gestionnaire@example.com",
         "preferred_language": target.preferred_language,
         "role": User.Role.MANAGER,
         "is_active": "on",
@@ -101,7 +103,7 @@ def test_role_change_in_admin_is_logged(client, admin_user):
 
 
 def test_staff_login_and_2fa_activation_are_logged(client, admin_user):
-    client.post("/admin/login/", {"username": admin_user.phone, "password": "Mot-de-passe-solide-1"})
+    client.post("/admin/login/", {"username": admin_user.email, "password": "Mot-de-passe-solide-1"})
     assert AuditLog.objects.filter(action=A.STAFF_LOGIN, actor=admin_user).exists()
     TOTPDevice.objects.create(user=admin_user, name="tel", confirmed=True)
     assert AuditLog.objects.filter(action=A.TWO_FACTOR).exists()
@@ -109,9 +111,9 @@ def test_staff_login_and_2fa_activation_are_logged(client, admin_user):
 
 def test_lockout_is_logged_without_the_full_number(client, admin_user):
     for _ in range(5):
-        client.post("/admin/login/", {"username": admin_user.phone, "password": "mauvais"})
+        client.post("/admin/login/", {"username": admin_user.email, "password": "mauvais"})
     entry = AuditLog.objects.get(action=A.LOCKOUT)
-    assert "666001" not in entry.note and entry.note.startswith("+226")
+    assert "admin-journal@" not in entry.note and entry.note.startswith("a•••@example.com")
 
 
 def test_journal_cannot_be_edited_or_deleted_even_by_a_superuser(client, admin_user, pricing_params):

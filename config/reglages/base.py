@@ -153,7 +153,10 @@ ORANGE_SMS_CLIENT_SECRET = env("ORANGE_SMS_CLIENT_SECRET", default="")
 ORANGE_SMS_SENDER = env("ORANGE_SMS_SENDER", default="")  # numéro expéditeur, ex. +22600000000
 ORANGE_SMS_BASE_URL = env("ORANGE_SMS_BASE_URL", default="https://api.orange.com")
 
-# Équipe : session de 4 heures au plus, puis nouvelle connexion (mot de passe + code TOTP).
+# Administration : connexion par e-mail + mot de passe. La double authentification (code TOTP
+# d'une application) est désactivée ; ADMIN_2FA=True la rend obligatoire pour toute l'équipe.
+ADMIN_2FA = env.bool("ADMIN_2FA", default=False)
+# Équipe : session de 4 heures au plus, puis nouvelle connexion.
 STAFF_SESSION_SECONDS = env.int("STAFF_SESSION_SECONDS", default=4 * 3600)
 # Nom affiché dans l'application d'authentification du téléphone.
 OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
@@ -163,6 +166,7 @@ OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
 # ---------------------------------------------------------------------------
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
+    "apps.comptes.backends.StaffEmailBackend",  # administration : e-mail + mot de passe
     "django.contrib.auth.backends.ModelBackend",
     "apps.comptes.roles.RolePermissionBackend",  # droits du gestionnaire
 ]

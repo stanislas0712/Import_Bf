@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -51,7 +52,11 @@ class User(AbstractBaseUser, PermissionsMixin):
         unique=True,
         help_text=_("Format international, ex. +22670000000"),
     )
-    email = models.EmailField(_("e-mail"), blank=True)
+    email = models.EmailField(
+        _("e-mail"),
+        blank=True,
+        help_text=_("Obligatoire pour l'équipe : identifiant de connexion à l'administration."),
+    )
     first_name = models.CharField(_("prénom"), max_length=150, blank=True)
     last_name = models.CharField(_("nom"), max_length=150, blank=True)
     role = models.CharField(
@@ -79,11 +84,21 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "phone"
-    REQUIRED_FIELDS = []
+    # Demandé par createsuperuser : l'administrateur se connecte avec son e-mail.
+    REQUIRED_FIELDS = ["email"]
 
     class Meta:
         verbose_name = _("utilisateur")
         verbose_name_plural = _("utilisateurs")
+        constraints = [
+            # Un e-mail ouvre l'administration : il ne désigne qu'un seul compte (majuscules ignorées).
+            models.UniqueConstraint(
+                Lower("email"),
+                condition=~models.Q(email=""),
+                name="email_unique_si_renseigne",
+                violation_error_message=_("Cet e-mail est déjà utilisé par un autre compte."),
+            )
+        ]
 
     def __str__(self):
         return self.get_full_name() or self.phone
@@ -95,6 +110,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.first_name or self.phone
 
     def save(self, *args, **kwargs):
+        self.email = (self.email or "").strip()
         # Le rôle décide seul des accès : un client n'entre jamais dans l'administration,
         # seul l'administrateur a tous les droits.
         self.is_staff = self.role in (self.Role.MANAGER, self.Role.ADMIN)

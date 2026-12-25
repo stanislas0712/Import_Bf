@@ -35,9 +35,18 @@ def mask_phone(phone: str) -> str:
     return f"{country} •• •• •• {phone[-2:]}".strip()
 
 
+def mask_login(identifier: str) -> str:
+    """Identifiant de connexion masqué : e-mail (« s•••@gmail.com ») ou téléphone."""
+    identifier = (identifier or "").strip()
+    if "@" in identifier:
+        local, _, domain = identifier.rpartition("@")
+        return f"{local[:1]}•••@{domain}"
+    return mask_phone(identifier)
+
+
 def axes_client_str(username, ip_address, user_agent, path_info, request) -> str:
-    """Texte des journaux de django-axes : numéro masqué, jamais en entier."""
-    return f"{{phone: {mask_phone(username)}, ip: {ip_address}, path: {path_info}}}"
+    """Texte des journaux de django-axes : identifiant masqué, jamais en entier."""
+    return f"{{login: {mask_login(username)}, ip: {ip_address}, path: {path_info}}}"
 
 
 class PrivatePagesMiddleware:

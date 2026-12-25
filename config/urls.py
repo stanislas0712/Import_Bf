@@ -6,6 +6,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
 from apps.backoffice.tableau_de_bord import dashboard
+from apps.comptes.forms import AdminEmailLoginForm
 
 
 def healthcheck(request):
@@ -15,6 +16,8 @@ def healthcheck(request):
 
 admin.site.site_header = "Import Chine – Burkina · Back-office"
 admin.site.site_title = "Back-office"
+# Connexion de l'équipe : e-mail + mot de passe.
+admin.site.login_form = AdminEmailLoginForm
 
 urlpatterns = [
     # Double authentification de l'équipe, déclarée avant l'admin pour ne pas être capturée par lui.

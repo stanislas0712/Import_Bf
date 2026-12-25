@@ -1,10 +1,9 @@
-"""Double authentification (TOTP) obligatoire pour l'équipe dans l'administration.
+"""Double authentification (TOTP) de l'équipe dans l'administration, si ADMIN_2FA est activé.
 
-Après le mot de passe, un membre de l'équipe doit saisir le code à 6 chiffres de son
-application d'authentification (Google Authenticator, Microsoft Authenticator,
-FreeOTP…). À la première connexion, il associe son téléphone en scannant un QR code.
-
-Un mot de passe volé ne suffit donc plus pour entrer dans l'administration.
+Désactivée par défaut : l'e-mail et le mot de passe suffisent. Avec ADMIN_2FA=True, après le
+mot de passe, un membre de l'équipe saisit le code à 6 chiffres de son application
+d'authentification (Google Authenticator, Microsoft Authenticator, FreeOTP…). À la première
+connexion, il associe son téléphone en scannant un QR code.
 """
 
 from base64 import b32encode
@@ -24,6 +23,10 @@ from django_otp import user_has_device
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 DEVICE_NAME = "Application d’authentification"
+
+
+def enabled() -> bool:
+    return getattr(settings, "ADMIN_2FA", False)
 
 
 def is_team_member(user) -> bool:
@@ -56,6 +59,8 @@ def setup(request):
     user = request.user
     if not is_team_member(user):
         return redirect("catalog:home")
+    if not enabled():
+        return redirect("admin:index")
     if user_has_device(user):
         return redirect("deux_facteurs:verifier")
     device, _ = TOTPDevice.objects.get_or_create(user=user, confirmed=False, defaults={"name": DEVICE_NAME})
@@ -90,6 +95,8 @@ def verify(request):
     user = request.user
     if not is_team_member(user):
         return redirect("catalog:home")
+    if not enabled():
+        return redirect("admin:index")
     if not user_has_device(user):
         return redirect("deux_facteurs:activer")
     if user.is_verified():
@@ -116,7 +123,7 @@ def verify(request):
 
 
 class StaffTwoFactorMiddleware:
-    """Bloque l'administration tant que le membre de l'équipe n'a pas saisi son code TOTP."""
+    """Avec ADMIN_2FA, bloque l'administration tant que le membre de l'équipe n'a pas saisi son code."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -125,7 +132,8 @@ class StaffTwoFactorMiddleware:
         user = getattr(request, "user", None)
         path = request.path
         if (
-            user is not None
+            enabled()
+            and user is not None
             and is_team_member(user)
             and path.startswith(admin_prefix())
             and not path.startswith(self._exempt_prefixes())

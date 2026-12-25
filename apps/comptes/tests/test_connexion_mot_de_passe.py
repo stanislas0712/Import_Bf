@@ -5,7 +5,7 @@ import importlib
 import pytest
 from django.urls import clear_url_caches
 
-from apps.comptes.confidentialite import axes_client_str, mask_phone
+from apps.comptes.confidentialite import axes_client_str, mask_login, mask_phone
 from apps.comptes.models import User
 
 PASSWORD = "Mot-de-passe-solide-1"
@@ -13,7 +13,7 @@ PASSWORD = "Mot-de-passe-solide-1"
 
 @pytest.fixture
 def admin_user(db):
-    return User.objects.create_superuser(phone="+22670444444", password=PASSWORD)
+    return User.objects.create_superuser(phone="+22670444444", email="admin@example.com", password=PASSWORD)
 
 
 def _fail(client, url, phone, times=5):
@@ -22,18 +22,18 @@ def _fail(client, url, phone, times=5):
 
 
 def test_admin_login_is_locked_after_5_failures(client, admin_user):
-    _fail(client, "/admin/login/", admin_user.phone)
-    response = client.post("/admin/login/", {"username": admin_user.phone, "password": PASSWORD})
+    _fail(client, "/admin/login/", admin_user.email)
+    response = client.post("/admin/login/", {"username": admin_user.email, "password": PASSWORD})
     assert response.status_code == 429
     assert "Trop de tentatives" in response.content.decode()
     assert "_auth_user_id" not in client.session
 
 
 def test_lockout_targets_account_and_address_not_the_account_everywhere(client, admin_user):
-    _fail(client, "/admin/login/", admin_user.phone)
+    _fail(client, "/admin/login/", admin_user.email)
     response = client.post(
         "/admin/login/",
-        {"username": admin_user.phone, "password": PASSWORD},
+        {"username": admin_user.email, "password": PASSWORD},
         REMOTE_ADDR="198.51.100.20",
     )
     assert response.status_code == 302
@@ -69,3 +69,5 @@ def test_lockout_logs_never_contain_the_full_number():
     assert mask_phone("+8613800000009") == "+86 •• •• •• 09"
     text = axes_client_str("+22670123456", "203.0.113.5", "UA", "/admin/login/", None)
     assert "70123456" not in text and "56" in text
+    assert mask_login("Stanis.Admin@example.com") == "S•••@example.com"
+    assert "Stanis.Admin" not in axes_client_str("Stanis.Admin@example.com", "203.0.113.5", "UA", "/", None)

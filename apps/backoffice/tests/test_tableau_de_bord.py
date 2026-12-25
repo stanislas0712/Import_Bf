@@ -66,7 +66,8 @@ def test_dashboard_is_closed_to_clients_and_anonymous(client, db):
     assert response.status_code == 302 and "/admin/login/" in response.url
 
 
-def test_dashboard_requires_the_2fa_code(client, db):
+def test_dashboard_requires_the_2fa_code_when_enabled(client, db, settings):
+    settings.ADMIN_2FA = True
     client.force_login(User.objects.create_superuser(phone="+22670888005", password="pw-solide-123"))
     assert client.get(URL).url.startswith("/admin/securite/")
 

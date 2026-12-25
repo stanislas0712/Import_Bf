@@ -1,4 +1,4 @@
-"""Double authentification (TOTP) obligatoire pour l'équipe dans l'administration."""
+"""Double authentification (TOTP) de l'équipe dans l'administration, quand ADMIN_2FA est activé."""
 
 import pytest
 from django_otp.oath import totp
@@ -13,13 +13,20 @@ def _code(device):
     return f"{totp(device.bin_key, device.step, device.t0, device.digits, device.drift):06d}"
 
 
+@pytest.fixture(autouse=True)
+def _two_factor_on(settings):
+    settings.ADMIN_2FA = True
+
+
 @pytest.fixture
 def admin_user(db):
-    return User.objects.create_superuser(phone="+22670555001", password=PASSWORD)
+    return User.objects.create_superuser(
+        phone="+22670555001", email="admin-2fa@example.com", password=PASSWORD
+    )
 
 
 def _password_login(client, user):
-    response = client.post("/admin/login/", {"username": user.phone, "password": PASSWORD})
+    response = client.post("/admin/login/", {"username": user.email, "password": PASSWORD})
     assert response.status_code == 302
     return response
 
