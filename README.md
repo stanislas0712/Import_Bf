@@ -84,8 +84,10 @@ npm run watch             # recompile à chaque enregistrement
 
 ## Icônes et photos
 
-- Icônes : Font Awesome Free, hébergées par le site. Après avoir utilisé un nouveau nom dans
-  `{% icon "nom" %}`, lancer `python manage.py build_icons`.
+- Icônes : pack « 325 Outline Icon » d'Asep Hendrayana (Vecteezy, licence gratuite), et Font Awesome
+  pour le logo WhatsApp. Le crédit du pied de page est obligatoire : ne pas le retirer.
+  Pour une nouvelle icône : déposer `icones-vecteezy/<nom>.svg` (24 × 24, dossier jamais publié),
+  utiliser `{% icon "nom" %}`, puis lancer `python manage.py build_icons`.
 - Photos : carrées à l'affichage ; elles défilent sur les cartes (4 au plus) et sur la fiche
   (`interface/js/photos.js`). Miniatures de 600 px : `python manage.py make_thumbnails --all`
   refait celles créées avant ce format.

@@ -105,4 +105,4 @@ def test_order_status_shows_an_icon_with_its_label(client, product):  # noqa: F8
             '<span class="status pending_deposit with-icon"><svg class="icon icon-sm" aria-hidden="true"'
             in html
         )
-        assert "#fa-hourglass-half" in html and "Commandée, acompte en attente</span>" in html
+        assert "#ic-hourglass-half" in html and "Commandée, acompte en attente</span>" in html

@@ -94,7 +94,7 @@ def test_product_without_photo_shows_placeholder(client, pricing_params, product
     for url in ("/produits/", f"/p/{product.slug}/"):
         html = client.get(url).content.decode()
         assert "Photo à venir" in html
-        assert "#fa-image" in html
+        assert "#ic-image" in html
 
 
 @pytest.mark.django_db

@@ -1,4 +1,4 @@
-"""Icônes : Font Awesome uniquement, via le sprite construit par `build_icons`."""
+"""Icônes : pack Vecteezy (et logo WhatsApp), via le sprite construit par `build_icons`."""
 
 import re
 from pathlib import Path
@@ -25,19 +25,28 @@ def test_every_icon_used_exists_in_the_sprite():
     assert icons_needed(Path(settings.BASE_DIR)) - available_icons() == set()
 
 
-def test_sprite_is_font_awesome_only():
+def test_sprite_comes_from_the_vecteezy_pack():
     sprite = (Path(settings.BASE_DIR) / "static/icones/sprite.svg").read_text("utf8")
-    assert "Font Awesome Free" in sprite and "bootstrap" not in sprite.lower()
+    assert "Asep Hendrayana / Vecteezy.com" in sprite
     ids = re.findall(r'<symbol id="([^"]+)"', sprite)
-    assert ids and all(i.startswith("fa-") for i in ids)
-    assert (Path(settings.BASE_DIR) / "static/icones/LICENSE-font-awesome.txt").exists()
+    assert ids and all(i.startswith("ic-") for i in ids)
+    # Une seule famille d'icônes : même grille partout, sauf le logo de marque.
+    boxes = dict(re.findall(r'<symbol id="ic-([^"]+)" viewBox="([^"]+)"', sprite))
+    assert {name for name, box in boxes.items() if box != "0 0 24 24"} == {"whatsapp"}
+
+
+@pytest.mark.django_db
+def test_vecteezy_credit_is_shown(client):
+    """La licence gratuite impose de citer l'auteur sur le site."""
+    html = client.get("/").content.decode()
+    assert "Asep Hendrayana / Vecteezy.com" in html and "https://www.vecteezy.com/" in html
 
 
 def test_icon_tag_renders_sprite_reference():
     html = Template('{% load store %}{% icon "cart-shopping" "icon-sm" %}').render(Context())
     assert html == (
         '<svg class="icon icon-sm" aria-hidden="true" focusable="false">'
-        '<use href="/static/icones/sprite.svg#fa-cart-shopping"></use></svg>'
+        '<use href="/static/icones/sprite.svg#ic-cart-shopping"></use></svg>'
     )
 
 
@@ -54,7 +63,7 @@ def test_unknown_icon_is_refused_in_test():
 def test_unknown_icon_falls_back_in_production(settings, caplog):
     settings.ICONS_STRICT = False
     html = Template('{% load store %}{% icon "licorne" %}').render(Context())
-    assert "#fa-square" in html
+    assert "#ic-tag" in html
     assert "Icône inconnue : licorne" in caplog.text
 
 

@@ -186,8 +186,8 @@ h1, h2, h3, h4 { line-height: var(--lh-tight); }
 .skip-link:focus { top: var(--sp-2); }
 .with-icon { display: inline-flex; align-items: center; gap: 6px; }
 
-/* Icônes Font Awesome (static/icones/sprite.svg), à la couleur du texte. */
-.icon { width: 18px; height: 18px; fill: currentColor; flex: none; vertical-align: -0.125em; }
+/* Icônes du pack Vecteezy (static/icones/sprite.svg), à la couleur du texte. */
+.icon { width: 20px; height: 20px; fill: currentColor; flex: none; vertical-align: -0.125em; }
 .icon-sm { width: 16px; height: 16px; }
 .icon-lg { width: 28px; height: 28px; }
 

@@ -14,7 +14,7 @@ from apps.catalogue import formats
 register = template.Library()
 logger = logging.getLogger(__name__)
 
-# Icône Font Awesome Free (static/icones/sprite.svg, construit par `manage.py build_icons`)
+# Icône du pack Vecteezy (static/icones/sprite.svg, construit par `manage.py build_icons`)
 # selon un mot du slug de la catégorie. L'ordre compte : la première correspondance l'emporte.
 CATEGORY_ICONS = {
     "telephone": "mobile-screen-button",
@@ -31,8 +31,8 @@ CATEGORY_ICONS = {
 }
 DEFAULT_CATEGORY_ICON = "box-open"
 # Rendue en production à la place d'un nom inconnu (l'erreur part dans le journal).
-FALLBACK_ICON = "square"
-# Icônes appelées depuis le code Python ou réservées (avis, photo absente).
+FALLBACK_ICON = "tag"
+# Icônes appelées depuis le code Python ou réservées (photo absente).
 # Frise de suivi d'une commande : une icône par étape (libellé + icône + couleur).
 ORDER_STEP_ICONS = {
     "pending_deposit": "hourglass-half",
@@ -58,15 +58,13 @@ PRODUCT_STATUS_ICONS = {
 EXTRA_ICONS = {
     "check",
     "image",
-    "star",
-    "star-half-stroke",
     "boxes-stacked",
     *ORDER_STATUS_ICONS.values(),
     *PRODUCT_STATUS_ICONS.values(),
 }
 
 SPRITE = "icones/sprite.svg"
-PREFIX = "fa-"
+PREFIX = "ic-"
 
 
 @lru_cache
@@ -79,7 +77,7 @@ def available_icons() -> frozenset:
 
 @register.simple_tag
 def icon(name, css_class="", label=""):
-    """Icône du sprite Font Awesome : {% icon "cart-shopping" %}, {% icon "check" "icon-sm" %}.
+    """Icône du sprite : {% icon "cart-shopping" %}, {% icon "check" "icon-sm" %}.
 
     Décorative par défaut (masquée aux lecteurs d'écran) ; avec label, elle est annoncée.
     Nom inconnu : erreur en développement et en test, icône neutre + journal en production.

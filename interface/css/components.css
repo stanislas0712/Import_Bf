@@ -87,7 +87,7 @@
 /* Badges : libellé + icône, jamais la couleur seule. */
 .product-card .tags { position: absolute; left: var(--sp-2); top: var(--sp-2); right: var(--sp-2); z-index: 1; display: flex; flex-wrap: wrap; gap: var(--sp-1); pointer-events: none; }
 .product-card .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--brand-strong); color: var(--on-brand); font-size: 11px; font-weight: var(--fw-bold); line-height: 1.5; padding: 1px 7px; border-radius: 4px; box-shadow: var(--shadow-sm); }
-.product-card .tag .icon { width: 11px; height: 11px; }
+.product-card .tag .icon { width: 13px; height: 13px; }
 .product-card .tag-fast { background: var(--success-soft); color: var(--success); }
 .product-card .tag-low { background: var(--warning-soft); color: var(--warning); }
 .product-card .dots { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 1; display: flex; justify-content: center; gap: 6px; }
@@ -179,6 +179,7 @@ textarea.field { height: auto; padding: 10px; }
 .footer .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-5); padding: 30px var(--sp-4); }
 .footer h2 { color: var(--text); margin: 0 0 10px; font-size: var(--fs-base); }
 .footer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; }
+.footer .legal a { text-decoration: underline; }
 .footer .legal { border-top: 1px solid var(--line); padding: 14px var(--sp-4); text-align: center; color: var(--text-3); }
 
 .toast { position: fixed; left: 50%; bottom: 80px; z-index: 50; display: flex; align-items: center; gap: var(--sp-2); transform: translateX(-50%) translateY(20px); background: var(--toast-bg); color: var(--toast-text); padding: var(--sp-3) var(--sp-5); border-radius: var(--radius-pill); opacity: 0; transition: opacity var(--dur), transform var(--dur) var(--ease-out); pointer-events: none; }
