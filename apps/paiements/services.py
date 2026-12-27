@@ -40,7 +40,7 @@ L = LedgerEntry.Kind
 EXPECTED_STATUS = {K.ORDER: OS.PENDING_PAYMENT}
 PAID_STATUS = {K.ORDER: OS.PAID}
 # Statuts où la commande est payée et encore annulable (avant la confirmation d'achat en Chine).
-REFUNDABLE_STATUSES = (OS.PAID, OS.PURCHASE_PENDING)
+REFUNDABLE_STATUSES = (OS.PAID, OS.PURCHASE_PENDING, OS.UNAVAILABLE)
 
 # Transitions autorisées. Un statut final ne change plus, sauf :
 # - « réussi » vers « remboursé » (en partie ou en totalité) ;
@@ -505,6 +505,10 @@ def give_back(order: Order, amount: int, *, mode: str, reason: str, proof: str =
 def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = "", request=None) -> int:
     """Annule une commande avant l'achat en Chine et rend tout ce que le client a payé.
 
+    La commande passe « En remboursement », puis « Remboursée » dès que tout est rendu (au
+    besoin après la validation d'une seconde personne). Chaque remboursement exécuté émet une
+    facture d'avoir.
+
     mode « credit » : avoir utilisable sur une prochaine commande.
     mode « manual » : remboursement fait hors plateforme (Mobile Money), tracé avec sa preuve.
     Au-delà du seuil de double validation, la commande est annulée et le remboursement
@@ -525,8 +529,10 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
         if order.status not in REFUNDABLE_STATUSES:
             raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
         amount = operations.refundable(order)
-        orders.change_status(order, OS.CANCELLED, by=by, note=f"Annulée et remboursée : {reason}"[:255])
-        if amount > 0:
+        orders.change_status(order, OS.REFUNDING, by=by, note=f"Annulée, à rembourser : {reason}"[:255])
+        if amount <= 0:
+            orders.change_status(order, OS.REFUNDED, by=by, note="Rien à rendre")
+        else:
             operations.request_refund(
                 order,
                 amount=amount,

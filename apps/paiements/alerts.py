@@ -19,8 +19,12 @@ def raise_alert(kind, message: str, *, payment=None, dedupe=False):
         recent = timezone.now() - timedelta(hours=1)
         if PaymentAlert.objects.filter(kind=kind, resolved_at__isnull=True, created_at__gte=recent).exists():
             return None
+    from apps.notifications import services as notifications
+
     logger.error("Alerte paiement (%s) : %s", kind, message)
-    return PaymentAlert.objects.create(kind=kind, message=message[:255], payment=payment)
+    alert = PaymentAlert.objects.create(kind=kind, message=message[:255], payment=payment)
+    notifications.payment_alert_to_team(alert)
+    return alert
 
 
 def open_alerts():

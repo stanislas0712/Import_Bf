@@ -23,16 +23,23 @@ PS = Product.Status
 COLLECTED = [
     OS.PAID,
     OS.PURCHASE_PENDING,
+    OS.UNAVAILABLE,
     OS.PURCHASE_CONFIRMED,
     OS.PREPARING,
     OS.SHIPPED,
     OS.IN_TRANSIT,
     OS.ARRIVED,
+    OS.IN_CUSTOMS,
+    OS.CLEARED,
+    OS.AWAITING_DELIVERY,
     OS.OUT_FOR_DELIVERY,
     OS.DELIVERED,
     OS.COMPLETED,
     OS.DISPUTED,
 ]
+# À traiter par l'agence sans attendre : payées (lancer l'achat), produit indisponible.
+TO_HANDLE = [OS.PAID, OS.UNAVAILABLE]
+TO_HANDLE_LIMIT = 10
 # Encaissé mais pas encore remis : l'agence doit encore la marchandise.
 IN_PROGRESS = COLLECTED[: COLLECTED.index(OS.DELIVERED)]
 
@@ -58,6 +65,13 @@ def _orders_block():
         "in_progress": _sum(orders.filter(status__in=IN_PROGRESS), "total_xof"),
         "awaiting": _sum(orders.filter(status=OS.PENDING_PAYMENT), "total_xof"),
         "awaiting_count": counts.get(OS.PENDING_PAYMENT, 0),
+        "to_handle": list(
+            orders.filter(status__in=TO_HANDLE)
+            .select_related("client")
+            .order_by("updated_at")[:TO_HANDLE_LIMIT]
+        ),
+        "to_handle_count": sum(counts.get(s, 0) for s in TO_HANDLE),
+        "to_handle_url": f"{changelist}?status__in={','.join(TO_HANDLE)}",
     }
 
 

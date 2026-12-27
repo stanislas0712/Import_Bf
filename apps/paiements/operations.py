@@ -13,6 +13,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.commandes import factures
 from apps.commandes import services as orders
 from apps.commandes.models import Order
 from apps.journal import services as journal
@@ -181,6 +182,18 @@ def reject(op, *, by, request=None) -> ManualOperation:
     return op
 
 
+def _close_refund(order, *, by, executing):
+    """Commande « En remboursement » : « Remboursée » quand plus rien n'est détenu ni en attente
+    (l'opération en cours d'exécution n'est pas encore marquée faite)."""
+    pending = (
+        order.manual_operations.filter(kind=OP.Kind.REFUND, status=OP.Status.REQUESTED)
+        .exclude(pk=executing.pk)
+        .exists()
+    )
+    if order.status == Order.Status.REFUNDING and services.held(order) <= 0 and not pending:
+        orders.change_status(order, Order.Status.REFUNDED, by=by, note="Remboursement terminé")
+
+
 def _execute(op, *, decided_by, request=None):
     order = Order.objects.select_for_update().get(pk=op.order_id)
     if op.kind == OP.Kind.REFUND:
@@ -191,6 +204,8 @@ def _execute(op, *, decided_by, request=None):
         op.payment = services.give_back(
             order, op.amount_xof, mode=op.mode, reason=op.reason, proof=op.proof, by=op.requested_by
         )
+        factures.issue_credit_note(order, amount=op.amount_xof, mode=op.mode, reason=op.reason)
+        _close_refund(order, by=decided_by or op.requested_by, executing=op)
     else:
         if (
             order.status != EXPECTED_STATUS.get(op.step)

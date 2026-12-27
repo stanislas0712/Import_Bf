@@ -132,9 +132,13 @@ def test_large_cancellation_waits_for_validation(paid_order, anna, bruno, settin
     settings.PAYMENT_DOUBLE_VALIDATION_ABOVE = 10_000
     assert services.cancel_and_refund(paid_order, by=anna, mode="credit", reason="Rupture") == 12_005
     paid_order.refresh_from_db()
-    assert paid_order.status == OS.CANCELLED and Credit.balance(shopper) == 0
+    # En attente de la seconde personne : « En remboursement », pas encore d'avoir.
+    assert paid_order.status == OS.REFUNDING and Credit.balance(shopper) == 0
+    assert not paid_order.invoice.credit_notes.exists()
     operations.approve(paid_order.manual_operations.get(), by=bruno)
-    assert Credit.balance(shopper) == 12_005
+    paid_order.refresh_from_db()
+    assert Credit.balance(shopper) == 12_005 and paid_order.status == OS.REFUNDED
+    assert paid_order.invoice.credit_notes.get().amount_xof == 12_005
 
 
 def test_cash_collection_needs_proof_and_a_second_person(order, anna, bruno):  # noqa: F811

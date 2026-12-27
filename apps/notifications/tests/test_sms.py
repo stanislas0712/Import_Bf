@@ -64,7 +64,7 @@ def test_each_key_step_of_an_order_sends_an_sms(order, sent, django_capture_on_c
     texts = [message for _, message in sent]
     assert len(texts) == 4  # rien pour « achat en attente »
     assert "paiement de 20 000 FCFA reçu" in texts[0]
-    assert "arrivée" in texts[-1] and "Code de remise" in texts[-1]  # rien à payer à l'arrivée
+    assert "arrivée" in texts[-1] and "dédouanement" in texts[-1]  # le code part une fois prête
     assert all("solde" not in text for text in texts)
     assert {phone for phone, _ in sent} == {"+22670950001"}  # numéro du compte, vérifié par code
 
@@ -72,9 +72,9 @@ def test_each_key_step_of_an_order_sends_an_sms(order, sent, django_capture_on_c
 @pytest.mark.parametrize(
     ("method", "expected"), [("pickup", "prête au retrait"), ("home", "nous vous la livrons")]
 )
-def test_arrival_message_depends_on_delivery(order, method, expected):
+def test_ready_message_depends_on_delivery(order, method, expected):
     order.delivery_method = method
-    assert expected in services.order_message(order, "arrived")
+    assert expected in services.order_message(order, "awaiting_delivery")
 
 
 def test_client_can_turn_off_order_sms_but_still_gets_login_codes(

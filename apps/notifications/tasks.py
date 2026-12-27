@@ -1,6 +1,8 @@
 import logging
+from smtplib import SMTPException
 
 from celery import shared_task
+from django.core.mail import send_mail
 from django.utils import timezone
 
 from .gateways import GatewayError, get_gateway
@@ -36,3 +38,16 @@ def deliver_sms(self, log_id: int, phone: str, message: str):
     log.error = ""
     log.save(update_fields=["attempts", "status", "sent_at", "provider_id", "cost", "error"])
     return log.pk
+
+
+@shared_task(bind=True, max_retries=MAX_RETRIES)
+def deliver_team_email(self, subject: str, body: str, recipients: list[str]):
+    """E-mail à l'équipe (nouvelle commande payée, anomalie de paiement)."""
+    try:
+        send_mail(subject, body, None, recipients)
+    except (OSError, SMTPException) as exc:
+        if self.request.retries >= MAX_RETRIES:
+            logger.error("E-mail à l'équipe abandonné : %s", exc)
+            return None
+        raise self.retry(exc=exc, countdown=min(30 * 2**self.request.retries, 1800)) from exc
+    return len(recipients)

@@ -36,12 +36,17 @@ class Order(models.Model):
         SHIPPED = "shipped", _("Expédiée")
         IN_TRANSIT = "in_transit", _("En transit")
         ARRIVED = "arrived", _("Arrivée au Burkina Faso")
+        IN_CUSTOMS = "in_customs", _("En cours de dédouanement")
+        CLEARED = "cleared", _("Dédouanée")
+        AWAITING_DELIVERY = "awaiting_delivery", _("En attente de livraison")
         OUT_FOR_DELIVERY = "out_for_delivery", _("En cours de livraison")
         DELIVERED = "delivered", _("Livrée")
         COMPLETED = "completed", _("Terminée")
         CANCELLED = "cancelled", _("Annulée")
         DISPUTED = "disputed", _("En litige")
         REFUNDING = "refunding", _("En remboursement")
+        REFUNDED = "refunded", _("Remboursée")
+        UNAVAILABLE = "unavailable", _("Produit indisponible")
 
     class Delivery(models.TextChoices):
         PICKUP = "pickup", _("Retrait à l’agence (Ouagadougou)")
@@ -240,3 +245,59 @@ class Invoice(models.Model):
 
     def delete(self, *args, **kwargs):
         raise OrderLocked(f"Facture {self.number} : suppression interdite.")
+
+
+class CreditNoteCounter(models.Model):
+    """Dernier numéro d'avoir émis pour une année : numérotation continue, sans trou."""
+
+    year = models.PositiveSmallIntegerField(primary_key=True)
+    last = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = _("compteur d'avoirs")
+        verbose_name_plural = _("compteurs d'avoirs")
+
+    def __str__(self):
+        return f"{self.year} : {self.last}"
+
+
+class CreditNote(models.Model):
+    """Facture d'avoir : constate un remboursement, total ou partiel, d'une commande facturée.
+
+    La facture d'origine n'est jamais modifiée ; l'avoir la corrige. Émis une fois, jamais
+    modifié ni supprimé, contenu copié à l'émission comme pour la facture.
+    """
+
+    class Mode(models.TextChoices):
+        CREDIT = "credit", _("Avoir sur une prochaine commande")
+        MOBILE_MONEY = "manual", _("Remboursement Mobile Money")
+
+    number = models.CharField(_("numéro"), max_length=20, unique=True, editable=False)
+    invoice = models.ForeignKey(
+        Invoice,
+        verbose_name=_("facture corrigée"),
+        on_delete=models.PROTECT,
+        related_name="credit_notes",
+        editable=False,
+    )
+    issued_at = models.DateTimeField(_("émis le"), default=timezone.now, editable=False)
+    amount_xof = models.PositiveIntegerField(_("montant (FCFA)"), editable=False)
+    mode = models.CharField(_("mode"), max_length=10, choices=Mode.choices, editable=False)
+    reason = models.CharField(_("motif"), max_length=255, editable=False)
+    content = models.JSONField(_("contenu"), default=dict, editable=False)
+
+    class Meta:
+        verbose_name = _("facture d'avoir")
+        verbose_name_plural = _("factures d'avoir")
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return self.number
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise OrderLocked(f"Avoir {self.number} : modification interdite.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise OrderLocked(f"Avoir {self.number} : suppression interdite.")

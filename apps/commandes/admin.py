@@ -13,7 +13,7 @@ from apps.comptes.confidentialite import mask_phone
 from apps.paiements import services as refunds
 
 from . import factures, remise, services
-from .models import Invoice, Order, OrderItem, OrderStatusLog
+from .models import CreditNote, Invoice, Order, OrderItem, OrderStatusLog
 
 S = Order.Status
 
@@ -158,7 +158,7 @@ class OrderAdmin(admin.ModelAdmin):
         elif order.status not in remise.HANDOVER_STATUSES:
             self.message_user(
                 request,
-                f"{order.number} : remise possible seulement une fois la commande arrivée au Burkina.",
+                f"{order.number} : remise possible seulement une fois la commande dédouanée et prête.",
                 messages.WARNING,
             )
             return redirect("admin:orders_order_changelist")
@@ -258,3 +258,41 @@ class InvoiceAdmin(admin.ModelAdmin):
         if not self.has_view_permission(request):
             raise PermissionDenied
         return factures.pdf_response(get_object_or_404(Invoice, pk=pk))
+
+
+@admin.register(CreditNote)
+class CreditNoteAdmin(admin.ModelAdmin):
+    """Factures d'avoir émises aux remboursements : consultables et téléchargeables, jamais modifiées."""
+
+    list_display = ["number", "invoice", "amount_xof", "mode", "issued_at", "pdf_link"]
+    list_filter = ["mode"]
+    search_fields = ["number", "invoice__number", "invoice__order__number"]
+    date_hierarchy = "issued_at"
+    readonly_fields = ["number", "invoice", "amount_xof", "mode", "reason", "issued_at", "pdf_link"]
+    exclude = ["content"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        wrap = self.admin_site.admin_view
+        return [
+            path("<int:pk>/pdf/", wrap(self.pdf_view), name="orders_creditnote_pdf"),
+        ] + super().get_urls()
+
+    @admin.display(description=_("PDF"))
+    def pdf_link(self, note):
+        return format_html(
+            '<a href="{}">Télécharger</a>', reverse("admin:orders_creditnote_pdf", args=[note.pk])
+        )
+
+    def pdf_view(self, request, pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        return factures.credit_note_response(get_object_or_404(CreditNote, pk=pk))

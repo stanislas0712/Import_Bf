@@ -14,4 +14,6 @@ urlpatterns = [
     path("compte/commandes/", views.order_list, name="list"),
     path("compte/commandes/<str:number>/", views.order_detail, name="detail"),
     path("compte/commandes/<str:number>/facture.pdf", views.invoice_pdf, name="invoice"),
+    path("compte/factures/", views.invoice_list, name="invoices"),
+    path("compte/avoirs/<str:number>.pdf", views.credit_note_pdf, name="credit_note"),
 ]

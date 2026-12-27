@@ -67,3 +67,17 @@ def invoice_seller(app_configs, **kwargs):
             )
         ]
     return []
+
+
+@register()
+def team_email(app_configs, **kwargs):
+    """L'agence est prévenue par e-mail de chaque commande payée et de chaque anomalie."""
+    if not getattr(settings, "IS_PRODUCTION", False) or settings.EMAIL_HOST:
+        return []
+    return [
+        Warning(
+            "Aucun serveur d’e-mail : l’agence ne sera pas prévenue des commandes payées.",
+            hint="EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL",
+            id="paiements.W002",
+        )
+    ]

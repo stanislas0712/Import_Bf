@@ -129,6 +129,9 @@ def test_lifecycle_follows_the_specification(shopper):  # noqa: F811
         S.SHIPPED,
         S.IN_TRANSIT,
         S.ARRIVED,
+        S.IN_CUSTOMS,
+        S.CLEARED,
+        S.AWAITING_DELIVERY,
         S.OUT_FOR_DELIVERY,
     ):
         services.change_status(current, status)

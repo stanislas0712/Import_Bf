@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from fpdf import FPDF
 
-from .models import Invoice, InvoiceCounter, Order
+from .models import CreditNote, CreditNoteCounter, Invoice, InvoiceCounter, Order
 
 FONTS = Path(__file__).resolve().parent / "polices"
 FONT = "Inter"
@@ -23,13 +23,27 @@ def _seller() -> dict:
     return {key: str(value) for key, value in settings.INVOICE_SELLER.items()}
 
 
+def _payment_label(payment) -> str:
+    """Libellé du règlement : moyen, notre référence et celle de l'opérateur (preuve)."""
+    if payment.provider == "manual":
+        return f"Encaissement manuel · preuve {payment.provider_reference}"
+    label = f"{payment.get_operator_display() or 'Mobile Money'} · réf. {payment.reference}"
+    # Référence de la transaction chez l'opérateur, donnée par la vérification serveur à serveur
+    # (le jeton de paiement de l'initialisation n'est pas une preuve).
+    check = (payment.raw_response or {}).get("check") or {}
+    ref = str((check.get("data") or {}).get("operator_id") or "")[:100]
+    if ref:
+        label += f" · opérateur {ref}"
+    return label
+
+
 def _paid_with(order: Order) -> list[dict]:
     from apps.paiements import services as payments
     from apps.paiements.models import Payment
 
     rows = [
         {
-            "label": f"{p.get_operator_display()} · réf. {p.reference}",
+            "label": _payment_label(p),
             "date": timezone.localtime(p.paid_at or p.updated_at).strftime("%d/%m/%Y %H:%M"),
             "amount": p.amount_xof,
         }
@@ -133,8 +147,8 @@ def _supported() -> frozenset:
 _SUPPORTED = _supported()
 
 
-def render_pdf(invoice: Invoice) -> bytes:
-    c = invoice.content
+def _document(c: dict, title: str, right_lines: list[str]):
+    """PDF commencé : pied de page légal, en-tête vendeur / document, blocs client et remise."""
     seller = c["seller"]
     legal = " · ".join(
         part
@@ -151,21 +165,16 @@ def render_pdf(invoice: Invoice) -> bytes:
     pdf.add_page()
     width = pdf.w - pdf.l_margin - pdf.r_margin
 
-    # En-tête : vendeur à gauche, facture à droite.
+    # En-tête : vendeur à gauche, document à droite.
     top = pdf.get_y()
     pdf.set_font(FONT, "B", 16)
     pdf.set_text_color(194, 78, 0)
     pdf.cell(width / 2, 8, _safe(seller.get("name", "")))
     pdf.set_text_color(20, 20, 20)
-    pdf.set_font(FONT, "B", 16)
-    pdf.cell(width / 2, 8, "FACTURE", align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(width / 2, 8, title, align="R", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font(FONT, "", 9)
     seller_lines = [seller.get("address", ""), seller.get("phone", ""), seller.get("email", "")]
-    right_lines = [
-        f"N° {c['number']}",
-        f"Date : {c['issued_at']}",
-        f"Commande {c['order']['number']} du {c['order']['date']}",
-    ]
+    right_lines = (right_lines + ["", "", ""])[:3]
     for left, right in zip(seller_lines, right_lines, strict=True):
         pdf.cell(width / 2, 5, _safe(left))
         pdf.cell(width / 2, 5, _safe(right), align="R", new_x="LMARGIN", new_y="NEXT")
@@ -183,6 +192,20 @@ def render_pdf(invoice: Invoice) -> bytes:
         pdf.cell(width / 2, 5, _safe(a))
         pdf.cell(width / 2, 5, _safe(b), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(5)
+    return pdf, width
+
+
+def render_pdf(invoice: Invoice) -> bytes:
+    c = invoice.content
+    pdf, width = _document(
+        c,
+        "FACTURE",
+        [
+            f"N° {c['number']}",
+            f"Date : {c['issued_at']}",
+            f"Commande {c['order']['number']} du {c['order']['date']}",
+        ],
+    )
 
     # Lignes.
     cols = (width * 0.52, width * 0.12, width * 0.18, width * 0.18)
@@ -243,9 +266,93 @@ def render_pdf(invoice: Invoice) -> bytes:
     return bytes(pdf.output())
 
 
-def pdf_response(invoice):
-    """Réponse HTTP qui fait télécharger la facture au format PDF."""
-    response = HttpResponse(render_pdf(invoice), content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="facture-{invoice.number}.pdf"'
+@transaction.atomic
+def issue_credit_note(order: Order, *, amount: int, mode: str, reason: str) -> CreditNote | None:
+    """Émet la facture d'avoir d'un remboursement exécuté (aucune si la commande n'a pas de facture)."""
+    invoice = Invoice.objects.filter(order=order).first()
+    if invoice is None or amount <= 0:
+        return None
+    now = timezone.now()
+    counter, _ = CreditNoteCounter.objects.select_for_update().get_or_create(year=now.year)
+    counter.last += 1
+    counter.save(update_fields=["last"])
+    number = f"AV-{now.year}-{counter.last:06d}"
+    already = sum(invoice.credit_notes.values_list("amount_xof", flat=True))
+    content = {
+        "number": number,
+        "issued_at": timezone.localtime(now).strftime("%d/%m/%Y"),
+        "invoice": {"number": invoice.number, "date": invoice.content.get("issued_at", "")},
+        "order": invoice.content.get("order", {}),
+        "seller": _seller(),
+        "client": invoice.content.get("client", {}),
+        "delivery": invoice.content.get("delivery", {}),
+        "invoice_total": invoice.total_xof,
+        "amount": amount,
+        "refunded_total": already + amount,
+        "mode": str(CreditNote.Mode(mode).label),
+        "reason": reason[:255],
+    }
+    return CreditNote.objects.create(
+        number=number,
+        invoice=invoice,
+        issued_at=now,
+        amount_xof=amount,
+        mode=mode,
+        reason=reason[:255],
+        content=content,
+    )
+
+
+def render_credit_note_pdf(note: CreditNote) -> bytes:
+    c = note.content
+    pdf, width = _document(
+        c,
+        "FACTURE D'AVOIR",
+        [
+            f"N° {c['number']}",
+            f"Date : {c['issued_at']}",
+            f"Corrige la facture {c['invoice']['number']} du {c['invoice']['date']}",
+        ],
+    )
+    pdf.set_font(FONT, "", 9)
+    pdf.multi_cell(0, 5, _safe(f"Commande {c['order'].get('number', '')} · motif : {c['reason']}"))
+    pdf.ln(3)
+    label_w, amount_w = width * 0.75, width * 0.25
+    rows = [
+        ("Montant de la facture d'origine", c["invoice_total"]),
+        ("Remboursé par le présent avoir", c["amount"]),
+        ("Total remboursé sur cette facture", c["refunded_total"]),
+    ]
+    for index, (label, amount) in enumerate(rows):
+        pdf.set_font(FONT, "B" if index == 1 else "", 11 if index == 1 else 9)
+        pdf.cell(label_w, 7, label, align="R")
+        pdf.cell(amount_w, 7, fcfa(amount), align="R", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(2)
+    pdf.set_font(FONT, "", 9)
+    pdf.cell(0, 5, _safe(f"Mode de remboursement : {c['mode']}"), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font(FONT, "", 8.5)
+    pdf.set_text_color(90, 90, 90)
+    pdf.multi_cell(
+        0,
+        4.5,
+        "Montants en francs CFA (XOF), toutes taxes comprises. La facture d'origine reste valable ; "
+        "le présent avoir en diminue le montant à hauteur du remboursement.",
+    )
+    return bytes(pdf.output())
+
+
+def _download(content: bytes, filename: str) -> HttpResponse:
+    response = HttpResponse(content, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
     response["Cache-Control"] = "private, no-store"
     return response
+
+
+def credit_note_response(note):
+    """Réponse HTTP qui fait télécharger la facture d'avoir au format PDF."""
+    return _download(render_credit_note_pdf(note), f"avoir-{note.number}.pdf")
+
+
+def pdf_response(invoice):
+    """Réponse HTTP qui fait télécharger la facture au format PDF."""
+    return _download(render_pdf(invoice), f"facture-{invoice.number}.pdf")

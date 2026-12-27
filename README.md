@@ -98,9 +98,21 @@ npm run watch             # recompile à chaque enregistrement
 Le client paie sa commande en une seule fois, au prix affiché et figé à la commande (achat,
 transport, dédouanement et transit compris) ; rien n'est demandé à l'arrivée. Statuts :
 En attente de paiement → Payée → Achat en attente → Achat confirmé → En préparation → Expédiée
-→ En transit → Arrivée au Burkina Faso → En cours de livraison → Livrée → Terminée (écarts :
-Annulée, En litige, En remboursement). « Payée » ne s'obtient que par un paiement vérifié,
-« Livrée » que par le code de remise.
+→ En transit → Arrivée au Burkina Faso → En cours de dédouanement → Dédouanée → En attente de
+livraison → En cours de livraison → Livrée → Terminée (écarts : Annulée, Produit indisponible,
+En litige, En remboursement, Remboursée). Transitions contrôlées (`ALLOWED_TRANSITIONS`,
+`apps/commandes/services.py`). « Payée » ne s'obtient que par un paiement vérifié, « Livrée »
+que par le code de remise, « Remboursée » qu'une fois tout l'argent rendu. Une commande payée ne
+s'annule pas : elle passe « En remboursement » (admin › « Annuler et rembourser »).
+
+Chaque remboursement exécuté, total ou partiel, émet une **facture d'avoir** (`AV-2026-000001`),
+figée comme la facture. Le client retrouve factures et avoirs dans « Mes factures »
+(`/compte/factures/`).
+
+À chaque commande payée et à chaque alerte de paiement, l'équipe (comptes actifs avec une
+adresse e-mail et le droit de voir les commandes) reçoit un e-mail ; les commandes payées à
+traiter sont aussi en tête du tableau de bord. Production : `EMAIL_HOST`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` (signalés au démarrage s'ils manquent).
 
 Au passage à « Payée », une facture est émise (`apps/commandes/factures.py`) : numéro continu
 par année (`FA-2026-000001`), contenu copié à l'émission, jamais modifiée ni supprimée. Le client
@@ -111,7 +123,7 @@ du vendeur : variables `INVOICE_SELLER_NAME`, `_ADDRESS`, `_PHONE`, `_EMAIL`, `_
 
 ## Remise au client
 
-L'arrivée de la commande au Burkina envoie au client un code à 6 chiffres (valable `HANDOVER_CODE_DAYS` jours,
+Le passage à « En attente de livraison » (marchandise dédouanée et prête) envoie au client un code à 6 chiffres (valable `HANDOVER_CODE_DAYS` jours,
 30 par défaut, 5 essais). L'agence le saisit dans l'admin : commande → « Remettre au client (code) ».
 Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_remettre`).
 

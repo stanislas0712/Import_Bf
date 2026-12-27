@@ -14,6 +14,16 @@
 
 {% block content %}
 <div id="content-main" class="tdb">
+  {% if orders %}
+  <div class="module">
+    <h2><a href="{{ orders.to_handle_url }}" style="color:inherit">Commandes payées à traiter ({{ orders.to_handle_count }})</a></h2>
+    {% if orders.to_handle %}
+      <table style="width:100%">
+        {% for order in orders.to_handle %}<tr><td><a href="{% url 'admin:orders_order_change' order.pk %}">{{ order.number }}</a></td><td>{{ order.get_status_display }} depuis le {{ order.updated_at|date:"d/m H:i" }}</td><td class="n">{{ order.total_xof|fcfa }}</td></tr>{% endfor %}
+      </table>
+    {% else %}<p style="padding:0 10px">Aucune commande en attente de traitement.</p>{% endif %}
+  </div>
+  {% endif %}
   {% if payments %}
   <div class="module">
     <h2><a href="{{ payments.alerts_url }}" style="color:inherit">Alertes de paiement à traiter ({{ payments.alerts_count }})</a></h2>

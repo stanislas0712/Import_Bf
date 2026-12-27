@@ -20,8 +20,8 @@ from apps.notifications import services as notifications
 
 from .models import HandoverCode, Order
 
-# Retrait à l'agence (arrivée) ou livreur en route : le code de remise est valable.
-HANDOVER_STATUSES = (Order.Status.ARRIVED, Order.Status.OUT_FOR_DELIVERY)
+# Marchandise dédouanée et prête (agence) ou livreur en route : le code de remise est valable.
+HANDOVER_STATUSES = (Order.Status.AWAITING_DELIVERY, Order.Status.OUT_FOR_DELIVERY)
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +46,7 @@ def send_code(order: Order, *, by=None) -> HandoverCode:
     """Crée un code et l'envoie au client. Un code précédent ne fonctionne plus."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status not in HANDOVER_STATUSES:
-        raise HandoverError("Le code de remise n’est envoyé qu’une fois la commande arrivée au Burkina.")
+        raise HandoverError("Le code de remise n’est envoyé qu’une fois la commande dédouanée et prête.")
     code = f"{secrets.randbelow(1_000_000):06d}"
     handover, created = HandoverCode.objects.update_or_create(
         order=order,
@@ -70,7 +70,7 @@ def confirm(order: Order, code, *, by=None) -> Order:
         # Commande verrouillée : deux saisies simultanées sont comptées l'une après l'autre.
         order = Order.objects.select_for_update().get(pk=order.pk)
         if order.status not in HANDOVER_STATUSES:
-            raise HandoverError("Remise impossible : la commande n’est pas arrivée ou elle est déjà remise.")
+            raise HandoverError("Remise impossible : la commande n’est pas prête ou elle est déjà remise.")
         handover = HandoverCode.objects.filter(order=order).first()
         if handover is None:
             raise HandoverError("Aucun code envoyé pour cette commande : envoyez-en un au client.")

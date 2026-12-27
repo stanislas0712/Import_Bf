@@ -13,25 +13,36 @@ ALLOWED_TRANSITIONS = {
     S.DRAFT: {S.TO_CONFIRM, S.PENDING_PAYMENT, S.CANCELLED},
     S.TO_CONFIRM: {S.PENDING_PAYMENT, S.CANCELLED},
     S.PENDING_PAYMENT: {S.PAID, S.CANCELLED},
-    # Avant l'achat en Chine, une commande payée peut encore être annulée et remboursée.
-    S.PAID: {S.PURCHASE_PENDING, S.REFUNDING, S.CANCELLED},
-    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.REFUNDING, S.CANCELLED},
+    # Une commande payée n'est plus « annulée » : elle est remboursée (avoir ou Mobile Money).
+    S.PAID: {S.PURCHASE_PENDING, S.REFUNDING},
+    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.UNAVAILABLE, S.REFUNDING},
+    # Produit introuvable chez le fournisseur : nouvel essai d'achat ou remboursement.
+    S.UNAVAILABLE: {S.PURCHASE_PENDING, S.REFUNDING},
     S.PURCHASE_CONFIRMED: {S.PREPARING, S.SHIPPED},
     S.PREPARING: {S.SHIPPED},
     S.SHIPPED: {S.IN_TRANSIT, S.ARRIVED},
     S.IN_TRANSIT: {S.ARRIVED},
-    S.ARRIVED: {S.OUT_FOR_DELIVERY, S.DELIVERED},
-    S.OUT_FOR_DELIVERY: {S.DELIVERED},
+    S.ARRIVED: {S.IN_CUSTOMS},
+    S.IN_CUSTOMS: {S.CLEARED},
+    S.CLEARED: {S.AWAITING_DELIVERY},
+    S.AWAITING_DELIVERY: {S.OUT_FOR_DELIVERY, S.DELIVERED},
+    # Livraison manquée : le colis revient à l'agence, le code reste valable.
+    S.OUT_FOR_DELIVERY: {S.DELIVERED, S.AWAITING_DELIVERY},
     S.DELIVERED: {S.COMPLETED, S.DISPUTED},
     S.DISPUTED: {S.COMPLETED, S.REFUNDING},
-    S.REFUNDING: {S.CANCELLED, S.COMPLETED},
+    S.REFUNDING: {S.REFUNDED, S.COMPLETED},
     S.COMPLETED: set(),
     S.CANCELLED: set(),
+    S.REFUNDED: set(),
 }
 
-# Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée ») et la remise
-# contre le code du client (« Livrée ») ont leur propre circuit.
-AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED}
+# Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée »), la remise
+# contre le code du client (« Livrée »), et la fin d'un remboursement (« Remboursée »), qui
+# suit l'exécution du dernier remboursement.
+AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED, S.REFUNDED}
+
+# Marchandise prête : le code de remise est envoyé au client en arrivant dans ce statut.
+READY_STATUS = S.AWAITING_DELIVERY
 
 # Frise de suivi montrée au client : six grandes étapes ; chaque statut détaillé s'y rattache.
 TIMELINE = [S.PENDING_PAYMENT, S.PAID, S.PURCHASE_CONFIRMED, S.SHIPPED, S.ARRIVED, S.DELIVERED]
@@ -46,6 +57,9 @@ TIMELINE_STEP = {
     S.SHIPPED: S.SHIPPED,
     S.IN_TRANSIT: S.SHIPPED,
     S.ARRIVED: S.ARRIVED,
+    S.IN_CUSTOMS: S.ARRIVED,
+    S.CLEARED: S.ARRIVED,
+    S.AWAITING_DELIVERY: S.ARRIVED,
     S.OUT_FOR_DELIVERY: S.ARRIVED,
     S.DELIVERED: S.DELIVERED,
     S.COMPLETED: S.DELIVERED,
@@ -159,10 +173,11 @@ def change_status(order: Order, to_status, *, by=None, note="", code_verified=Fa
         from . import factures
 
         factures.issue(order)
-    if to_status == S.ARRIVED:
+        notifications.order_paid_to_team(order)
+    if to_status == READY_STATUS:
         from . import remise
 
-        remise.send_code(order, by=by)  # un seul SMS : commande arrivée + code de remise
+        remise.send_code(order, by=by)  # un seul SMS : commande prête + code de remise
     else:
         notifications.order_status_changed(order, to_status)
     journal.record(

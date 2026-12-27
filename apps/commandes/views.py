@@ -18,7 +18,7 @@ from apps.paiements.models import Credit
 
 from . import factures, services
 from .cart import MAX_QTY, Cart
-from .models import Order
+from .models import CreditNote, Invoice, Order
 
 S = Order.Status
 
@@ -32,12 +32,17 @@ NEXT_STEP = {
     S.PREPARING: "Vos produits sont emballés pour l’expédition.",
     S.SHIPPED: "Vos produits sont partis de Chine vers Ouagadougou.",
     S.IN_TRANSIT: "Vos produits sont en route vers Ouagadougou.",
-    S.ARRIVED: "Votre commande est arrivée : présentez votre code de remise pour la recevoir.",
+    S.ARRIVED: "Votre commande est arrivée au Burkina : le dédouanement va commencer.",
+    S.IN_CUSTOMS: "Votre commande est en cours de dédouanement.",
+    S.CLEARED: "Votre commande est dédouanée : nous la préparons pour la remise.",
+    S.AWAITING_DELIVERY: "Votre commande est prête : présentez votre code de remise pour la recevoir.",
     S.OUT_FOR_DELIVERY: "Le livreur arrive : donnez-lui votre code de remise contre le colis.",
     S.DELIVERED: "Commande livrée. Merci pour votre confiance !",
     S.COMPLETED: "Commande terminée. Merci pour votre confiance !",
     S.DISPUTED: "Votre réclamation est en cours de traitement.",
     S.REFUNDING: "Le remboursement de votre commande est en cours.",
+    S.UNAVAILABLE: "Un produit n’est plus disponible chez notre partenaire : nous cherchons une solution "
+    "ou nous vous remboursons.",
 }
 
 
@@ -195,7 +200,17 @@ def order_list(request):
     return render(
         request,
         "commandes/order_list.html",
-        {"orders": orders, "status": status, "statuses": Order.Status.choices},
+        {
+            "orders": orders,
+            "status": status,
+            # Filtres : seulement les statuts que le client a réellement (21 statuts au total).
+            "statuses": [
+                (value, label)
+                for value, label in Order.Status.choices
+                if value in set(request.user.orders.values_list("status", flat=True))
+            ],
+            "has_invoices": Invoice.objects.filter(order__client=request.user).exists(),
+        },
     )
 
 
@@ -265,6 +280,7 @@ def order_detail(request, number):
             "pay_key": secrets.token_urlsafe(16),
             "debit_phone": mask_phone(request.user.phone),
             "invoice": getattr(order, "invoice", None),
+            "credit_notes": CreditNote.objects.filter(invoice__order=order).order_by("issued_at"),
         },
     )
 
@@ -277,3 +293,26 @@ def invoice_pdf(request, number):
     if invoice is None:
         raise Http404("Pas encore de facture : elle est émise au paiement.")
     return factures.pdf_response(invoice)
+
+
+@login_required
+def credit_note_pdf(request, number):
+    """Facture d'avoir d'un remboursement : visible par le client de la commande seulement."""
+    note = get_object_or_404(CreditNote, number=number, invoice__order__client=request.user)
+    return factures.credit_note_response(note)
+
+
+@login_required
+def invoice_list(request):
+    """« Mes factures » : factures et avoirs du client, les plus récents d'abord."""
+    invoices = Invoice.objects.filter(order__client=request.user).select_related("order")
+    notes = CreditNote.objects.filter(invoice__order__client=request.user).select_related("invoice__order")
+    documents = sorted(
+        [{"kind": "invoice", "doc": i, "order": i.order, "amount": i.total_xof} for i in invoices]
+        + [
+            {"kind": "credit_note", "doc": n, "order": n.invoice.order, "amount": n.amount_xof} for n in notes
+        ],
+        key=lambda d: d["doc"].issued_at,
+        reverse=True,
+    )
+    return render(request, "commandes/factures.html", {"documents": documents})

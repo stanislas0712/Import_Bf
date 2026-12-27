@@ -353,6 +353,8 @@ JAZZMIN_SETTINGS = {
     "hide_apps": [] if ADMIN_2FA else ["otp_totp"],
     "icons": {
         "orders.Order": "fas fa-box",
+        "orders.Invoice": "fas fa-file-invoice",
+        "orders.CreditNote": "fas fa-file-circle-minus",
         "payments.Payment": "fas fa-money-bill-wave",
         "payments.PaymentAlert": "fas fa-triangle-exclamation",
         "payments.ManualOperation": "fas fa-hand-holding-dollar",

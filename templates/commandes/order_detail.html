@@ -9,7 +9,7 @@
   <nav class="crumbs"><a href="{% url 'orders:list' %}">Mes commandes</a><span>›</span><span>{{ order.number }}</span></nav>
   <h1 class="page-title">Commande {{ order.number }} <span class="status {{ order.status }} with-icon">{% icon order.status|order_icon "icon-sm" %}{{ order.get_status_display }}</span></h1>
 
-  {% if order.status != "cancelled" %}
+  {% if order.status != "cancelled" and order.status != "refunded" %}
   <section class="card tracking" aria-labelledby="suivi-titre">
     <div class="tracking-head">
       <h2 id="suivi-titre">Suivi de la commande</h2>
@@ -30,7 +30,7 @@
     </ol>
   </section>
   {% else %}
-  <div class="alert alert-error">Cette commande a été annulée.</div>
+  <div class="alert alert-error">{% if order.status == "refunded" %}Cette commande a été annulée et remboursée.{% if credit_notes %} Le détail figure sur la facture d’avoir.{% endif %}{% else %}Cette commande a été annulée.{% endif %}</div>
   {% endif %}
 
   <div class="two-col" style="margin-top:14px">
@@ -77,13 +77,16 @@
           <button class="btn btn-primary btn-block" type="submit">Payer {{ due|fcfa }}</button>
         </form>
       {% endif %}
-      {% if order.status == "arrived" or order.status == "out_for_delivery" %}
-        <div class="alert alert-success" style="margin:0">Commande arrivée. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
+      {% if order.status == "awaiting_delivery" or order.status == "out_for_delivery" %}
+        <div class="alert alert-success" style="margin:0">Commande prête. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
       {% endif %}
       {% if invoice %}
         <a class="btn btn-block" href="{% url 'orders:invoice' order.number %}" download>{% icon "download" %}Facture {{ invoice.number }}</a>
         <p class="muted" style="margin:0;font-size:12px">Facture PDF de votre paiement unique, à conserver.</p>
       {% endif %}
+      {% for note in credit_notes %}
+        <a class="btn btn-block" href="{% url 'orders:credit_note' note.number %}" download>{% icon "download" %}Avoir {{ note.number }} · {{ note.amount_xof|fcfa }}</a>
+      {% endfor %}
       {% if payments %}
         <h3 style="margin-top:14px">Historique des paiements</h3>
         {% for p in payments %}<div class="row"><span>{{ p.get_kind_display }} · {{ p.created_at|date:"d/m H:i" }}</span><span>{{ p.amount_xof|fcfa }} · {{ p.get_status_display }}</span></div>{% endfor %}

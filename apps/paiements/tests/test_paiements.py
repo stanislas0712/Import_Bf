@@ -396,8 +396,10 @@ def test_refund_as_credit(paid_order, shopper):
     )
     paid_order.refresh_from_db()
     assert amount == 12_005
-    assert paid_order.status == OS.CANCELLED
+    assert paid_order.status == OS.REFUNDED  # « En remboursement » puis « Remboursée »
     assert Credit.balance(shopper) == 12_005
+    note = paid_order.invoice.credit_notes.get()
+    assert note.amount_xof == 12_005 and note.mode == "credit" and note.number.startswith("AV-")
     assert paid_order.payments.get(kind="order").status == PS.REFUNDED
     assert AuditLog.objects.filter(action="refund").exists()
 
@@ -456,7 +458,7 @@ def test_admin_cancel_and_refund_as_credit(paid_order, shopper, team):
     data.update({"apply": "1", "mode": "credit", "reason": "Rupture de stock", "proof": ""})
     assert team.post("/admin/orders/order/", data).status_code == 302
     paid_order.refresh_from_db()
-    assert paid_order.status == OS.CANCELLED
+    assert paid_order.status == OS.REFUNDED
     assert Credit.balance(shopper) == 12_005
 
 

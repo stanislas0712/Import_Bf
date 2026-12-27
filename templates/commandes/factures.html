@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+
+{% block title %}Mes factures – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <nav class="crumbs"><a href="{% url 'orders:list' %}">Mes commandes</a><span>›</span><span>Mes factures</span></nav>
+  <h1 class="page-title">Mes factures</h1>
+  <p class="muted">Une facture est émise à chaque commande payée ; une facture d’avoir à chaque remboursement. Elles ne changent jamais : gardez-les pour vos comptes.</p>
+  {% if documents %}
+  <div class="card table-wrap">
+    <table class="doc-table">
+      <caption class="sr-only">Factures et avoirs, du plus récent au plus ancien</caption>
+      <thead><tr><th scope="col">Document</th><th scope="col">Commande</th><th scope="col">Date</th><th scope="col" class="n">Montant</th><th scope="col"><span class="sr-only">Télécharger</span></th></tr></thead>
+      <tbody>
+      {% for d in documents %}
+        <tr>
+          <td>{% if d.kind == "invoice" %}Facture{% else %}Avoir{% endif %} <b>{{ d.doc.number }}</b></td>
+          <td><a href="{% url 'orders:detail' d.order.number %}">{{ d.order.number }}</a></td>
+          <td>{{ d.doc.issued_at|date:"d/m/Y" }}</td>
+          <td class="n">{% if d.kind == "credit_note" %}−{% endif %}{{ d.amount|fcfa }}</td>
+          <td class="n"><a class="btn btn-outline btn-sm" href="{% if d.kind == 'invoice' %}{% url 'orders:invoice' d.order.number %}{% else %}{% url 'orders:credit_note' d.doc.number %}{% endif %}" download>{% icon "download" "icon-sm" %}PDF<span class="sr-only"> {{ d.doc.number }}</span></a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty">
+      {% icon "receipt" %}
+      <h2>Aucune facture pour l’instant</h2>
+      <p class="muted">Votre facture est émise dès le paiement de votre commande.</p>
+      <a class="btn btn-primary" href="{% url 'orders:list' %}">Mes commandes</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

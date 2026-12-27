@@ -149,8 +149,9 @@ textarea.field { height: auto; padding: 10px; }
 .warn { color: var(--danger); font-size: var(--fs-sm); }
 .good { color: var(--success); font-size: var(--fs-sm); }
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-bold); background: var(--brand-soft); color: var(--brand-text); }
-.status.delivered { background: var(--success-soft); color: var(--success); }
-.status.cancelled { background: var(--surface-3); color: var(--text-3); }
+.status.delivered, .status.completed { background: var(--success-soft); color: var(--success); }
+.status.cancelled, .status.refunded { background: var(--surface-3); color: var(--text-3); }
+.status.unavailable, .status.disputed { background: var(--danger-soft); color: var(--danger); }
 .pager { display: flex; justify-content: center; gap: 6px; margin: 22px 0; }
 .pager a, .pager span { min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); padding: 0 10px; }
 .pager .current { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--on-brand); }

@@ -50,11 +50,16 @@ ORDER_STATUS_ICONS = {
     "purchase_pending": "paper-plane",
     "preparing": "box-open",
     "in_transit": "plane",
+    "in_customs": "shield-halved",
+    "cleared": "check",
+    "awaiting_delivery": "store",
     "out_for_delivery": "truck",
     "completed": "circle-check",
     "cancelled": "ban",
     "disputed": "comment-dots",
     "refunding": "money-bill-wave",
+    "refunded": "receipt",
+    "unavailable": "circle-xmark",
 }
 # Espace gestionnaire : une icône par statut de produit (tuiles et pastilles).
 PRODUCT_STATUS_ICONS = {
