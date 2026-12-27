@@ -97,6 +97,30 @@ def _catalog_block():
         "price_alerts_url": f"{changelist}?price_alert__exact=1",
         "rate": rate,
         "alert_threshold": settings.price_alert_threshold if settings else None,
+        **_sourcing_counts(),
+    }
+
+
+def _sourcing_counts():
+    """Ce qui demande une action (cahier v2, § 8) : propositions, confirmations, ruptures, prix."""
+    from apps.catalogue import disponibilite
+    from apps.catalogue.models import ProductVariant
+    from apps.sourcing.models import AvailabilityConfirmation, ProductProposal
+
+    stale = disponibilite.stale_before()
+    published = Product.objects.filter(status=PS.PUBLISHED)
+    return {
+        "proposals": ProductProposal.objects.filter(
+            status__in=[ProductProposal.Status.PROPOSED, ProductProposal.Status.IN_REVIEW]
+        ).count(),
+        "stale": ProductVariant.objects.filter(product__in=published, is_active=True, out_of_stock=False)
+        .exclude(confirmed_at__gte=stale)
+        .count()
+        + published.filter(variants__isnull=True).exclude(confirmed_at__gte=stale).count(),
+        "out_of_stock": ProductVariant.objects.filter(out_of_stock=True, product__in=published).count(),
+        "supplier_prices": AvailabilityConfirmation.objects.filter(
+            price_review=AvailabilityConfirmation.PriceReview.PENDING
+        ).count(),
     }
 
 

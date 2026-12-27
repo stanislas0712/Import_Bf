@@ -40,6 +40,11 @@ DOMAINS = {
         "catalog.productimage",
         "catalog.productvariant",
         "catalog.productstatuslog",
+        "sourcing.productproposal",
+        "sourcing.proposalvariant",
+        "sourcing.proposalphoto",
+        "sourcing.proposalevent",
+        "sourcing.availabilityconfirmation",
     ],
     "prix": [
         "backoffice.exchangerate",
@@ -47,6 +52,8 @@ DOMAINS = {
         "backoffice.freightrate",
         "backoffice.pricingsettings",
         "catalog.productpricetier",
+        # Accepter un nouveau prix d'achat annoncé par le fournisseur : « prix » en écriture.
+        "catalog.pricehistory",
     ],
     "commandes": [
         "orders.order",

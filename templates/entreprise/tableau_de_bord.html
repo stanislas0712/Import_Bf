@@ -69,6 +69,13 @@
       <div><dt>Suspendus</dt><dd>{{ catalog.suspended }}</dd></div>
       <div><dt><a class="link" href="{{ catalog.price_alerts_url }}">Alertes de prix</a></dt><dd>{{ catalog.price_alerts }}</dd></div>
     </dl>
+    <h3>À traiter</h3>
+    <dl class="ent-chiffres">
+      {% if perms.sourcing.view_productproposal %}<div><dt><a class="link" href="{% url 'company:proposals' %}">Propositions à examiner</a></dt><dd>{{ catalog.proposals }}</dd></div>{% endif %}
+      <div><dt>Disponibilités à reconfirmer</dt><dd>{{ catalog.stale }}</dd></div>
+      <div><dt><a class="link" href="{% url 'company:products' %}?statut=ruptures">Options en rupture</a></dt><dd>{{ catalog.out_of_stock }}</dd></div>
+      <div><dt><a class="link" href="{% url 'company:products' %}?statut=alertes">Nouveaux prix d'achat à examiner</a></dt><dd>{{ catalog.supplier_prices }}</dd></div>
+    </dl>
     <p class="muted note">{% if catalog.rate %}1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}.{% else %}Aucun taux de change saisi : les prix ne peuvent pas être calculés.{% endif %}</p>
   </section>
   {% endif %}

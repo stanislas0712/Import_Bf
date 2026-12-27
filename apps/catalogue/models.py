@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVector
 from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -100,13 +100,16 @@ class Product(models.Model):
         PUBLISHED = "published", _("Publiée")
         SUSPENDED = "suspended", _("Suspendue")
         REJECTED = "rejected", _("Refusée")
+        WITHDRAWN = "withdrawn", _("Retirée")
 
     supplier = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        verbose_name=_("gestionnaire"),
+        verbose_name=_("fournisseur"),
         on_delete=models.PROTECT,
         related_name="proposed_products",
-        limit_choices_to={"role": "manager"},
+        # Fournisseur (cahier v2) ; les fiches saisies par l'entreprise dans l'espace gestionnaire
+        # gardent leur auteur.
+        limit_choices_to={"role__in": ["supplier", "manager"]},
     )
     status = models.CharField(
         _("statut"), max_length=20, choices=Status.choices, default=Status.PROPOSED, db_index=True
@@ -144,6 +147,15 @@ class Product(models.Model):
         blank=True,
         related_name="products",
     )
+    hs_code = models.CharField(
+        _("code SH"),
+        max_length=12,
+        blank=True,
+        validators=[RegexValidator(r"^\d{4,10}$", _("De 4 à 10 chiffres, sans point ni espace."))],
+        help_text=_("Système harmonisé des douanes, choisi par l'entreprise."),
+    )
+    # Disponibilité d'un produit sans variante (sinon : par variante, RG-CAT-03).
+    confirmed_at = models.DateTimeField(_("disponibilité confirmée le"), null=True, blank=True)
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name=_("revu par"),
@@ -264,7 +276,12 @@ class ProductImage(models.Model):
 
 
 class ProductVariant(models.Model):
-    """Déclinaison (couleur, taille…). Hérite du prix du produit si price_cny est vide."""
+    """Déclinaison (couleur, taille…). Hérite du prix et du poids du produit s'ils sont vides.
+
+    Disponibilité, poids, prix d'achat et prix de vente se gèrent par variante (RG-CAT-03).
+    `is_active` est la décision de l'entreprise ; `out_of_stock` la rupture signalée par le
+    fournisseur, qui arrête aussitôt la vente de la variante (RG-CAT-05).
+    """
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
     label_original = models.CharField(_("libellé d’origine"), max_length=120)
@@ -278,9 +295,19 @@ class ProductVariant(models.Model):
         blank=True,
         validators=[MinValueValidator(0)],
     )
+    weight_kg = models.DecimalField(
+        _("poids propre (kg)"),
+        max_digits=8,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+    )
     stock = models.PositiveIntegerField(_("stock déclaré"), default=0)
     price_xof = models.PositiveIntegerField(_("prix de vente (FCFA)"), null=True, blank=True)
     is_active = models.BooleanField(_("active"), default=True)
+    out_of_stock = models.BooleanField(_("en rupture"), default=False)
+    confirmed_at = models.DateTimeField(_("disponibilité confirmée le"), null=True, blank=True)
 
     class Meta:
         verbose_name = _("variante")
@@ -292,7 +319,11 @@ class ProductVariant(models.Model):
 
     @property
     def effective_price_xof(self):
-        return self.price_xof if self.price_cny is not None else self.product.price_xof
+        return self.price_xof if self.price_xof is not None else self.product.price_xof
+
+    @property
+    def can_be_sold(self):
+        return self.is_active and not self.out_of_stock
 
 
 class ProductStatusLog(models.Model):
@@ -358,3 +389,62 @@ class ProductPriceTier(models.Model):
                         % {"max": f"{limit:.1%}"}
                     }
                 )
+
+
+class PriceHistoryLocked(Exception):
+    """Un prix enregistré ne se modifie ni ne se supprime (RG-CAT-04)."""
+
+
+class PriceHistory(models.Model):
+    """Chaque prix d'achat (CNY) et de vente (FCFA), avec sa date et son auteur (RG-CAT-04).
+
+    Une ligne par nouveau prix ; la ligne précédente donne l'ancien. Rien ne se modifie.
+    `variant` vide : prix du produit lui-même.
+    """
+
+    class Source(models.TextChoices):
+        PROPOSAL = "proposal", _("Proposition du fournisseur")
+        SUPPLIER = "supplier", _("Prix du fournisseur accepté")
+        COMPANY = "company", _("Saisie de l'entreprise")
+        CALCULATION = "calculation", _("Calcul du prix")
+        IMPORT = "import", _("Reprise de l'existant")
+
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="price_history")
+    variant = models.ForeignKey(
+        ProductVariant, on_delete=models.CASCADE, null=True, blank=True, related_name="price_history"
+    )
+    price_cny = models.DecimalField(_("prix d’achat (CNY)"), max_digits=10, decimal_places=2, null=True)
+    price_xof = models.PositiveIntegerField(_("prix de vente (FCFA)"), null=True)
+    source = models.CharField(_("origine"), max_length=20, choices=Source.choices)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("auteur"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    note = models.CharField(_("motif"), max_length=255, blank=True)
+    created_at = models.DateTimeField(_("date"), auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("prix (historique)")
+        verbose_name_plural = _("historique des prix")
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(price_cny__isnull=False) | models.Q(price_xof__isnull=False),
+                name="price_history_has_a_price",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.product} – {self.created_at:%d/%m/%Y}"
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise PriceHistoryLocked("Un prix enregistré ne se modifie pas.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PriceHistoryLocked("Un prix enregistré ne se supprime pas.")

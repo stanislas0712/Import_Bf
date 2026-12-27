@@ -1,13 +1,243 @@
-"""Espace fournisseur (/fournisseur/). Lot 1 : accueil et accès ; propositions de produits,
-confirmations de disponibilité, missions et colis arrivent aux lots 2, 5 et 6.
+"""Espace fournisseur (/fournisseur/) : propositions de produits et disponibilité (cahier v2, § 4).
 
-Le fournisseur ne voit ni les clients, ni les prix de vente, ni les marges (RG-ACC-02)."""
+Le fournisseur ne voit que ses propositions et les fiches créées à partir d'elles, sans
+client, sans prix de vente et sans marge (RG-ACC-02). Une fiche d'un autre fournisseur
+renvoie une 404. Missions d'achat et colis arrivent aux lots 5 et 6.
+"""
 
-from django.shortcuts import render
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
+from apps.catalogue import disponibilite
+from apps.catalogue.images import to_webp
+from apps.catalogue.models import Product, ProductVariant
 from apps.comptes.acces import supplier_required
+from apps.gestionnaire.forms import ImportForm
+from apps.gestionnaire.views import STATUS_LABELS
+
+from . import excel, services
+from .forms import MAX_PHOTOS, ConfirmationForm, ProposalForm, VariantFormSet
+from .models import AvailabilityConfirmation, ProductProposal, ProposalPhoto
+
+P = ProductProposal.Status
+C = AvailabilityConfirmation.Status
+
+
+def _pending_confirmations(user):
+    return (
+        AvailabilityConfirmation.objects.filter(supplier=user, status=C.PENDING)
+        .select_related("product", "variant")
+        .order_by("requested_at")
+    )
 
 
 @supplier_required
 def home(request):
-    return render(request, "fournisseur/accueil.html")
+    proposals = ProductProposal.objects.filter(supplier=request.user)
+    return render(
+        request,
+        "fournisseur/accueil.html",
+        {
+            "to_fix": proposals.filter(status__in=[P.NEEDS_INFO, P.REJECTED]).order_by("-updated_at")[:10],
+            "confirmations": _pending_confirmations(request.user)[:10],
+            "counts": {
+                "proposals": proposals.count(),
+                "waiting": proposals.filter(status__in=[P.PROPOSED, P.IN_REVIEW]).count(),
+                "products": Product.objects.filter(supplier=request.user).count(),
+            },
+        },
+    )
+
+
+@supplier_required
+def proposals(request):
+    status = request.GET.get("statut", "")
+    queryset = ProductProposal.objects.filter(supplier=request.user).prefetch_related("photos")
+    if status in P.values:
+        queryset = queryset.filter(status=status)
+    else:
+        status = ""
+    return render(
+        request,
+        "fournisseur/propositions.html",
+        {"proposals": queryset[:200], "status": status, "statuses": P.choices},
+    )
+
+
+def _own_proposal(request, pk):
+    return get_object_or_404(ProductProposal, pk=pk, supplier=request.user)
+
+
+def _photos(request, proposal, errors):
+    files = request.FILES.getlist("photos")
+    existing = proposal.photos.count() if proposal.pk else 0
+    if existing + len(files) > MAX_PHOTOS:
+        errors.append(f"{MAX_PHOTOS} photos au maximum : supprimez-en avant d'en ajouter.")
+        return []
+    converted = []
+    for f in files:
+        try:
+            converted.append(to_webp(f))
+        except ValidationError as exc:
+            errors.extend(exc.messages)
+    return converted
+
+
+@supplier_required
+def proposal_form(request, pk=None):
+    proposal = _own_proposal(request, pk) if pk else ProductProposal(supplier=request.user)
+    if pk and not proposal.editable:
+        messages.info(
+            request, "Cette proposition est en cours d'examen ou déjà acceptée : elle ne se modifie plus."
+        )
+        return redirect("supplier:proposal", pk=pk)
+    form = ProposalForm(request.POST or None, instance=proposal)
+    formset = VariantFormSet(request.POST or None, instance=proposal, prefix="v")
+    errors = []
+    if request.method == "POST":
+        photos = _photos(request, proposal, errors)
+        if not photos and not (proposal.pk and proposal.photos.exists()):
+            errors.append("Ajoutez au moins une vraie photo du produit.")
+        if form.is_valid() and formset.is_valid() and not errors:
+            with transaction.atomic():
+                created = proposal.pk is None
+                proposal = form.save()
+                formset.instance = proposal
+                formset.save()
+                start = proposal.photos.count()
+                for i, content in enumerate(photos):
+                    ProposalPhoto.objects.create(proposal=proposal, image=content, position=start + i)
+                services.proposal_saved(proposal, request.user, created=created)
+            messages.success(request, "Proposition envoyée à l'équipe pour examen.")
+            return redirect("supplier:proposal", pk=proposal.pk)
+    return render(
+        request,
+        "fournisseur/proposition_form.html",
+        {"form": form, "formset": formset, "proposal": proposal, "errors": errors, "max_photos": MAX_PHOTOS},
+    )
+
+
+@supplier_required
+def proposal_detail(request, pk):
+    proposal = _own_proposal(request, pk)
+    product = proposal.product
+    context = {"proposal": proposal, "events": proposal.events.select_related("by")[:30]}
+    if product is not None:
+        context.update(_availability_context(product))
+    return render(request, "fournisseur/proposition.html", context)
+
+
+def _availability_context(product):
+    """Ce que le fournisseur voit d'une fiche : statut, options, stock, prix d'achat, disponibilité.
+
+    Jamais le prix de vente, le coût de revient ni la marge (RG-ACC-02).
+    """
+    days = disponibilite.valid_days()
+    variants = list(product.variants.all())
+    for v in variants:
+        v.recent = disponibilite.is_recent(v.confirmed_at, days=days)
+    return {
+        "product": product,
+        "product_label": STATUS_LABELS[Product.Status(product.status)],
+        "product_recent": disponibilite.is_recent(product.confirmed_at, days=days),
+        "variants": variants,
+        "days": days,
+        "form": ConfirmationForm(initial={"available": "1"}),
+    }
+
+
+@supplier_required
+@require_POST
+def delete_photo(request, pk, photo_id):
+    proposal = _own_proposal(request, pk)
+    if not proposal.editable:
+        raise Http404
+    get_object_or_404(ProposalPhoto, pk=photo_id, proposal=proposal).delete()
+    messages.success(request, "Photo supprimée.")
+    return redirect("supplier:edit", pk=pk)
+
+
+@supplier_required
+def import_excel(request):
+    form = ImportForm(request.POST or None, request.FILES or None)
+    errors = []
+    if request.method == "POST" and form.is_valid():
+        try:
+            created = excel.import_proposals(form.cleaned_data["file"], request.user)
+        except excel.ImportError_ as exc:
+            errors = exc.errors
+        else:
+            messages.success(
+                request, f"{len(created)} proposition(s) importée(s). Ajoutez maintenant leurs photos."
+            )
+            return redirect("supplier:proposals")
+    return render(request, "fournisseur/import.html", {"form": form, "errors": errors})
+
+
+@supplier_required
+def excel_template(request):
+    response = HttpResponse(
+        excel.template_workbook(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = 'attachment; filename="modele-propositions.xlsx"'
+    return response
+
+
+@supplier_required
+def confirmations(request):
+    return render(
+        request,
+        "fournisseur/confirmations.html",
+        {
+            "confirmations": _pending_confirmations(request.user),
+            "form": ConfirmationForm(initial={"available": "1"}),
+        },
+    )
+
+
+@supplier_required
+@require_POST
+def confirm(request, pk):
+    """Disponibilité d'une fiche (ou d'une de ses options) : demandée ou spontanée."""
+    product = get_object_or_404(Product, pk=pk, supplier=request.user)
+    variant = None
+    if request.POST.get("variant"):
+        if not request.POST["variant"].isdigit():
+            raise Http404
+        variant = get_object_or_404(ProductVariant, pk=request.POST["variant"], product=product)
+    form = ConfirmationForm(request.POST)
+    back = request.POST.get("back") == "confirmations"
+    if not form.is_valid():
+        for error in form.errors.values():
+            messages.error(request, " ".join(error))
+    else:
+        data = form.cleaned_data
+        try:
+            services.confirm_availability(
+                product,
+                variant,
+                request.user,
+                available=data["available"],
+                stock=data["stock"],
+                price_cny=data["price_cny"],
+                note=data["note"],
+            )
+        except services.SourcingError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(
+                request,
+                "Disponibilité confirmée, merci."
+                if data["available"]
+                else "Rupture enregistrée : la vente est arrêtée et l'équipe est prévenue.",
+            )
+    if back:
+        return redirect("supplier:confirmations")
+    if hasattr(product, "proposal"):
+        return redirect("supplier:proposal", pk=product.proposal.pk)
+    return redirect("supplier:home")

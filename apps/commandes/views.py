@@ -77,7 +77,7 @@ def price_preview(request):
     variant = None
     if request.GET.get("variant", "").isdigit():
         variant = ProductVariant.objects.filter(
-            pk=request.GET["variant"], product=product, is_active=True
+            pk=request.GET["variant"], product=product, is_active=True, out_of_stock=False
         ).first()
     quantity = min(
         max(_qty(request.GET.get("quantity"), product.min_order_qty), product.min_order_qty, 1), MAX_QTY
@@ -95,7 +95,7 @@ def cart_add(request):
         if not request.POST["variant"].isdigit():
             raise Http404
         variant = get_object_or_404(
-            ProductVariant, pk=request.POST["variant"], product=product, is_active=True
+            ProductVariant, pk=request.POST["variant"], product=product, is_active=True, out_of_stock=False
         )
     quantity = max(_qty(request.POST.get("quantity"), product.min_order_qty), 1)
     cart = Cart(request)

@@ -1,0 +1,14 @@
+{# Formulaire de disponibilité d'une fiche ou d'une option. Variables : product, variant (facultatif), back. #}
+<form class="ent-confirmer" method="post" action="{% url 'supplier:confirm' product.pk %}">
+  {% csrf_token %}
+  {% if variant %}<input type="hidden" name="variant" value="{{ variant.pk }}">{% endif %}
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <fieldset class="ent-choix">
+    <legend class="sr-only">Disponibilité{% if variant %} de {{ variant.label_original }}{% endif %}</legend>
+    <label class="ent-case"><input type="radio" name="available" value="1" checked><span>Disponible</span></label>
+    <label class="ent-case"><input type="radio" name="available" value="0"><span>En rupture</span></label>
+  </fieldset>
+  <label class="field-label">Stock (pièces)<input class="field" type="number" min="0" name="stock" value="{% if variant %}{{ variant.stock }}{% else %}{{ product.stock }}{% endif %}"></label>
+  <label class="field-label">Prix d'achat actuel (CNY) <span class="help">vide si inchangé</span><input class="field" type="number" step="0.01" min="0" name="price_cny"></label>
+  <button class="btn btn-sm btn-primary" type="submit">Envoyer</button>
+</form>

@@ -1,0 +1,100 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}{{ product.name|default:product.name_original }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{{ product.name|default:product.name_original }}</h1>
+  <div class="actions">
+    {% if product.status == "published" and product.slug %}<a class="btn" href="{% url 'catalog:product' product.slug %}">Voir en ligne</a>{% endif %}
+    <a class="btn" href="{% url 'company:products' %}">Retour à la liste</a>
+  </div>
+</div>
+<p class="muted note">{{ product.reference }} · <span class="st st-{{ product.status }}">{{ product.get_status_display }}</span>{% if product.status_reason %} · {{ product.status_reason }}{% endif %}{% if proposal %} · <a class="link" href="{% url 'company:proposal' proposal.pk %}">proposition d'origine</a>{% endif %}</p>
+
+{% for c in price_reviews %}
+  <div class="alert alert-info" role="status">
+    <b>Nouveau prix d'achat annoncé :</b> ¥ {{ c.price_cny }} pour « {{ c.variant|default:product.name_original }} », par {{ c.supplier.get_short_name }} le {{ c.answered_at|date:"d/m/Y" }}. La fiche ne change pas tant que vous n'avez pas décidé.
+    {% if can_accept_price %}
+      <form method="post" action="{% url 'company:supplier_price' product.pk c.pk %}" class="ent-actions-ligne">{% csrf_token %}
+        <button class="btn btn-sm btn-primary" type="submit" name="action" value="accepter">Adopter ce prix</button>
+        <button class="btn btn-sm" type="submit" name="action" value="ecarter">Écarter</button>
+      </form>
+    {% else %}<span class="help">Décision réservée aux fonctions qui gèrent les prix.</span>{% endif %}
+  </div>
+{% endfor %}
+
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Fiche</h2>
+    {% if can_edit %}
+      <form class="ent-form" method="post" novalidate>{% csrf_token %}
+        {% for field in form %}{% include "comptes/_champ.html" %}{% endfor %}
+        <p class="help flush">Texte d'origine du fournisseur : « {{ product.name_original }} »</p>
+        {% if formset.forms %}
+          {{ formset.management_form }}
+          <fieldset class="ent-cases"><legend class="champ-libelle">Options</legend>
+            {% for f in formset %}
+              <div class="ent-option">{{ f.id }}<span class="muted">{{ f.instance.label_original }}</span>
+                <input class="field" name="{{ f.label.html_name }}" value="{{ f.label.value|default:'' }}" maxlength="120" aria-label="Libellé en français – {{ f.instance.label_original }}">
+                <label class="ent-case">{{ f.is_active }}<span>En vente</span></label>
+              </div>
+            {% endfor %}
+          </fieldset>
+        {% endif %}
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer la fiche</button></div>
+      </form>
+    {% else %}
+      <dl class="ent-chiffres">
+        <div><dt>Catégorie</dt><dd>{{ product.category|default:"—" }}</dd></div>
+        <div><dt>Code SH</dt><dd>{{ product.hs_code|default:"—" }}</dd></div>
+      </dl>
+      <p>{{ product.description|linebreaksbr }}</p>
+    {% endif %}
+  </section>
+
+  <div>
+    {% if transitions %}
+    <section class="card ent-bloc">
+      <h2>Statut</h2>
+      <form class="ent-form" method="post" action="{% url 'company:product_status' product.pk %}">{% csrf_token %}
+        <label class="field-label" for="note">Motif <span class="help">(obligatoire pour retirer, refuser ou renvoyer)</span></label>
+        <input class="field" id="note" name="note" maxlength="255">
+        <div class="form-actions">{% for t in transitions %}<button class="btn{% if t.value == 'published' or t.value == 'priced' %} btn-primary{% endif %}" type="submit" name="to_status" value="{{ t.value }}">{{ t.label }}</button>{% endfor %}</div>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card ent-bloc spaced">
+      <h2>Disponibilité</h2>
+      <p class="muted">Valable {{ days }} jours. {% if not supplier %}Cette fiche n'a pas de fournisseur avec un espace : la disponibilité ne peut pas être demandée en ligne.{% endif %}</p>
+      {% if variants %}
+        <ul class="ent-liste">
+          {% for v in variants %}
+            <li><span>{{ v }}{% if not v.is_active %} <span class="muted">(hors vente)</span>{% endif %}</span>
+              <span>{% if v.out_of_stock %}<span class="bad">Rupture</span>{% elif v.recent %}<span class="good">Confirmée le {{ v.confirmed_at|date:"d/m/Y" }}</span>{% else %}<span class="muted">À confirmer</span>{% endif %} · stock {{ v.stock }}</span>
+              {% if can_edit and supplier %}<form method="post" action="{% url 'company:request_confirmation' product.pk %}">{% csrf_token %}<input type="hidden" name="variant" value="{{ v.pk }}"><button class="link-btn" type="submit">Demander une confirmation</button></form>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>{% if product_recent %}<span class="good">Confirmée le {{ product.confirmed_at|date:"d/m/Y" }}</span>{% else %}<span class="muted">À confirmer</span>{% endif %} · stock {{ product.stock }}</p>
+        {% if can_edit and supplier %}<form method="post" action="{% url 'company:request_confirmation' product.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">Demander une confirmation</button></form>{% endif %}
+      {% endif %}
+      {% if pending %}<p class="help">En attente de réponse : {% for c in pending %}{{ c.variant|default:"produit" }} (depuis le {{ c.requested_at|date:"d/m" }}){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    </section>
+
+    {% if see_prices %}
+    <section class="card ent-bloc spaced">
+      <h2>Prix</h2>
+      <dl class="ent-chiffres">
+        <div><dt>Prix d'achat</dt><dd>¥ {{ product.price_cny }}</dd></div>
+        <div><dt>Prix de vente</dt><dd>{% if product.price_xof %}{{ product.price_xof|fcfa }}{% else %}pas encore calculé{% endif %}</dd></div>
+      </dl>
+      <h3>Historique</h3>
+      <ul class="ent-liste">
+        {% for h in history %}<li><span>{% if h.variant %}{{ h.variant }} : {% endif %}{% if h.price_cny is not None %}¥ {{ h.price_cny }}{% endif %}{% if h.price_cny is not None and h.price_xof %} · {% endif %}{% if h.price_xof %}{{ h.price_xof|fcfa }}{% endif %}</span><span class="muted">{{ h.created_at|date:"d/m/Y H:i" }} · {{ h.get_source_display }} · {{ h.changed_by.get_short_name|default:"automatique" }}</span></li>{% empty %}<li class="muted">Aucun prix enregistré.</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

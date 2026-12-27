@@ -150,6 +150,12 @@ class PricingSettings(VersionedSetting):
         default=5,
         help_text=_("Ajouté au transit pour le délai d’arrivée estimé."),
     )
+    availability_days = models.PositiveSmallIntegerField(
+        _("validité d’une confirmation de disponibilité (jours)"),
+        default=7,
+        validators=[MinValueValidator(1)],
+        help_text=_("Au-delà, la variante doit être reconfirmée par le fournisseur (RG-DEV-01, RG-DEV-06)."),
+    )
 
     class Meta(VersionedSetting.Meta):
         verbose_name = _("paramètres de prix")

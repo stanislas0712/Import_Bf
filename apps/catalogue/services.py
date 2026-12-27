@@ -1,7 +1,10 @@
 """Circuit d'une fiche produit et recalcul des prix.
 
-Proposée → En révision → Prix calculé → Publiée ⇄ Suspendue
+Proposée → En révision → Prix calculé → Publiée ⇄ Suspendue → Retirée
                 ↘ Refusée / renvoyée au gestionnaire
+
+Une fiche créée depuis une proposition du fournisseur (apps/sourcing) commence « En révision ».
+Chaque nouveau prix d'achat ou de vente est inscrit dans PriceHistory (RG-CAT-04).
 """
 
 import logging
@@ -12,7 +15,7 @@ from django.utils.text import slugify
 
 from apps.journal import services as journal
 
-from .models import Product, ProductStatusLog
+from .models import PriceHistory, Product, ProductStatusLog
 from .pricing import PricingContext, PricingError, compute_price
 
 logger = logging.getLogger(__name__)
@@ -23,14 +26,21 @@ ALLOWED_TRANSITIONS = {
     S.PROPOSED: {S.IN_REVIEW, S.REJECTED},
     S.IN_REVIEW: {S.PRICED, S.PROPOSED, S.REJECTED},
     S.PRICED: {S.PUBLISHED, S.IN_REVIEW},
-    S.PUBLISHED: {S.SUSPENDED},
-    S.SUSPENDED: {S.PUBLISHED, S.IN_REVIEW},
+    S.PUBLISHED: {S.SUSPENDED, S.WITHDRAWN},
+    S.SUSPENDED: {S.PUBLISHED, S.IN_REVIEW, S.WITHDRAWN},
     S.REJECTED: {S.PROPOSED},
+    S.WITHDRAWN: {S.IN_REVIEW},
 }
 
 # Passages décidés par l'agence que le gestionnaire doit comprendre : motif obligatoire,
 # affiché dans son espace.
-REASON_REQUIRED = {(S.IN_REVIEW, S.PROPOSED), (S.PROPOSED, S.REJECTED), (S.IN_REVIEW, S.REJECTED)}
+REASON_REQUIRED = {
+    (S.IN_REVIEW, S.PROPOSED),
+    (S.PROPOSED, S.REJECTED),
+    (S.IN_REVIEW, S.REJECTED),
+    (S.PUBLISHED, S.WITHDRAWN),
+    (S.SUSPENDED, S.WITHDRAWN),
+}
 
 # Statuts dont le prix suit automatiquement les changements de taux et de paramètres.
 REPRICED_STATUSES = (S.PRICED, S.PUBLISHED, S.SUSPENDED)
@@ -40,8 +50,27 @@ class TransitionError(Exception):
     pass
 
 
-def apply_price(product: Product, ctx: PricingContext) -> int | None:
-    """Calcule et enregistre le prix du produit et de ses variantes. Renvoie l'ancien prix."""
+def record_price(product, variant=None, *, price_cny=None, price_xof=None, source, by=None, note=""):
+    """Inscrit un nouveau prix dans l'historique (RG-CAT-04)."""
+    if price_cny is None and price_xof is None:
+        return None
+    return PriceHistory.objects.create(
+        product=product,
+        variant=variant,
+        price_cny=price_cny,
+        price_xof=price_xof,
+        source=source,
+        changed_by=by,
+        note=note[:255],
+    )
+
+
+def apply_price(product: Product, ctx: PricingContext, by=None) -> int | None:
+    """Calcule et enregistre le prix du produit et de ses variantes. Renvoie l'ancien prix.
+
+    Chaque prix de vente qui change est inscrit dans l'historique, avec son auteur
+    (aucun pour un recalcul automatique après un changement de taux ou de paramètres).
+    """
     old_price = product.price_xof
     dims = (product.length_cm, product.width_cm, product.height_cm)
     result = compute_price(
@@ -57,19 +86,33 @@ def apply_price(product: Product, ctx: PricingContext) -> int | None:
     product.estimated_days_min = result.days_min
     product.estimated_days_max = result.days_max
     product.priced_at = timezone.now()
+    if product.price_xof != old_price:
+        record_price(
+            product, price_cny=product.price_cny, price_xof=product.price_xof, source="calculation", by=by
+        )
 
     for variant in product.variants.all():
-        if variant.price_cny is None:
-            variant.price_xof = None
+        old_variant_price = variant.price_xof
+        if variant.price_cny is None and variant.weight_kg is None:
+            variant.price_xof = None  # même prix que le produit
         else:
             variant.price_xof = compute_price(
-                price_cny=variant.price_cny,
-                weight_kg=product.weight_kg,
+                price_cny=variant.price_cny if variant.price_cny is not None else product.price_cny,
+                weight_kg=variant.weight_kg if variant.weight_kg is not None else product.weight_kg,
                 dimensions_cm=dims,
                 category=product.category,
                 ctx=ctx,
             ).price_xof
         variant.save(update_fields=["price_xof"])
+        if variant.price_xof is not None and variant.price_xof != old_variant_price:
+            record_price(
+                product,
+                variant,
+                price_cny=variant.price_cny,
+                price_xof=variant.price_xof,
+                source="calculation",
+                by=by,
+            )
     return old_price
 
 
@@ -118,7 +161,7 @@ def change_status(
         if product.category_id is None:
             raise TransitionError("Choisir une catégorie avant de calculer le prix.")
         try:
-            apply_price(product, ctx or PricingContext.load())
+            apply_price(product, ctx or PricingContext.load(), by=by)
         except PricingError as exc:
             raise TransitionError(str(exc)) from exc
         product.price_alert = False
@@ -132,7 +175,7 @@ def change_status(
         product.reviewed_by = by
 
     product.status = to_status
-    product.status_reason = note if to_status in (S.PROPOSED, S.REJECTED, S.SUSPENDED) else ""
+    product.status_reason = note if to_status in (S.PROPOSED, S.REJECTED, S.SUSPENDED, S.WITHDRAWN) else ""
     product.save()
     ProductStatusLog.objects.create(
         product=product, from_status=from_status, to_status=to_status, changed_by=by, note=note

@@ -92,7 +92,10 @@ class Cart:
             .prefetch_related("price_tiers", "images")
         }
         variant_ids = {line["variant"] for line in self.data.values() if line["variant"]}
-        variants = {v.pk: v for v in ProductVariant.objects.filter(pk__in=variant_ids, is_active=True)}
+        variants = {
+            v.pk: v
+            for v in ProductVariant.objects.filter(pk__in=variant_ids, is_active=True, out_of_stock=False)
+        }
         result, stale = [], []
         for key, line in self.data.items():
             product = products.get(line["product"])

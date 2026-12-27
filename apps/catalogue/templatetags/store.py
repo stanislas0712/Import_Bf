@@ -69,6 +69,7 @@ PRODUCT_STATUS_ICONS = {
     "published": "store",
     "suspended": "circle-pause",
     "rejected": "circle-xmark",
+    "withdrawn": "ban",
 }
 EXTRA_ICONS = {
     "check",

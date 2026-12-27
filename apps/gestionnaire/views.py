@@ -38,6 +38,7 @@ STATUS_LABELS = {
     S.PUBLISHED: "En ligne",
     S.SUSPENDED: "Suspendue",
     S.REJECTED: "Refusée",
+    S.WITHDRAWN: "Retirée",
 }
 EDITABLE = (S.PROPOSED, S.REJECTED)
 

@@ -4,7 +4,8 @@
 {% block home_url %}{% url 'company:dashboard' %}{% endblock %}
 {% block nav %}{% with here=request.resolver_match.url_name %}
   <a href="{% url 'company:dashboard' %}"{% if here == "dashboard" %} aria-current="page"{% endif %}>Tableau de bord</a>
-  {% if perms.catalog.change_product and user.role == "manager" %}<a href="{% url 'manager:dashboard' %}">Fiches produits</a>{% endif %}
+  {% if perms.sourcing.view_productproposal %}<a href="{% url 'company:proposals' %}"{% if here == "proposals" or here == "proposal" %} aria-current="page"{% endif %}>Propositions</a>{% endif %}
+  {% if perms.catalog.view_product %}<a href="{% url 'company:products' %}"{% if here == "products" or here == "product" %} aria-current="page"{% endif %}>Fiches</a>{% endif %}
   {% if perms.accounts.view_user %}<a href="{% url 'company:users' %}"{% if here == "users" or here == "user" or here == "user_create" %} aria-current="page"{% endif %}>Utilisateurs</a>{% endif %}
   {% if perms.audit.view_auditlog %}<a href="{% url 'company:audit' %}"{% if here == "audit" %} aria-current="page"{% endif %}>Journal d'audit</a>{% endif %}
   <a href="{% url 'admin:index' %}">Administration</a>

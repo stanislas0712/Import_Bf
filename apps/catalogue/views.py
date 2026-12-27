@@ -205,7 +205,9 @@ def product_list(request, slug=None):
 def product_detail(request, slug):
     product = (
         published_products()
-        .prefetch_related(Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True)))
+        .prefetch_related(
+            Prefetch("variants", queryset=ProductVariant.objects.filter(is_active=True, out_of_stock=False))
+        )
         .filter(slug=slug)
         .first()
     )

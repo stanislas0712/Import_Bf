@@ -1,0 +1,44 @@
+{% extends "fournisseur/base.html" %}{% load store %}
+{% block title %}Mes produits{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Mes produits</h1>
+  <div class="actions">
+    <a class="btn btn-outline" href="{% url 'supplier:import' %}">{% icon "download" "icon-sm" %}Import Excel</a>
+    <a class="btn btn-primary" href="{% url 'supplier:new' %}">+ Proposer un produit</a>
+  </div>
+</div>
+
+<form class="ent-filtres" method="get">
+  <label class="sr-only" for="statut">Statut</label>
+  <select class="field" id="statut" name="statut">
+    <option value="">Tous les statuts</option>
+    {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filtrer</button>
+</form>
+
+<div class="card table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Prix d'achat CNY</th><th>Stock</th><th>Statut</th></tr></thead>
+    <tbody>
+      {% for p in proposals %}
+        {% with cover=p.photos.all|first %}
+        <tr>
+          <td class="cell-photo">{% if cover %}<img src="{{ cover.image.url }}" alt="" width="52" height="52" loading="lazy">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}Sans photo</span>{% endif %}</td>
+          <td class="name"><a href="{% url 'supplier:proposal' p.pk %}">{{ p.name }}</a><div class="sub">{{ p.updated_at|date:"d/m/Y" }}</div>{% if p.review_note and p.editable %}<div class="reason">{{ p.review_note }}</div>{% endif %}</td>
+          <td data-label="Prix d'achat CNY">¥ {{ p.price_cny }}</td>
+          <td data-label="Stock">{{ p.stock }}</td>
+          <td data-label="Statut"><span class="st st-{{ p.status }}">{{ p.get_status_display }}</span></td>
+        </tr>
+        {% endwith %}
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">
+          {% if status %}Aucune proposition avec ce statut. <a class="link" href="?">Voir toutes</a>
+          {% else %}<b>Aucune proposition pour le moment.</b><br><a class="btn btn-primary spaced" href="{% url 'supplier:new' %}">Proposer un premier produit</a>{% endif %}
+        </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

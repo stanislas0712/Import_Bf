@@ -1,0 +1,59 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}{{ proposal.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{{ proposal.name }}</h1>
+  <div class="actions">
+    {% if proposal.product %}<a class="btn btn-primary" href="{% url 'company:product' proposal.product.pk %}">Voir la fiche</a>{% endif %}
+    <a class="btn" href="{% url 'company:proposals' %}">Retour à la liste</a>
+  </div>
+</div>
+
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Proposition <span class="st st-{{ proposal.status }}">{{ proposal.get_status_display }}</span></h2>
+    <dl class="ent-chiffres">
+      <div><dt>Fournisseur</dt><dd>{{ proposal.supplier.get_full_name|default:proposal.supplier.email }}</dd></div>
+      <div><dt>Prix d'achat</dt><dd>¥ {{ proposal.price_cny }}</dd></div>
+      <div><dt>Commande minimum</dt><dd>{{ proposal.min_order_qty }}</dd></div>
+      <div><dt>Stock déclaré</dt><dd>{{ proposal.stock }}</dd></div>
+      <div><dt>Poids</dt><dd>{{ proposal.weight_kg }} kg</dd></div>
+      <div><dt>Dimensions</dt><dd>{{ proposal.length_cm }} × {{ proposal.width_cm }} × {{ proposal.height_cm }} cm</dd></div>
+    </dl>
+    {% if proposal.description %}<p>{{ proposal.description|linebreaksbr }}</p>{% endif %}
+    <div class="photos">{% for photo in proposal.photos.all %}<a href="{{ photo.image.url }}"><img src="{{ photo.image.url }}" alt="Photo {{ forloop.counter }}" width="120" height="120" loading="lazy"></a>{% empty %}<p class="muted">Aucune photo : demandez un complément avant d'accepter.</p>{% endfor %}</div>
+    {% with options=proposal.variants.all %}{% if options %}
+      <h3>Options</h3>
+      <ul class="ent-liste">{% for o in options %}<li><span>{{ o.label }}</span><span class="muted">stock {{ o.stock }}{% if o.price_cny is not None %} · ¥ {{ o.price_cny }}{% endif %}{% if o.weight_kg is not None %} · {{ o.weight_kg }} kg{% endif %}</span></li>{% endfor %}</ul>
+    {% endif %}{% endwith %}
+  </section>
+
+  <div>
+    {% if decidable and perms.sourcing.change_productproposal %}
+    <section class="card ent-bloc">
+      <h2>Décision</h2>
+      {% if proposal.status == "proposed" %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="examiner"><button class="btn" type="submit">Prendre en charge</button> <span class="help">Le fournisseur ne peut plus la modifier pendant l'examen.</span></form>
+      {% endif %}
+      {% if perms.catalog.add_product %}
+        <form method="post" class="spaced">{% csrf_token %}<input type="hidden" name="action" value="accepter"><button class="btn btn-primary" type="submit">Accepter et créer la fiche</button></form>
+      {% endif %}
+      <form method="post" class="ent-form spaced">{% csrf_token %}
+        <label class="field-label" for="note">Motif (complément ou refus)</label>
+        <textarea class="field" id="note" name="note" rows="3" maxlength="500" placeholder="Ex. : photo du carton, poids exact…"></textarea>
+        <div class="form-actions">
+          <button class="btn" type="submit" name="action" value="complement">Demander un complément</button>
+          <button class="btn" type="submit" name="action" value="refuser">Refuser</button>
+        </div>
+      </form>
+    </section>
+    {% elif proposal.review_note %}
+    <section class="card ent-bloc"><h2>Motif envoyé</h2><p>{{ proposal.review_note }}</p></section>
+    {% endif %}
+    <section class="card ent-bloc spaced">
+      <h2>Historique</h2>
+      <ul class="ent-liste">{% for e in events %}<li><span>{{ e.get_to_status_display }}</span><span class="muted">{{ e.created_at|date:"d/m/Y H:i" }} · {{ e.by.get_short_name|default:"—" }}{% if e.note %} · {{ e.note }}{% endif %}</span></li>{% empty %}<li class="muted">Aucune étape.</li>{% endfor %}</ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

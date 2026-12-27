@@ -20,7 +20,8 @@ def test_manager_templates_have_no_inline_style():
 
 def test_status_tiles_show_counts_and_the_active_filter(sclient, product):  # noqa: F811
     html = sclient.get("/gestionnaire/", {"status": S.PROPOSED}).content.decode()
-    assert html.count('<a class="tile') == 7
+    # « Toutes » + 7 statuts : le cahier v2 (§ 4, étape 6) ajoute « Retirée ».
+    assert html.count('<a class="tile') == 8
     assert 'class="tile tile-proposed active" href="?status=proposed" aria-current="page"' in html
     assert "<b>1</b><span>Proposée</span>" in html
 

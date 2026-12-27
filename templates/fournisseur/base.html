@@ -1,0 +1,9 @@
+{% extends "espaces/base.html" %}
+{% block espace %}Espace fournisseur{% endblock %}
+{% block espace_titre %}Espace fournisseur{% endblock %}
+{% block home_url %}{% url 'supplier:home' %}{% endblock %}
+{% block nav %}{% with here=request.resolver_match.url_name %}
+  <a href="{% url 'supplier:home' %}"{% if here == "home" %} aria-current="page"{% endif %}>Accueil</a>
+  <a href="{% url 'supplier:proposals' %}"{% if here == "proposals" or here == "proposal" or here == "new" or here == "edit" or here == "import" %} aria-current="page"{% endif %}>Mes produits</a>
+  <a href="{% url 'supplier:confirmations' %}"{% if here == "confirmations" %} aria-current="page"{% endif %}>Confirmations demandées</a>
+{% endwith %}{% endblock %}

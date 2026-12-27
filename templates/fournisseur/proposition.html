@@ -1,0 +1,61 @@
+{% extends "fournisseur/base.html" %}{% load store %}
+{% block title %}{{ proposal.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{{ proposal.name }}</h1>
+  <div class="actions">
+    {% if proposal.editable %}<a class="btn btn-primary" href="{% url 'supplier:edit' proposal.pk %}">Modifier et renvoyer</a>{% endif %}
+    <a class="btn" href="{% url 'supplier:proposals' %}">Retour à la liste</a>
+  </div>
+</div>
+{% if proposal.review_note and proposal.editable %}<div class="alert alert-error">{{ proposal.get_status_display }} : {{ proposal.review_note }}</div>{% endif %}
+
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Proposition <span class="st st-{{ proposal.status }}">{{ proposal.get_status_display }}</span></h2>
+    <dl class="ent-chiffres">
+      <div><dt>Prix d'achat</dt><dd>¥ {{ proposal.price_cny }}</dd></div>
+      <div><dt>Commande minimum</dt><dd>{{ proposal.min_order_qty }}</dd></div>
+      <div><dt>Stock déclaré</dt><dd>{{ proposal.stock }}</dd></div>
+      <div><dt>Poids</dt><dd>{{ proposal.weight_kg }} kg</dd></div>
+      <div><dt>Dimensions</dt><dd>{{ proposal.length_cm }} × {{ proposal.width_cm }} × {{ proposal.height_cm }} cm</dd></div>
+    </dl>
+    {% if proposal.description %}<p>{{ proposal.description|linebreaksbr }}</p>{% endif %}
+    <div class="photos">{% for photo in proposal.photos.all %}<img src="{{ photo.image.url }}" alt="" width="120" height="120" loading="lazy">{% empty %}<p class="muted">Aucune photo : ajoutez-en en modifiant la proposition.</p>{% endfor %}</div>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Historique</h2>
+    <ul class="ent-liste">
+      {% for e in events %}<li><span>{{ e.get_to_status_display }}</span><span class="muted">{{ e.created_at|date:"d/m/Y H:i" }}{% if e.note %} · {{ e.note }}{% endif %}</span></li>{% empty %}<li class="muted">Aucune étape.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+
+{% if product %}
+<section class="card ent-bloc spaced">
+  <h2>Fiche produit <span class="st st-{{ product.status }}">{{ product_label }}</span></h2>
+  <p class="muted note">Confirmez la disponibilité au moins tous les {{ days }} jours : au-delà, la commande passe par un devis. Une rupture arrête aussitôt la vente.</p>
+  {% if variants %}
+    <div class="table-wrap">
+      <table class="table sc-table ent-table">
+        <thead><tr><th>Option</th><th>Prix d'achat CNY</th><th>Stock</th><th>Disponibilité</th><th>Confirmer</th></tr></thead>
+        <tbody>
+          {% for v in variants %}
+            <tr>
+              <td class="name">{{ v.label_original }}</td>
+              <td data-label="Prix d'achat CNY">¥ {% if v.price_cny is not None %}{{ v.price_cny }}{% else %}{{ product.price_cny }}{% endif %}</td>
+              <td data-label="Stock">{{ v.stock }}</td>
+              <td data-label="Disponibilité">{% if v.out_of_stock %}<span class="bad">Rupture</span>{% elif v.recent %}<span class="good">Confirmée le {{ v.confirmed_at|date:"d/m/Y" }}</span>{% else %}<span class="muted">À confirmer</span>{% endif %}</td>
+              <td data-label="Confirmer">{% include "fournisseur/_confirmer.html" with variant=v %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Stock : <b>{{ product.stock }}</b> · {% if product_recent %}<span class="good">confirmée le {{ product.confirmed_at|date:"d/m/Y" }}</span>{% else %}<span class="muted">disponibilité à confirmer</span>{% endif %}</p>
+    {% include "fournisseur/_confirmer.html" %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

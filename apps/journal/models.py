@@ -19,6 +19,8 @@ class AuditLog(models.Model):
         REPRICE = "reprice", _("Recalcul des prix")
         PRODUCT_STATUS = "product_status", _("Statut d’un produit")
         PRODUCT_EDIT = "product_edit", _("Modification d’un produit")
+        PROPOSAL = "proposal", _("Proposition d’un fournisseur")
+        PURCHASE_PRICE = "purchase_price", _("Prix d’achat du fournisseur")
         ORDER_STATUS = "order_status", _("Statut d’une commande")
         USER_RIGHTS = "user_rights", _("Rôle ou droits d’un compte")
         GROUP_RIGHTS = "group_rights", _("Droits d’une fonction (groupe)")
