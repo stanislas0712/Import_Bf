@@ -16,7 +16,7 @@ from django.utils.text import slugify
 from apps.journal import services as journal
 
 from .models import PriceHistory, Product, ProductStatusLog
-from .pricing import PricingContext, PricingError, compute_price
+from .pricing import PricingContext, PricingError, compute_price, is_final
 
 logger = logging.getLogger(__name__)
 
@@ -65,44 +65,55 @@ def record_price(product, variant=None, *, price_cny=None, price_xof=None, sourc
     )
 
 
-def apply_price(product: Product, ctx: PricingContext, by=None) -> int | None:
-    """Calcule et enregistre le prix du produit et de ses variantes. Renvoie l'ancien prix.
-
-    Chaque prix de vente qui change est inscrit dans l'historique, avec son auteur
-    (aucun pour un recalcul automatique après un changement de taux ou de paramètres).
-    """
-    old_price = product.price_xof
+def compute_product_pricing(product: Product, ctx: PricingContext) -> dict:
+    """Calcule le prix du produit et de ses variantes, sans rien enregistrer."""
     dims = (product.length_cm, product.width_cm, product.height_cm)
-    result = compute_price(
-        price_cny=product.price_cny,
-        weight_kg=product.weight_kg,
-        dimensions_cm=dims,
-        category=product.category,
-        ctx=ctx,
-    )
-    product.price_xof = result.price_xof
-    product.estimated_cost_xof = result.cost_xof
-    product.pricing_breakdown = result.breakdown
-    product.estimated_days_min = result.days_min
-    product.estimated_days_max = result.days_max
+    common = {
+        "dimensions_cm": dims,
+        "category": product.category,
+        "ctx": ctx,
+        "hs_code": product.hs_code,
+        "china_transport_cny": product.china_transport_cny,
+    }
+    result = compute_price(price_cny=product.price_cny, weight_kg=product.weight_kg, **common)
+    variants = {}
+    for variant in product.variants.all():
+        if variant.price_cny is None and variant.weight_kg is None:
+            variants[variant.pk] = None  # même prix que le produit
+        else:
+            variants[variant.pk] = compute_price(
+                price_cny=variant.price_cny if variant.price_cny is not None else product.price_cny,
+                weight_kg=variant.weight_kg if variant.weight_kg is not None else product.weight_kg,
+                **common,
+            ).price_xof
+    return {
+        "price_xof": result.price_xof,
+        "cost_xof": result.cost_xof,
+        "breakdown": result.breakdown,
+        "days_min": result.days_min,
+        "days_max": result.days_max,
+        "variants": {str(pk): price for pk, price in variants.items()},
+    }
+
+
+def save_product_pricing(product: Product, pricing: dict, by=None) -> int | None:
+    """Enregistre un calcul ; chaque prix de vente qui change va dans l'historique (RG-CAT-04),
+    avec son auteur (aucun pour un recalcul automatique). Renvoie l'ancien prix."""
+    old_price = product.price_xof
+    product.price_xof = pricing["price_xof"]
+    product.estimated_cost_xof = pricing["cost_xof"]
+    product.pricing_breakdown = pricing["breakdown"]
+    product.estimated_days_min = pricing["days_min"]
+    product.estimated_days_max = pricing["days_max"]
     product.priced_at = timezone.now()
+    product.pending_pricing = {}
     if product.price_xof != old_price:
         record_price(
             product, price_cny=product.price_cny, price_xof=product.price_xof, source="calculation", by=by
         )
-
     for variant in product.variants.all():
         old_variant_price = variant.price_xof
-        if variant.price_cny is None and variant.weight_kg is None:
-            variant.price_xof = None  # même prix que le produit
-        else:
-            variant.price_xof = compute_price(
-                price_cny=variant.price_cny if variant.price_cny is not None else product.price_cny,
-                weight_kg=variant.weight_kg if variant.weight_kg is not None else product.weight_kg,
-                dimensions_cm=dims,
-                category=product.category,
-                ctx=ctx,
-            ).price_xof
+        variant.price_xof = pricing["variants"].get(str(variant.pk))
         variant.save(update_fields=["price_xof"])
         if variant.price_xof is not None and variant.price_xof != old_variant_price:
             record_price(
@@ -114,6 +125,49 @@ def apply_price(product: Product, ctx: PricingContext, by=None) -> int | None:
                 by=by,
             )
     return old_price
+
+
+def apply_price(product: Product, ctx: PricingContext, by=None) -> int | None:
+    """Calcule et enregistre le prix du produit et de ses variantes. Renvoie l'ancien prix."""
+    return save_product_pricing(product, compute_product_pricing(product, ctx), by=by)
+
+
+@transaction.atomic
+def validate_pending_price(product: Product, by) -> Product:
+    """RG-PRX-02 : l'entreprise adopte le nouveau prix calculé (recalculé avec les paramètres du jour)."""
+    product = Product.objects.select_for_update().get(pk=product.pk)
+    if not product.pending_pricing:
+        raise TransitionError("Aucun nouveau prix en attente.")
+    old = product.price_xof
+    try:
+        apply_price(product, PricingContext.load(), by=by)
+    except PricingError as exc:
+        raise TransitionError(str(exc)) from exc
+    product.price_alert = False
+    product.save()
+    journal.record(
+        journal.Action.REPRICE, actor=by, obj=product, changes={"price_xof": [old, product.price_xof]}
+    )
+    return product
+
+
+@transaction.atomic
+def keep_current_price(product: Product, by, note="") -> Product:
+    """RG-PRX-02 : l'entreprise garde le prix actuel ; le nouveau calcul est écarté."""
+    product = Product.objects.select_for_update().get(pk=product.pk)
+    if not product.pending_pricing:
+        raise TransitionError("Aucun nouveau prix en attente.")
+    proposed = product.pending_pricing.get("price_xof")
+    product.pending_pricing, product.price_alert = {}, False
+    product.save(update_fields=["pending_pricing", "price_alert", "updated_at"])
+    journal.record(
+        journal.Action.REPRICE,
+        actor=by,
+        obj=product,
+        changes={"pending_price_xof": [proposed, None]},
+        note=note or "Prix actuel conservé",
+    )
+    return product
 
 
 def unique_product_slug(product: Product) -> str:
@@ -134,6 +188,15 @@ def _check_can_publish(product: Product, require_photo: bool = True):
         missing.append("prix calculé")
     if require_photo and not product.images.exists():
         missing.append("au moins une photo")
+    # RG-PRX-05 : sans poids, code SH ou tarif de fret, le prix ne serait pas définitif.
+    if product.weight_kg is None:
+        missing.append("poids")
+    if not product.hs_code:
+        missing.append("code SH")
+    elif product.price_xof is not None and not is_final(product.pricing_breakdown):
+        missing.append("prix recalculé avec le taux du code SH")
+    if product.pending_pricing:
+        missing.append("validation du nouveau prix calculé")
     if missing:
         raise TransitionError("Impossible de publier : " + ", ".join(missing) + ".")
 
@@ -190,8 +253,9 @@ def change_status(
 def reprice_products(queryset=None):
     """Recalcule les prix après un changement de taux, de fret ou de paramètres.
 
-    Signale (price_alert) les produits dont le prix varie au-delà du seuil, et ceux qui
-    n'ont pas pu être recalculés (ex. dimensions absentes en fret maritime) : ces derniers
+    Un prix qui varie au-delà du seuil n'est pas appliqué : il attend la validation de
+    l'entreprise (pending_pricing, RG-PRX-02). Sont aussi signalés ceux qui n'ont pas pu
+    être recalculés (ex. dimensions absentes en fret maritime) : ces derniers
     gardent leur prix et ne bloquent pas le reste du catalogue.
     Renvoie la liste des produits signalés.
     """
@@ -203,11 +267,17 @@ def reprice_products(queryset=None):
     for product in queryset.select_related("category").prefetch_related("variants"):
         try:
             with transaction.atomic():
-                old = apply_price(product, ctx)
-                if old and abs(product.price_xof - old) / old > threshold:
+                pricing = compute_product_pricing(product, ctx)
+                old = product.price_xof
+                if old and abs(pricing["price_xof"] - old) / old > threshold:
+                    # RG-PRX-02 : au-delà du seuil, le prix attend la validation de l'entreprise.
+                    product.pending_pricing = pricing
                     product.price_alert = True
+                    product.save(update_fields=["pending_pricing", "price_alert", "updated_at"])
                     alerts.append(product)
-                product.save()
+                else:
+                    save_product_pricing(product, pricing)
+                    product.save()
         except PricingError as exc:
             logger.warning("Prix de %s non recalculé : %s", product.reference, exc)
             Product.objects.filter(pk=product.pk).update(price_alert=True)

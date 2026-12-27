@@ -51,6 +51,8 @@ DOMAINS = {
         "backoffice.exchangeratequote",
         "backoffice.freightrate",
         "backoffice.pricingsettings",
+        "backoffice.hscode",
+        "backoffice.dutyrate",
         "catalog.productpricetier",
         # Accepter un nouveau prix d'achat annoncé par le fournisseur : « prix » en écriture.
         "catalog.pricehistory",
@@ -61,6 +63,8 @@ DOMAINS = {
         "orders.orderstatuslog",
         "orders.invoice",
         "orders.creditnote",
+        "orders.quotation",
+        "orders.quotationline",
     ],
     "paiements": [
         "payments.payment",

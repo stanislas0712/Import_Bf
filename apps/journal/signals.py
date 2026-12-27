@@ -8,7 +8,7 @@ from django.dispatch import receiver
 from django.forms.models import model_to_dict
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
-from apps.backoffice.models import ExchangeRate, FreightRate, PricingSettings
+from apps.backoffice.models import DutyRate, ExchangeRate, FreightRate, PricingSettings
 from apps.comptes.confidentialite import mask_login
 
 from .services import Action, diff, record
@@ -17,10 +17,13 @@ from .services import Action, diff, record
 @receiver(post_save, sender=ExchangeRate)
 @receiver(post_save, sender=FreightRate)
 @receiver(post_save, sender=PricingSettings)
+@receiver(post_save, sender=DutyRate)
 def log_pricing_setting(sender, instance, created, **kwargs):
     if not created:
         return
     filters = {"mode": instance.mode} if sender is FreightRate else {}
+    if sender is DutyRate:
+        filters = {"hs_code": instance.hs_code_id}
     previous = sender.objects.filter(**filters).exclude(pk=instance.pk).order_by("-created_at", "-pk").first()
     exclude = {"id", "created_at", "created_by", "note"}
 

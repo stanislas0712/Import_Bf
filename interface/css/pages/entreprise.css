@@ -1,6 +1,7 @@
 /* Espaces entreprise et fournisseur : reprend la mise en page de l'espace gestionnaire. */
 @import "./gestionnaire.css";
 @import "./compte.css";
+@import "./espace.css";
 
 .ent-grille { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: var(--sp-4); }
 .ent-deux { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: var(--sp-4); }
@@ -46,6 +47,9 @@
 .st-needs_info { background: var(--warning-soft); color: var(--warning); }
 .st-accepted { background: var(--success-soft); color: var(--success); }
 .st-withdrawn { background: var(--surface-3); color: var(--text-3); }
+.st-requested { background: var(--warning-soft); color: var(--warning); }
+.st-sent { background: var(--brand-soft); color: var(--brand-text); }
+.st-expired, .st-cancelled { background: var(--surface-3); color: var(--text-3); }
 .ent-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: var(--sp-2); align-items: center; }
 .ent-confirmer { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-end; }
 .ent-confirmer .field { width: 8rem; }

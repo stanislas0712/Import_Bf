@@ -1,40 +1,49 @@
 {% extends "entreprise/base.html" %}{% load store %}
 {% block title %}Propositions{% endblock %}
 {% block content %}
-<div class="page-head"><h1 class="page-title">Propositions des fournisseurs</h1></div>
-<p class="muted note">Accepter crée la fiche produit sans ressaisie. Demander un complément ou refuser exige un motif, que le fournisseur lira.</p>
+<div class="page-head">
+  <div><h1 class="page-title">Propositions des fournisseurs</h1><p class="muted note">Accepter crée la fiche produit sans ressaisie. Un complément ou un refus exige un motif, que le fournisseur lira.</p></div>
+</div>
+{% include "espaces/_tuiles.html" %}
 
-<form class="ent-filtres" method="get" role="search">
-  <label class="sr-only" for="q">Rechercher</label>
-  <input class="field" id="q" name="q" value="{{ q }}" placeholder="Produit ou fournisseur">
-  <label class="sr-only" for="statut">Statut</label>
-  <select class="field" id="statut" name="statut">
-    <option value="a_examiner"{% if status == "a_examiner" %} selected{% endif %}>À examiner</option>
-    <option value=""{% if not status %} selected{% endif %}>Tous les statuts</option>
-    {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select>
-  <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
-</form>
-
-<div class="card table-wrap">
+<section class="card esp-liste" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Liste des propositions</h2>
+    <form class="ent-filtres" method="get" role="search">
+      <label class="sr-only" for="q">Rechercher</label>
+      <input class="field" id="q" name="q" value="{{ q }}" placeholder="Produit ou fournisseur">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value="a_examiner"{% if status == "a_examiner" %} selected{% endif %}>À examiner</option>
+        <option value=""{% if not status %} selected{% endif %}>Tous les statuts</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
   <table class="table sc-table ent-table">
-    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Fournisseur</th><th>Prix d'achat CNY</th><th>Statut</th></tr></thead>
+    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Fournisseur</th><th>Mise à jour</th><th>Prix d'achat CNY</th><th>Stock</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
     <tbody>
       {% for p in page %}
         {% with cover=p.photos.all|first %}
         <tr>
           <td class="cell-photo">{% if cover %}<img src="{{ cover.image.url }}" alt="" width="52" height="52" loading="lazy">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}Sans photo</span>{% endif %}</td>
-          <td class="name"><a href="{% url 'company:proposal' p.pk %}">{{ p.name }}</a><div class="sub">{{ p.updated_at|date:"d/m/Y H:i" }}</div></td>
+          <td class="name"><a href="{% url 'company:proposal' p.pk %}">{{ p.name }}</a></td>
           <td data-label="Fournisseur">{{ p.supplier.get_full_name|default:p.supplier.email }}</td>
+          <td data-label="Mise à jour">{{ p.updated_at|date:"d/m/Y H:i" }}</td>
           <td data-label="Prix d'achat CNY">¥ {{ p.price_cny }}</td>
+          <td data-label="Stock">{{ p.stock }}</td>
           <td data-label="Statut"><span class="st st-{{ p.status }}">{{ p.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:proposal' p.pk %}" aria-label="Ouvrir {{ p.name }}">{% icon "chevron-right" "icon-sm" %}</a></td>
         </tr>
         {% endwith %}
       {% empty %}
-        <tr><td colspan="5" class="vide-cellule">{% if status == "a_examiner" and not q %}Aucune proposition à examiner. Les nouvelles propositions vous sont aussi signalées par e-mail.{% else %}Aucune proposition ne correspond. <a class="link" href="?">Effacer les filtres</a>{% endif %}</td></tr>
+        <tr><td colspan="8" class="vide-cellule">{% if status == "a_examiner" and not q %}Aucune proposition à examiner. Les nouvelles propositions vous sont aussi signalées par e-mail.{% else %}Aucune proposition ne correspond. <a class="link" href="?">Effacer les filtres</a>{% endif %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
+</section>
 {% include "entreprise/_pages.html" %}
 {% endblock %}

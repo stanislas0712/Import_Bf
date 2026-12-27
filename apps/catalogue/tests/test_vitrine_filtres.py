@@ -15,6 +15,7 @@ from apps.catalogue.storefront import (
     unit_price,
     with_price_range,
 )
+from apps.catalogue.tests.outils import code_sh_de_test
 
 S = Product.Status
 
@@ -29,6 +30,7 @@ def _publish(product):
 
 def _make(supplier, category, name, cny, tiers=(), moq=1, days=None):
     product = Product.objects.create(
+        hs_code=code_sh_de_test(),
         supplier=supplier,
         name_original=name,
         name=name,

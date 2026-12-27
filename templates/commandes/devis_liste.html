@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+
+{% block title %}Mes devis – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h1 class="page-title">Mes devis</h1>
+    <a class="btn btn-outline" href="{% url 'orders:list' %}">{% icon "receipt" "icon-sm" %}Mes commandes</a>
+  </div>
+  {% for q in quotations %}
+    <div class="card order-card">
+      <div class="order-head">
+        <span>Devis <b>{{ q.number }}</b> · {{ q.created_at|date:"d/m/Y" }}</span>
+        <span class="status devis-{% if q.is_expired %}expired{% else %}{{ q.status }}{% endif %}">{% if q.is_expired %}Expiré{% else %}{{ q.get_status_display }}{% endif %}</span>
+      </div>
+      <div class="order-items">
+        <span class="muted">{{ q.lines.all|length }} article{{ q.lines.all|length|pluriel }}{% if q.status == "sent" and not q.is_expired %} · valable jusqu’au {{ q.expires_at|date:"d/m/Y H:i" }}{% endif %}</span>
+        <div style="margin-left:auto;text-align:right">
+          {% if q.total_xof %}<div>Total <b>{{ q.total_xof|fcfa }}</b></div>{% endif %}
+          <a class="btn btn-outline" style="height:34px;margin-top:6px" href="{% url 'orders:quotation' q.number %}">Voir le devis</a>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty">
+      {% icon "receipt" %}
+      <h2>Aucun devis</h2>
+      <p class="muted">Un devis vous est proposé quand un article de votre panier doit être confirmé par le fournisseur.</p>
+      <a class="btn btn-primary" href="{% url 'catalog:home' %}">Découvrir le catalogue</a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

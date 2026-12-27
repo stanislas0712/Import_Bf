@@ -297,6 +297,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.paiements.tasks.daily_payment_check",
         "schedule": crontab(hour=4, minute=0),
     },
+    # Devis envoyés dont les 24 h de validité sont passées (RG-DEV-04).
+    "expiration-des-devis": {
+        "task": "apps.commandes.tasks.expire_quotes",
+        "schedule": crontab(minute="*/15"),
+    },
     "purge-des-codes-sms-chaque-nuit": {
         "task": "apps.comptes.tasks.purge_otps",
         "schedule": crontab(hour=3, minute=0),

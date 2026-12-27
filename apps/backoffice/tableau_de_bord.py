@@ -105,6 +105,7 @@ def _sourcing_counts():
     """Ce qui demande une action (cahier v2, § 8) : propositions, confirmations, ruptures, prix."""
     from apps.catalogue import disponibilite
     from apps.catalogue.models import ProductVariant
+    from apps.commandes.models import Quotation
     from apps.sourcing.models import AvailabilityConfirmation, ProductProposal
 
     stale = disponibilite.stale_before()
@@ -121,6 +122,8 @@ def _sourcing_counts():
         "supplier_prices": AvailabilityConfirmation.objects.filter(
             price_review=AvailabilityConfirmation.PriceReview.PENDING
         ).count(),
+        "pending_prices": Product.objects.exclude(pending_pricing={}).count(),
+        "quotations": Quotation.objects.filter(status=Quotation.Status.REQUESTED).count(),
     }
 
 

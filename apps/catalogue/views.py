@@ -220,6 +220,7 @@ def product_detail(request, slug):
     related = _decorate(
         list(published_products().filter(category=product.category).exclude(pk=product.pk)[:8])
     )
+    from apps.commandes.devis import is_available_now
     from apps.commandes.services import quote  # commandes dépend déjà du catalogue
 
     share_url = request.build_absolute_uri()
@@ -247,6 +248,8 @@ def product_detail(request, slug):
         "initial_unit": price_steps(product, first_variant)[0][1],
         "initial_total": initial_total(product, first_variant),
         "quote": quote(product, first_variant, product.min_order_qty),
+        # RG-DEV-01 / 02 : confirmé récemment → commande directe, sinon demande de devis.
+        "available_now": is_available_now(product, first_variant),
         # Commande payée aujourd'hui : arrivée estimée entre ces deux dates.
         "arrival": arrival,
         # Prix unitaires déjà calculés par le serveur, par variante (« » = sans variante).
@@ -255,6 +258,10 @@ def product_detail(request, slug):
             "steps": {
                 "": price_steps(product),
                 **{str(v.pk): price_steps(product, v) for v in variants},
+            },
+            "available": {
+                "": is_available_now(product, None),
+                **{str(v.pk): is_available_now(product, v) for v in variants},
             },
         },
     }

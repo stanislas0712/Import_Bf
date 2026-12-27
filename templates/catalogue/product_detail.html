@@ -88,9 +88,10 @@
             </section>
 
             <div class="cta">
-              <button class="btn btn-primary btn-lg" type="submit" name="buy_now" value="1">Commander maintenant</button>
+              <button class="btn btn-primary btn-lg" type="submit" name="buy_now" value="1" id="buy-now">{% if available_now %}Commander maintenant{% else %}Demander un devis{% endif %}</button>
               <button class="btn btn-outline btn-lg" type="submit" hx-post="{% url 'orders:cart_add' %}" hx-swap="none">Ajouter au panier</button>
             </div>
+            <p class="muted devis-aide" id="devis-aide"{% if available_now %} hidden{% endif %}>Disponibilité à confirmer par le fournisseur : vous recevez un devis, prix garantis pendant sa validité, avant de payer.</p>
             <div class="cta" style="margin-top:10px">
               <a class="btn btn-wa" href="https://wa.me/?text={{ share_text|urlencode }}" target="_blank" rel="noopener">{% icon "whatsapp" %}Partager sur WhatsApp</a>
             </div>

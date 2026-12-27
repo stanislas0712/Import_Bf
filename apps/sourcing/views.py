@@ -7,9 +7,12 @@ renvoie une 404. Missions d'achat et colis arrivent aux lots 5 et 6.
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.catalogue import disponibilite
@@ -25,6 +28,7 @@ from .models import AvailabilityConfirmation, ProductProposal, ProposalPhoto
 
 P = ProductProposal.Status
 C = AvailabilityConfirmation.Status
+PAGE_SIZE = 30
 
 
 def _pending_confirmations(user):
@@ -35,20 +39,51 @@ def _pending_confirmations(user):
     )
 
 
+def _proposal_tiles(proposals, url=""):
+    """Chiffres du fournisseur, calculés sur ses seules propositions."""
+    counts = dict(proposals.order_by().values_list("status").annotate(n=Count("pk")))
+    return [
+        {
+            "label": "En attente d'examen",
+            "value": counts.get(P.PROPOSED, 0) + counts.get(P.IN_REVIEW, 0),
+            "icon": "hourglass-half",
+        },
+        {
+            "label": "Complément demandé",
+            "value": counts.get(P.NEEDS_INFO, 0),
+            "icon": "comment-dots",
+            "url": f"{url}?statut={P.NEEDS_INFO}",
+            "ton": "attention",
+        },
+        {
+            "label": "Fiches créées",
+            "value": counts.get(P.ACCEPTED, 0),
+            "icon": "circle-check",
+            "url": f"{url}?statut={P.ACCEPTED}",
+        },
+    ]
+
+
 @supplier_required
 def home(request):
     proposals = ProductProposal.objects.filter(supplier=request.user)
+    pending = _pending_confirmations(request.user)
     return render(
         request,
         "fournisseur/accueil.html",
         {
             "to_fix": proposals.filter(status__in=[P.NEEDS_INFO, P.REJECTED]).order_by("-updated_at")[:10],
-            "confirmations": _pending_confirmations(request.user)[:10],
-            "counts": {
-                "proposals": proposals.count(),
-                "waiting": proposals.filter(status__in=[P.PROPOSED, P.IN_REVIEW]).count(),
-                "products": Product.objects.filter(supplier=request.user).count(),
-            },
+            "confirmations": pending[:10],
+            "tuiles": [
+                {
+                    "label": "Confirmations demandées",
+                    "value": pending.count(),
+                    "icon": "clock",
+                    "url": reverse("supplier:confirmations"),
+                    "ton": "attention",
+                },
+                *_proposal_tiles(proposals, reverse("supplier:proposals")),
+            ],
         },
     )
 
@@ -56,15 +91,27 @@ def home(request):
 @supplier_required
 def proposals(request):
     status = request.GET.get("statut", "")
-    queryset = ProductProposal.objects.filter(supplier=request.user).prefetch_related("photos")
+    mine = ProductProposal.objects.filter(supplier=request.user)
+    queryset = mine.prefetch_related("photos")
     if status in P.values:
         queryset = queryset.filter(status=status)
     else:
         status = ""
+    q = request.GET.get("q", "").strip()[:100]
+    if q:
+        queryset = queryset.filter(name__icontains=q)
+    page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page"))
+    total = {"label": "Produits proposés", "value": mine.count(), "icon": "boxes-stacked", "url": "?"}
     return render(
         request,
         "fournisseur/propositions.html",
-        {"proposals": queryset[:200], "status": status, "statuses": P.choices},
+        {
+            "page": page,
+            "status": status,
+            "statuses": P.choices,
+            "q": q,
+            "tuiles": [total, *_proposal_tiles(mine)],
+        },
     )
 
 

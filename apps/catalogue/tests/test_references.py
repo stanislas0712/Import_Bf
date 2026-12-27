@@ -7,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.catalogue.models import Product, ProductImage
 from apps.catalogue.services import change_status
+from apps.catalogue.tests.outils import code_sh_de_test
 
 S = Product.Status
 
@@ -38,6 +39,7 @@ def test_page_shows_reference_not_id(client, pricing_params, product):
 def test_same_name_gets_reference_suffix_not_id(pricing_params, supplier, category, product):
     first = _publish(product)
     twin = Product.objects.create(
+        hs_code=code_sh_de_test(),
         supplier=supplier,
         name_original="Case",
         name=first.name,

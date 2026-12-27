@@ -22,7 +22,7 @@ from apps.backoffice.models import PricingSettings
 from apps.catalogue import disponibilite
 from apps.catalogue.models import Category, PriceHistory, PriceHistoryLocked, Product, ProductVariant
 from apps.catalogue.services import TransitionError, change_status, reprice_products
-from apps.catalogue.tests.conftest import pricing_params  # noqa: F401  (fixture)
+from apps.catalogue.tests.conftest import HS_TEST, pricing_params  # noqa: F401  (fixture)
 from apps.comptes.groupes import CATALOGUE, COMMANDES, COMMERCIAL, COMPTABLE, LOGISTIQUE
 from apps.comptes.models import User
 from apps.comptes.tests.outils import entreprise, login_team
@@ -141,6 +141,7 @@ def _published(supplier, category, *, variants=(), price_cny="100"):
         height_cm=10,
         stock=50,
         category=category,
+        hs_code=HS_TEST,
     )
     for label in variants:
         ProductVariant.objects.create(product=product, label_original=label, label=label, stock=10)
@@ -198,7 +199,7 @@ def test_a_proposal_becomes_a_product_without_retyping(client, supplier, catalog
 def test_supplier_never_sees_clients_sale_prices_or_margins(client, supplier, category, pricing_params):  # noqa: F811
     proposal = _proposal(supplier)
     product = services.accept_proposal(proposal, entreprise("+22670200010", CATALOGUE))
-    product.category = category
+    product.category, product.hs_code = category, HS_TEST
     product.save()
     change_status(product, S.PRICED)
     change_status(product, S.PUBLISHED)
@@ -542,10 +543,11 @@ def test_every_sale_price_is_kept_with_date_and_author(supplier, catalogue, cate
     assert sorted(entries, key=str) == sorted(
         [(None, "calculation", catalogue.pk), (heavy.pk, "calculation", catalogue.pk)], key=str
     )
-    # Recalcul automatique après un changement de taux : nouvelle ligne, sans auteur.
+    # Recalcul automatique après un petit changement de taux : nouvelle ligne, sans auteur
+    # (au-delà du seuil de variation, le prix attend une validation : RG-PRX-02, lot 3).
     from apps.backoffice.models import ExchangeRate
 
-    ExchangeRate.objects.create(cny_to_xof=Decimal("95"))
+    ExchangeRate.objects.create(cny_to_xof=Decimal("86"))
     reprice_products()
     assert product.price_history.filter(changed_by__isnull=True, source="calculation").count() == 2
     entry = product.price_history.first()
@@ -584,13 +586,13 @@ def test_company_completes_and_publishes_the_product(client, supplier, catalogue
             "name": "Coque antichoc",
             "description": "Protège le téléphone",
             "category": category.pk,
-            "hs_code": "39269097",
+            "hs_code": HS_TEST,
             "v-TOTAL_FORMS": "0",
             "v-INITIAL_FORMS": "0",
         },
     )
     product.refresh_from_db()
-    assert (product.name, product.category, product.hs_code) == ("Coque antichoc", category, "39269097")
+    assert (product.name, product.category, product.hs_code) == ("Coque antichoc", category, HS_TEST)
     client.post(f"/entreprise/fiches/{product.pk}/statut/", {"to_status": S.PRICED})
     client.post(f"/entreprise/fiches/{product.pk}/statut/", {"to_status": S.PUBLISHED})
     product.refresh_from_db()

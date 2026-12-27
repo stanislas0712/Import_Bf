@@ -130,6 +130,8 @@ class OrderItem(models.Model):
     variant_label = models.CharField(_("variante (copie)"), max_length=120, blank=True)
     unit_price_xof = models.PositiveIntegerField(_("prix unitaire (FCFA)"))
     quantity = models.PositiveIntegerField(_("quantité"), validators=[MinValueValidator(1)])
+    # Détail du calcul figé à la commande : prix d'achat, taux, paramètres, résultat (RG-PRX-06).
+    pricing_detail = models.JSONField(_("détail du calcul"), default=dict, blank=True, editable=False)
 
     class Meta:
         verbose_name = _("ligne de commande")
@@ -301,3 +303,135 @@ class CreditNote(models.Model):
 
     def delete(self, *args, **kwargs):
         raise OrderLocked(f"Avoir {self.number} : suppression interdite.")
+
+
+class Quotation(models.Model):
+    """Devis (cahier v2, § 4) : pour un panier dont une variante est à confirmer (RG-DEV-02, 05).
+
+    Demandé par le client, envoyé par l'entreprise une fois la disponibilité confirmée : prix,
+    taux et quantités sont alors figés pour `quote_validity_hours` heures (RG-DEV-03, RG-PRX-03).
+    Le client l'accepte en le payant : l'accepter crée la commande à ces prix (RG-DEV-04).
+    """
+
+    class Status(models.TextChoices):
+        REQUESTED = "requested", _("Demandé")
+        SENT = "sent", _("Envoyé")
+        ACCEPTED = "accepted", _("Accepté")
+        EXPIRED = "expired", _("Expiré")
+        CANCELLED = "cancelled", _("Annulé")
+
+    number = models.CharField(_("numéro"), max_length=20, unique=True, editable=False)
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("client"),
+        on_delete=models.PROTECT,
+        related_name="quotations",
+    )
+    status = models.CharField(
+        _("statut"), max_length=10, choices=Status.choices, default=Status.REQUESTED, db_index=True
+    )
+    delivery_method = models.CharField(
+        _("mode de remise"), max_length=10, choices=Order.Delivery.choices, default=Order.Delivery.PICKUP
+    )
+    contact_name = models.CharField(_("nom du destinataire"), max_length=150)
+    contact_phone = models.CharField(_("téléphone du destinataire"), max_length=20)
+    address = models.CharField(_("adresse de livraison"), max_length=255, blank=True)
+    note = models.CharField(_("note du client"), max_length=255, blank=True)
+
+    subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"), null=True, blank=True)
+    delivery_fee_xof = models.PositiveIntegerField(_("frais de livraison (FCFA)"), null=True, blank=True)
+    total_xof = models.PositiveIntegerField(_("total (FCFA)"), null=True, blank=True)
+    estimated_days_max = models.PositiveSmallIntegerField(
+        _("délai max annoncé (jours)"), null=True, blank=True
+    )
+    pricing_snapshot = models.JSONField(
+        _("réglages de prix utilisés"), default=dict, blank=True, editable=False
+    )
+
+    sent_at = models.DateTimeField(_("envoyé le"), null=True, blank=True)
+    sent_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("envoyé par"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    expires_at = models.DateTimeField(_("valable jusqu’au"), null=True, blank=True, db_index=True)
+    order = models.OneToOneField(
+        Order,
+        verbose_name=_("commande"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="quotation",
+    )
+    cancel_reason = models.CharField(_("motif d’annulation"), max_length=255, blank=True)
+    created_at = models.DateTimeField(_("demandé le"), auto_now_add=True)
+    updated_at = models.DateTimeField(_("modifié le"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("devis")
+        verbose_name_plural = _("devis")
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                name="quotation_sent_is_priced",
+                condition=models.Q(status="requested")
+                | models.Q(status="cancelled")
+                | (models.Q(total_xof__isnull=False) & models.Q(expires_at__isnull=False)),
+            ),
+            models.CheckConstraint(
+                name="quotation_accepted_has_order",
+                condition=~models.Q(status="accepted") | models.Q(order__isnull=False),
+            ),
+        ]
+
+    def __str__(self):
+        return self.number
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = "DV-" + secrets.token_hex(4).upper()
+        super().save(*args, **kwargs)
+
+    @property
+    def is_expired(self) -> bool:
+        return (
+            self.status == self.Status.SENT
+            and self.expires_at is not None
+            and self.expires_at <= timezone.now()
+        )
+
+
+class QuotationLine(models.Model):
+    quotation = models.ForeignKey(Quotation, on_delete=models.CASCADE, related_name="lines")
+    product = models.ForeignKey(
+        "catalog.Product", verbose_name=_("produit"), on_delete=models.PROTECT, related_name="quotation_lines"
+    )
+    variant = models.ForeignKey(
+        "catalog.ProductVariant",
+        verbose_name=_("variante"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="quotation_lines",
+    )
+    product_name = models.CharField(_("produit (copie)"), max_length=255)
+    variant_label = models.CharField(_("variante (copie)"), max_length=120, blank=True)
+    quantity = models.PositiveIntegerField(_("quantité"), validators=[MinValueValidator(1)])
+    # Figés à l'envoi du devis (RG-DEV-03) : ni un nouveau taux ni un recalcul ne les changent.
+    unit_price_xof = models.PositiveIntegerField(_("prix unitaire (FCFA)"), null=True, blank=True)
+    pricing_detail = models.JSONField(_("détail du calcul"), default=dict, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = _("ligne de devis")
+        verbose_name_plural = _("lignes de devis")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.quantity} × {self.product_name}"
+
+    @property
+    def line_total_xof(self):
+        return None if self.unit_price_xof is None else self.unit_price_xof * self.quantity

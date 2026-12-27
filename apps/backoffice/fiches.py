@@ -14,15 +14,24 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.forms import modelformset_factory
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.backoffice.models import HSCode
 from apps.catalogue import disponibilite
 from apps.catalogue.models import Category, Product, ProductVariant
-from apps.catalogue.services import ALLOWED_TRANSITIONS, REASON_REQUIRED, TransitionError, change_status
+from apps.catalogue.pricing import is_final
+from apps.catalogue.services import (
+    ALLOWED_TRANSITIONS,
+    REASON_REQUIRED,
+    TransitionError,
+    change_status,
+    keep_current_price,
+    validate_pending_price,
+)
 from apps.comptes.acces import company_required
 from apps.sourcing import services as sourcing
 from apps.sourcing.models import AvailabilityConfirmation, ProductProposal
@@ -47,12 +56,13 @@ ACTION_LABELS = {
 class ProductEditForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "description", "category", "hs_code"]
+        fields = ["name", "description", "category", "hs_code", "china_transport_cny"]
         labels = {
             "name": "Nom en français",
             "description": "Description en français",
             "category": "Catégorie",
             "hs_code": "Code SH",
+            "china_transport_cny": "Transport intérieur en Chine (CNY par unité)",
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 6})}
 
@@ -61,6 +71,17 @@ class ProductEditForm(forms.ModelForm):
         self.fields["category"].queryset = Category.objects.filter(is_active=True).order_by("name")
         for field in self.fields.values():
             field.widget.attrs.setdefault("class", "field")
+
+    def clean_hs_code(self):
+        code = self.cleaned_data["hs_code"].strip()
+        if code:
+            # Format d'abord (« De 4 à 10 chiffres »), sinon le message « inconnu » le masquerait.
+            Product._meta.get_field("hs_code").run_validators(code)
+        if code and not HSCode.objects.filter(code=code).exists():
+            raise forms.ValidationError(
+                "Code SH inconnu : ajoutez-le d'abord, avec son taux, dans « Prix et paramètres »."
+            )
+        return code
 
 
 VariantFormSet = modelformset_factory(
@@ -72,6 +93,37 @@ VariantFormSet = modelformset_factory(
 
 
 # --- Propositions --------------------------------------------------------------------------------
+
+
+def _proposal_tiles():
+    counts = dict(ProductProposal.objects.order_by().values_list("status").annotate(n=Count("pk")))
+    return [
+        {
+            "label": "À examiner",
+            "value": sum(counts.get(s, 0) for s in TO_REVIEW),
+            "icon": "magnifying-glass",
+            "url": "?statut=a_examiner",
+            "ton": "attention",
+        },
+        {
+            "label": "Complément demandé",
+            "value": counts.get(P.NEEDS_INFO, 0),
+            "icon": "comment-dots",
+            "url": f"?statut={P.NEEDS_INFO}",
+        },
+        {
+            "label": "Fiches créées",
+            "value": counts.get(P.ACCEPTED, 0),
+            "icon": "circle-check",
+            "url": f"?statut={P.ACCEPTED}",
+        },
+        {
+            "label": "Refusées",
+            "value": counts.get(P.REJECTED, 0),
+            "icon": "circle-xmark",
+            "url": f"?statut={P.REJECTED}",
+        },
+    ]
 
 
 @company_required("sourcing.view_productproposal")
@@ -93,7 +145,13 @@ def proposals(request):
     return render(
         request,
         "entreprise/propositions.html",
-        {"page": page, "status": status, "statuses": P.choices, "q": q},
+        {
+            "page": page,
+            "status": status,
+            "statuses": P.choices,
+            "q": q,
+            "tuiles": _proposal_tiles(),
+        },
     )
 
 
@@ -141,6 +199,37 @@ def proposal_detail(request, pk):
 # --- Fiches --------------------------------------------------------------------------------------
 
 
+def _out_of_stock(queryset):
+    return queryset.filter(Q(variants__out_of_stock=True) | Q(status=S.SUSPENDED)).distinct()
+
+
+def _product_tiles():
+    counts = dict(Product.objects.order_by().values_list("status").annotate(n=Count("pk")))
+    return [
+        {"label": "Toutes les fiches", "value": sum(counts.values()), "icon": "boxes-stacked", "url": "?"},
+        {
+            "label": "Publiées",
+            "value": counts.get(S.PUBLISHED, 0),
+            "icon": "store",
+            "url": f"?statut={S.PUBLISHED}",
+        },
+        {
+            "label": "Ruptures et suspensions",
+            "value": _out_of_stock(Product.objects).count(),
+            "icon": "circle-pause",
+            "url": "?statut=ruptures",
+            "ton": "alerte",
+        },
+        {
+            "label": "En révision",
+            "value": counts.get(S.IN_REVIEW, 0),
+            "icon": "magnifying-glass",
+            "url": f"?statut={S.IN_REVIEW}",
+            "ton": "attention",
+        },
+    ]
+
+
 @company_required("catalog.view_product")
 def products(request):
     status = request.GET.get("statut", "")
@@ -148,7 +237,9 @@ def products(request):
     if status == "alertes":
         queryset = queryset.filter(confirmations__price_review=PR.PENDING).distinct()
     elif status == "ruptures":
-        queryset = queryset.filter(Q(variants__out_of_stock=True) | Q(status=S.SUSPENDED)).distinct()
+        queryset = _out_of_stock(queryset)
+    elif status == "nouveaux_prix":  # RG-PRX-02 : recalcul au-delà du seuil, à valider
+        queryset = queryset.exclude(pending_pricing={})
     elif status in S.values:
         queryset = queryset.filter(status=status)
     else:
@@ -162,7 +253,13 @@ def products(request):
     return render(
         request,
         "entreprise/fiches.html",
-        {"page": page, "status": status, "statuses": S.choices, "q": q},
+        {
+            "page": page,
+            "status": status,
+            "statuses": S.choices,
+            "q": q,
+            "tuiles": _product_tiles(),
+        },
     )
 
 
@@ -224,8 +321,28 @@ def product_detail(request, pk):
             else [],
             "status_logs": product.status_logs.select_related("changed_by")[:15],
             "proposal": getattr(product, "proposal", None),
+            "postes": (product.pricing_breakdown or {}).get("postes", []) if see_prices else [],
+            "final_price": is_final(product.pricing_breakdown),
+            "pending_price": (product.pending_pricing or {}).get("price_xof") if see_prices else None,
         },
     )
+
+
+@company_required("catalog.add_pricehistory")
+@require_POST
+def pending_price(request, pk):
+    """RG-PRX-02 : valider le nouveau prix calculé, ou garder le prix actuel."""
+    product = get_object_or_404(Product, pk=pk)
+    try:
+        if request.POST.get("action") == "valider":
+            validate_pending_price(product, request.user)
+            messages.success(request, "Nouveau prix validé.")
+        else:
+            keep_current_price(product, request.user, request.POST.get("note", ""))
+            messages.success(request, "Prix actuel conservé.")
+    except TransitionError as exc:
+        messages.error(request, str(exc))
+    return redirect("company:product", pk=pk)
 
 
 @company_required("catalog.change_product")

@@ -1,0 +1,27 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Simuler un prix{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Simuler un prix</h1>
+  <div class="actions"><a class="btn" href="{% url 'company:pricing' %}">Prix et paramètres</a></div>
+</div>
+<p class="muted note">Calcul poste par poste avec les paramètres en vigueur. Rien n'est enregistré.</p>
+<div class="ent-deux">
+  <form class="card ent-bloc ent-form" method="get" novalidate>
+    <div class="champs-2">{% for field in form %}{% include "comptes/_champ.html" %}{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Calculer</button>
+  </form>
+  <section class="card ent-bloc" aria-live="polite">
+    <h2>Résultat</h2>
+    {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>
+    {% elif result %}
+      {% if result.breakdown.customs_source != "hs_code" %}<p class="help">Sans code SH, droits et taxes estimés : prix non définitif.</p>{% endif %}
+      <dl class="ent-chiffres ent-postes">
+        {% for p in result.breakdown.postes %}<div{% if p.code == "cost" or p.code == "raw_price" %} class="ent-total"{% endif %}><dt>{{ p.label }}</dt><dd>{{ p.xof|montant }}</dd></div>{% endfor %}
+        <div class="ent-total"><dt>Prix de vente affiché</dt><dd>{{ result.price_xof|fcfa }}</dd></div>
+      </dl>
+      <p class="muted">Délai estimé : {{ result.days_min }} à {{ result.days_max }} jours.</p>
+    {% else %}<p class="muted">Remplissez le prix d'achat et le poids, puis « Calculer ».</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

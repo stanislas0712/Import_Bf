@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+
+{% block title %}Devis {{ quotation.number }} – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <p><a class="link" href="{% url 'orders:quotations' %}">← Mes devis</a></p>
+  <h1 class="page-title">Devis {{ quotation.number }}</h1>
+  {% if quotation.status == "requested" %}
+    <div class="alert alert-info" role="status">Nous confirmons la disponibilité de vos articles en Chine. Vous recevrez le devis par e-mail et SMS ; ses prix seront garantis {{ hours }} heures.</div>
+  {% elif quotation.is_expired or quotation.status == "expired" %}
+    <div class="alert alert-warning" role="status">Ce devis a expiré le {{ quotation.expires_at|date:"d/m/Y à H:i" }}. Ajoutez de nouveau les articles à votre panier pour en demander un autre.</div>
+  {% elif quotation.status == "sent" %}
+    <div class="alert alert-success" role="status">Prix garantis jusqu’au <b>{{ quotation.expires_at|date:"d/m/Y à H:i" }}</b>. Acceptez le devis puis payez-le en une fois pour lancer l’achat.</div>
+  {% elif quotation.status == "accepted" %}
+    <div class="alert alert-success" role="status">Devis accepté : <a class="link" href="{% url 'orders:detail' quotation.order.number %}">commande {{ quotation.order.number }}</a>.</div>
+  {% elif quotation.status == "cancelled" %}
+    <div class="alert alert-info" role="status">Devis annulé{% if quotation.cancel_reason %} : {{ quotation.cancel_reason }}{% endif %}.</div>
+  {% endif %}
+  <div class="two-col">
+    <div class="card">
+      {% for line in lines %}
+        <div class="cart-line">
+          {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
+          <div><div class="name">{{ line.product_name }}</div><div class="meta">{% if line.variant_label %}{{ line.variant_label }} · {% endif %}{{ line.quantity }}{% if line.unit_price_xof %} × {{ line.unit_price_xof|fcfa }}{% endif %}</div></div>
+          <div class="line-total">{% if line.line_total_xof %}{{ line.line_total_xof|fcfa }}{% else %}<span class="muted">à confirmer</span>{% endif %}</div>
+        </div>
+      {% empty %}<p class="muted">Aucun article.</p>{% endfor %}
+    </div>
+    <aside class="card summary">
+      <h3>{{ quotation.get_delivery_method_display }}</h3>
+      {% if quotation.total_xof %}
+        <div class="row"><span>Sous-total</span><span>{{ quotation.subtotal_xof|fcfa }}</span></div>
+        <div class="row"><span>Livraison</span><span>{% if quotation.delivery_fee_xof %}{{ quotation.delivery_fee_xof|fcfa }}{% else %}Gratuit (retrait){% endif %}</span></div>
+        <div class="row total"><span>Total</span><span>{{ quotation.total_xof|fcfa }}</span></div>
+        {% include "communs/prix_tout_compris.html" %}
+      {% else %}
+        <p class="muted">Le montant s’affichera ici dès l’envoi du devis.</p>
+      {% endif %}
+      {% if quotation.status == "sent" and not quotation.is_expired %}
+        <form method="post">{% csrf_token %}<button class="btn btn-primary btn-lg btn-block" type="submit" name="action" value="accepter">Accepter et payer {{ quotation.total_xof|fcfa }}</button></form>
+      {% endif %}
+      {% if quotation.status == "requested" or quotation.status == "sent" and not quotation.is_expired %}
+        <form method="post" style="margin-top:8px">{% csrf_token %}<button class="btn btn-block" type="submit" name="action" value="annuler">Annuler le devis</button></form>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -44,6 +44,7 @@
 
 /* ---------- Boutons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 40px; padding: 0 22px; border-radius: var(--radius-pill); border: 1px solid var(--text); background: var(--surface); color: var(--text); font-weight: var(--fw-semibold); white-space: nowrap; transition: background-color var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast) var(--ease); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
 .btn:hover { color: var(--text); background: var(--surface-2); }
 .btn:active { transform: scale(.97); }
 .btn-primary { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--on-brand); }
@@ -115,6 +116,8 @@
 .chips a { background: var(--surface); border-radius: var(--radius-pill); padding: 6px 14px; border: 1px solid var(--line); }
 .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 14px; align-items: start; margin-bottom: 30px; }
 .summary { padding: var(--sp-5); position: sticky; top: 92px; display: grid; gap: 10px; }
+.two-col > *, .summary > * { min-width: 0; }
+.summary .btn-block { white-space: normal; text-align: center; padding-block: 8px; }
 .summary h3 { margin: 0 0 var(--sp-1); }
 .summary .row { display: flex; justify-content: space-between; gap: 10px; }
 .summary .row.total { font-size: var(--fs-lg); font-weight: var(--fw-bold); border-top: 1px solid var(--line); padding-top: 10px; }
@@ -152,6 +155,8 @@ textarea.field { height: auto; padding: 10px; }
 .status.delivered, .status.completed { background: var(--success-soft); color: var(--success); }
 .status.cancelled, .status.refunded { background: var(--surface-3); color: var(--text-3); }
 .status.unavailable, .status.disputed { background: var(--danger-soft); color: var(--danger); }
+.status.devis-sent, .status.devis-accepted { background: var(--success-soft); color: var(--success); }
+.status.devis-expired, .status.devis-cancelled { background: var(--surface-3); color: var(--text-3); }
 .pager { display: flex; justify-content: center; gap: 6px; margin: 22px 0; }
 .pager a, .pager span { min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); padding: 0 10px; }
 .pager .current { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--on-brand); }

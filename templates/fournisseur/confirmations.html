@@ -1,8 +1,9 @@
 {% extends "fournisseur/base.html" %}{% load store %}
 {% block title %}Confirmations demandées{% endblock %}
 {% block content %}
-<div class="page-head"><h1 class="page-title">Confirmations demandées</h1></div>
-<p class="muted note">L'équipe a besoin de savoir si ces produits sont toujours disponibles, en quelle quantité et à quel prix d'achat. Un prix différent ne change rien tout de suite : l'équipe le valide d'abord.</p>
+<div class="page-head">
+  <div><h1 class="page-title">Confirmations demandées</h1><p class="muted note">L'équipe a besoin de savoir si ces produits sont toujours disponibles, en quelle quantité et à quel prix d'achat. Un prix différent ne change rien tout de suite : l'équipe le valide d'abord.</p></div>
+</div>
 {% for c in confirmations %}
   <section class="card ent-bloc spaced">
     <h2>{{ c.product.name_original }}{% if c.variant %} – {{ c.variant.label_original }}{% endif %}</h2>

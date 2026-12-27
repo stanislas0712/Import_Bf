@@ -8,7 +8,10 @@ ready(() => {
     r.addEventListener("change", () => {
       const a = all[r.value];
       document.getElementById("addr").hidden = r.value !== "home";
-      document.getElementById("s-fee").textContent = a.fee ? money(a.fee) : "Gratuit (retrait)";
+      // Panier entièrement à confirmer (devis) : pas de montant à payer affiché.
+      const fee = document.getElementById("s-fee");
+      if (!fee) return;
+      fee.textContent = a.fee ? money(a.fee) : "Gratuit (retrait)";
       document.getElementById("s-total").textContent = money(a.total);
       document.getElementById("s-pay").textContent = money(a.total);
     });

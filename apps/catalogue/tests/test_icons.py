@@ -9,6 +9,7 @@ from django.template import Context, Template, TemplateSyntaxError
 
 from apps.catalogue.management.commands.build_icons import icons_needed
 from apps.catalogue.templatetags.store import CATEGORY_ICONS, available_icons
+from apps.catalogue.tests.outils import code_sh_de_test
 
 TEMPLATES = list((Path(settings.BASE_DIR) / "templates").rglob("*.html"))
 EMOJI = re.compile(r"[\U0001F000-\U0001FAFF☀-➿⬀-⯿⌀-⏿]")
@@ -76,6 +77,7 @@ def test_no_icon_name_shown_as_text(client, url, pricing_params, supplier, categ
     from apps.catalogue.services import change_status
 
     product = Product.objects.create(
+        hs_code=code_sh_de_test(),
         supplier=supplier,
         name_original="Case",
         name="Coque",

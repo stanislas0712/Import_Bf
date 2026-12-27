@@ -1,8 +1,10 @@
 {% extends "entreprise/base.html" %}{% load store %}
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
-<div class="page-head"><h1 class="page-title">Tableau de bord</h1></div>
-<p class="muted note">Bonjour {{ user.get_short_name }}. Ce qui demande une action d'abord.</p>
+<div class="page-head">
+  <div><h1 class="page-title">Tableau de bord</h1><p class="muted note">Bonjour {{ user.get_short_name }}. Ce qui demande une action d'abord.</p></div>
+</div>
+{% if tuiles %}{% include "espaces/_tuiles.html" %}{% endif %}
 
 {% if nothing %}
   <div class="card vide">
@@ -75,6 +77,8 @@
       <div><dt>Disponibilités à reconfirmer</dt><dd>{{ catalog.stale }}</dd></div>
       <div><dt><a class="link" href="{% url 'company:products' %}?statut=ruptures">Options en rupture</a></dt><dd>{{ catalog.out_of_stock }}</dd></div>
       <div><dt><a class="link" href="{% url 'company:products' %}?statut=alertes">Nouveaux prix d'achat à examiner</a></dt><dd>{{ catalog.supplier_prices }}</dd></div>
+      <div><dt><a class="link" href="{% url 'company:products' %}?statut=nouveaux_prix">Prix recalculés à valider</a></dt><dd>{{ catalog.pending_prices }}</dd></div>
+      {% if perms.orders.view_quotation %}<div><dt><a class="link" href="{% url 'company:quotations' %}">Devis à envoyer</a></dt><dd>{{ catalog.quotations }}</dd></div>{% endif %}
     </dl>
     <p class="muted note">{% if catalog.rate %}1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}.{% else %}Aucun taux de change saisi : les prix ne peuvent pas être calculés.{% endif %}</p>
   </section>

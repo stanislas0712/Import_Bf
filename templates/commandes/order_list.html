@@ -8,6 +8,7 @@
 <div class="wrap">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <h1 class="page-title">Mes commandes</h1>
+    {% if user.quotations.exists %}<a class="btn btn-outline" href="{% url 'orders:quotations' %}">{% icon "receipt" "icon-sm" %}Mes devis</a>{% endif %}
     {% if has_invoices %}<a class="btn btn-outline" href="{% url 'orders:invoices' %}">{% icon "receipt" "icon-sm" %}Mes factures</a>{% endif %}
     <a class="btn btn-outline" href="{% url 'accounts:profile' %}">{% icon "user" "icon-sm" %}Mon profil</a>
   </div>

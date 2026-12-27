@@ -9,6 +9,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from apps.comptes import verification
 from apps.comptes.acces import company_required
@@ -23,9 +24,55 @@ from .tableau_de_bord import blocks
 PAGE_SIZE = 30
 
 
+def _tiles(user, context):
+    """Chiffres du haut de page : seulement les blocs que la personne a le droit de voir."""
+    tiles = []
+    if orders := context["orders"]:
+        tiles.append(
+            {
+                "label": "Commandes à traiter",
+                "value": orders["to_handle_count"],
+                "icon": "cart-shopping",
+                "url": orders["to_handle_url"],
+                "ton": "attention",
+            }
+        )
+    if catalog := context["catalog"]:
+        if user.has_perm("sourcing.view_productproposal"):
+            tiles.append(
+                {
+                    "label": "Propositions à examiner",
+                    "value": catalog["proposals"],
+                    "icon": "paper-plane",
+                    "url": reverse("company:proposals"),
+                    "ton": "attention",
+                }
+            )
+        tiles.append(
+            {
+                "label": "Fiches publiées",
+                "value": catalog["published"],
+                "icon": "store",
+                "url": f"{reverse('company:products')}?statut=published",
+            }
+        )
+    if payments := context["payments"]:
+        tiles.append(
+            {
+                "label": "Alertes de paiement",
+                "value": payments["alerts_count"],
+                "icon": "wallet",
+                "url": payments["alerts_url"],
+                "ton": "alerte",
+            }
+        )
+    return tiles
+
+
 @company_required()
 def dashboard(request):
     context = blocks(request.user)
+    context["tuiles"] = _tiles(request.user, context)
     context["nothing"] = not any(
         (
             context["orders"],

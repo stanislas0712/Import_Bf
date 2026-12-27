@@ -10,6 +10,17 @@
 </div>
 <p class="muted note">{{ product.reference }} · <span class="st st-{{ product.status }}">{{ product.get_status_display }}</span>{% if product.status_reason %} · {{ product.status_reason }}{% endif %}{% if proposal %} · <a class="link" href="{% url 'company:proposal' proposal.pk %}">proposition d'origine</a>{% endif %}</p>
 
+{% if pending_price %}
+  <div class="alert alert-info" role="status">
+    <b>Nouveau prix calculé :</b> {{ pending_price|fcfa }} au lieu de {{ product.price_xof|fcfa }}. La variation dépasse le seuil : le prix affiché ne change pas tant que vous n'avez pas décidé.
+    {% if can_accept_price %}
+      <form method="post" action="{% url 'company:pending_price' product.pk %}" class="ent-actions-ligne">{% csrf_token %}
+        <button class="btn btn-sm btn-primary" type="submit" name="action" value="valider">Valider le nouveau prix</button>
+        <button class="btn btn-sm" type="submit" name="action" value="garder">Garder le prix actuel</button>
+      </form>
+    {% else %}<span class="help">Décision réservée aux fonctions qui gèrent les prix.</span>{% endif %}
+  </div>
+{% endif %}
 {% for c in price_reviews %}
   <div class="alert alert-info" role="status">
     <b>Nouveau prix d'achat annoncé :</b> ¥ {{ c.price_cny }} pour « {{ c.variant|default:product.name_original }} », par {{ c.supplier.get_short_name }} le {{ c.answered_at|date:"d/m/Y" }}. La fiche ne change pas tant que vous n'avez pas décidé.
@@ -89,6 +100,12 @@
         <div><dt>Prix d'achat</dt><dd>¥ {{ product.price_cny }}</dd></div>
         <div><dt>Prix de vente</dt><dd>{% if product.price_xof %}{{ product.price_xof|fcfa }}{% else %}pas encore calculé{% endif %}</dd></div>
       </dl>
+      {% if postes %}
+        <h3>Détail du calcul {% if not final_price %}<span class="st st-in_review">non définitif : sans code SH</span>{% endif %}</h3>
+        <dl class="ent-chiffres ent-postes">
+          {% for p in postes %}<div{% if p.code == "cost" or p.code == "raw_price" %} class="ent-total"{% endif %}><dt>{{ p.label }}</dt><dd>{{ p.xof|montant }}</dd></div>{% endfor %}
+        </dl>
+      {% endif %}
       <h3>Historique</h3>
       <ul class="ent-liste">
         {% for h in history %}<li><span>{% if h.variant %}{{ h.variant }} : {% endif %}{% if h.price_cny is not None %}¥ {{ h.price_cny }}{% endif %}{% if h.price_cny is not None and h.price_xof %} · {% endif %}{% if h.price_xof %}{{ h.price_xof|fcfa }}{% endif %}</span><span class="muted">{{ h.created_at|date:"d/m/Y H:i" }} · {{ h.get_source_display }} · {{ h.changed_by.get_short_name|default:"automatique" }}</span></li>{% empty %}<li class="muted">Aucun prix enregistré.</li>{% endfor %}

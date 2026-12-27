@@ -1,0 +1,8 @@
+{# Tuiles de chiffres. Variable : tuiles = [{label, value, icon, url, note, ton}] (url, note, ton facultatifs). #}
+{% load store %}<ul class="esp-tuiles">
+  {% for t in tuiles %}<li class="esp-tuile{% if t.ton and t.value %} esp-{{ t.ton }}{% endif %}">
+    <span class="esp-tuile-titre">{% if t.url %}<a href="{{ t.url }}">{{ t.label }}</a>{% else %}{{ t.label }}{% endif %}{% icon t.icon "icon-sm" %}</span>
+    <b>{{ t.value|nombre }}</b>
+    {% if t.note %}<small>{{ t.note }}</small>{% endif %}
+  </li>{% endfor %}
+</ul>

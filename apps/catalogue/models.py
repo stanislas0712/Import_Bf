@@ -154,6 +154,17 @@ class Product(models.Model):
         validators=[RegexValidator(r"^\d{4,10}$", _("De 4 à 10 chiffres, sans point ni espace."))],
         help_text=_("Système harmonisé des douanes, choisi par l'entreprise."),
     )
+    china_transport_cny = models.DecimalField(
+        _("transport intérieur en Chine (CNY par unité)"),
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+        help_text=_("Vide : valeur par défaut des paramètres de prix."),
+    )
+    # Nouveau prix calculé au-delà du seuil de variation : attend la validation (RG-PRX-02).
+    pending_pricing = models.JSONField(_("nouveau prix à valider"), default=dict, blank=True, editable=False)
     # Disponibilité d'un produit sans variante (sinon : par variante, RG-CAT-03).
     confirmed_at = models.DateTimeField(_("disponibilité confirmée le"), null=True, blank=True)
     reviewed_by = models.ForeignKey(

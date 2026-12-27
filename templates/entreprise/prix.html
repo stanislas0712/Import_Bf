@@ -1,0 +1,87 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Prix et paramètres{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Prix et paramètres</h1>
+  <div class="actions"><a class="btn" href="{% url 'company:simulation' %}">Simuler un prix</a></div>
+</div>
+<p class="muted note">Une valeur n'est jamais écrasée : chaque enregistrement ajoute une version datée, avec son auteur et son motif. Le catalogue est alors recalculé ; une variation de plus de {% if settings %}{{ settings.price_alert_threshold|pct }}{% else %}5 %{% endif %} attend votre validation sur la fiche.</p>
+
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Paramètres en vigueur</h2>
+    {% if settings %}
+      <p class="muted">Depuis le {{ settings.created_at|date:"d/m/Y H:i" }}{% if settings.created_by %} · {{ settings.created_by.get_short_name }}{% endif %}{% if settings.note %} · {{ settings.note }}{% endif %}</p>
+      <dl class="ent-chiffres">{% for label, value in settings_fields %}<div><dt>{{ label|capfirst }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+    {% else %}<p class="muted">Aucun paramètre saisi : aucun prix ne peut être calculé. Enregistrez une première version ci-dessous.</p>{% endif %}
+  </section>
+  <section class="card ent-bloc">
+    <h2>Taux de change et fret</h2>
+    <dl class="ent-chiffres">
+      <div><dt>1 CNY</dt><dd>{% if rate %}{{ rate.cny_to_xof|num }}&nbsp;FCFA <span class="muted">depuis le {{ rate.created_at|date:"d/m/Y" }}</span>{% else %}non saisi{% endif %}</dd></div>
+      {% for f in freight %}{% if f %}<div><dt>Fret {{ f.get_mode_display|lower }}</dt><dd>{% if f.mode == "air" %}{{ f.price_per_kg_xof|fcfa }}/kg{% else %}{{ f.price_per_cbm_xof|fcfa }}/m³{% endif %} · {{ f.transit_days_min }} à {{ f.transit_days_max }} j</dd></div>{% endif %}{% endfor %}
+    </dl>
+    <h3>Historique du taux</h3>
+    <ul class="ent-liste">{% for r in rate_history %}<li><span>{{ r.cny_to_xof|num }}&nbsp;FCFA</span><span class="muted">{{ r.created_at|date:"d/m/Y H:i" }}{% if r.created_by %} · {{ r.created_by.get_short_name }}{% endif %}{% if r.note %} · {{ r.note }}{% endif %}</span></li>{% empty %}<li class="muted">Aucun taux saisi.</li>{% endfor %}</ul>
+  </section>
+</div>
+
+<section class="card ent-bloc spaced">
+  <h2>Codes SH et droits de douane</h2>
+  <p class="muted">Taux d'après le transitaire, en fraction de la valeur en douane (marchandise, transport en Chine, fret et assurance). Une fiche ne se publie qu'avec un code SH qui a un taux.</p>
+  <div class="table-wrap">
+    <table class="table sc-table ent-table">
+      <thead><tr><th>Code SH</th><th>Désignation</th><th>Taux en vigueur</th><th>Depuis</th></tr></thead>
+      <tbody>
+        {% for hs in hs_codes %}
+          <tr><td class="name">{{ hs.code }}</td><td data-label="Désignation">{{ hs.label }}</td><td data-label="Taux">{% if hs.current %}{{ hs.current.rate|pct }}{% else %}<span class="bad">aucun</span>{% endif %}</td><td data-label="Depuis">{{ hs.current.created_at|date:"d/m/Y" }}{% if hs.current.source %} · {{ hs.current.source }}{% endif %}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="vide-cellule">Aucun code SH : ajoutez ceux de vos produits, avec le taux donné par le transitaire.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if perms.backoffice.add_pricingsettings or perms.backoffice.add_exchangerate or perms.backoffice.add_dutyrate %}
+<h2 class="section-title spaced">Ajouter une version</h2>
+<div class="ent-grille">
+  {% if perms.backoffice.add_exchangerate %}
+  <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="taux">
+    <h3>Taux de change</h3>{% for field in forms.taux %}{% include "comptes/_champ.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Enregistrer le taux</button>
+  </form>
+  {% endif %}
+  {% if perms.backoffice.add_dutyrate %}
+  <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="douane">
+    <h3>Nouveau taux pour un code SH</h3>{% for field in forms.douane %}{% include "comptes/_champ.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Enregistrer le taux</button>
+  </form>
+  {% endif %}
+  {% if perms.backoffice.add_hscode %}
+  <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="code_sh">
+    <h3>Nouveau code SH</h3>{% for field in forms.code_sh %}{% include "comptes/_champ.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Ajouter le code SH</button>
+  </form>
+  {% endif %}
+  {% if perms.backoffice.add_freightrate %}
+  <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="fret">
+    <h3>Tarif de fret</h3>{% for field in forms.fret %}{% include "comptes/_champ.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Enregistrer le tarif</button>
+  </form>
+  {% endif %}
+</div>
+{% if perms.backoffice.add_pricingsettings %}
+<form class="card ent-bloc ent-form spaced" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="parametres">
+  <h3>Paramètres de calcul</h3>
+  <p class="muted">Pré-rempli avec les valeurs en vigueur. Taux en fraction : 0,05 = 5 %.</p>
+  <div class="champs-2">{% for field in forms.parametres %}{% include "comptes/_champ.html" %}{% endfor %}</div>
+  <button class="btn btn-primary" type="submit">Enregistrer une nouvelle version</button>
+</form>
+{% endif %}
+<section class="card ent-bloc spaced">
+  <h3>Versions précédentes des paramètres</h3>
+  <ul class="ent-liste">{% for v in settings_history %}<li><span>{{ v.created_at|date:"d/m/Y H:i" }}</span><span class="muted">{{ v.created_by.get_short_name|default:"—" }}{% if v.note %} · {{ v.note }}{% endif %} · marge {{ v.margin_rate|pct }}</span></li>{% empty %}<li class="muted">Aucune version.</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

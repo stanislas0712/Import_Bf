@@ -5,6 +5,7 @@ from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, Prici
 from apps.journal import services as journal
 from apps.notifications import services as notifications
 
+from .devis import pricing_detail, split_lines
 from .models import Order, OrderItem, OrderStatusLog
 
 S = Order.Status
@@ -119,6 +120,12 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
             )
     if delivery_method == Order.Delivery.HOME and not address.strip():
         raise OrderError("Indiquez l’adresse de livraison.")
+    _, to_confirm = split_lines(lines)
+    if to_confirm:  # RG-DEV-01 : seule une variante confirmée récemment se paie directement
+        raise OrderError(
+            f"« {to_confirm[0].product.name} » est à confirmer par le fournisseur : demandez un devis "
+            "ou commandez seulement les articles disponibles."
+        )
 
     subtotal = sum(line.line_total_xof for line in lines)
     fee = delivery_fee(delivery_method)
@@ -145,6 +152,7 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
             variant_label=str(line.variant) if line.variant else "",
             unit_price_xof=line.unit_price_xof,
             quantity=line.quantity,
+            pricing_detail=pricing_detail(line.product, line.variant, line.unit_price_xof, line.quantity),
         )
         for line in lines
     )

@@ -1,0 +1,44 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Devis{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Devis</h1><p class="muted note">Un devis se demande quand un article du panier n’a pas été confirmé récemment par le fournisseur. Envoyé, il garde ses prix pendant la durée fixée dans « Prix et paramètres ».</p></div>
+</div>
+<section class="card esp-liste" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Liste des devis</h2>
+    <form class="ent-filtres" method="get" role="search">
+      <label class="sr-only" for="q">Rechercher</label>
+      <input class="field" id="q" name="q" value="{{ q }}" placeholder="Numéro, nom ou téléphone">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value="tous"{% if not status %} selected{% endif %}>Tous les statuts</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Devis</th><th>Client</th><th>Demandé le</th><th>Articles</th><th>Total</th><th>Valable jusqu’au</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for d in page %}
+        <tr>
+          <td class="name"><a href="{% url 'company:quotation' d.number %}">{{ d.number }}</a></td>
+          <td data-label="Client">{{ d.client.get_full_name|default:"—" }}</td>
+          <td data-label="Demandé le">{{ d.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Articles">{{ d.lines.all|length }}</td>
+          <td data-label="Total">{% if d.total_xof %}{{ d.total_xof|fcfa }}{% else %}—{% endif %}</td>
+          <td data-label="Valable jusqu’au">{{ d.expires_at|date:"d/m/Y H:i"|default:"—" }}</td>
+          <td data-label="Statut"><span class="st st-{% if d.is_expired %}expired{% else %}{{ d.status }}{% endif %}">{% if d.is_expired %}Expiré{% else %}{{ d.get_status_display }}{% endif %}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:quotation' d.number %}" aria-label="Ouvrir le devis {{ d.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8" class="vide-cellule">{% if status == "requested" and not q %}Aucune demande de devis en attente. Les nouvelles demandes vous sont aussi signalées par e-mail.{% else %}Aucun devis ne correspond. <a class="link" href="?statut=tous">Effacer les filtres</a>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% include "entreprise/_pages.html" %}
+{% endblock %}

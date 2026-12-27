@@ -15,7 +15,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
 
-from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
+from apps.backoffice.models import DutyRate, ExchangeRate, FreightMode, FreightRate, HSCode, PricingSettings
 from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier, ProductVariant
 from apps.catalogue.services import change_status
 from apps.comptes.models import User
@@ -385,6 +385,9 @@ def _remove_generated_images():
     old.delete()
 
 
+DEMO_HS_CODE = "0000"
+
+
 class Command(BaseCommand):
     help = "Remplit la base avec un catalogue de démonstration (développement uniquement)."
 
@@ -427,6 +430,16 @@ class Command(BaseCommand):
                 mode=FreightMode.SEA, price_per_cbm_xof=260000, transit_days_min=45, transit_days_max=70
             )
 
+        # Code SH fictif (« 0000 ») : la publication exige un code SH et son taux (RG-PRX-05).
+        # Ce n'est pas un vrai code ni un vrai taux : à remplacer par ceux du transitaire.
+        demo_hs, _ = HSCode.objects.get_or_create(
+            code=DEMO_HS_CODE, defaults={"label": "Code SH de démonstration – à remplacer"}
+        )
+        if DutyRate.current(hs_code=demo_hs) is None:
+            DutyRate.objects.create(
+                hs_code=demo_hs, rate=Decimal("0.20"), source="démo", note="Démonstration"
+            )
+
         subcats = {}
         for position, (name, slug, _color, children) in enumerate(CATEGORIES):
             parent, _ = Category.objects.get_or_create(
@@ -462,6 +475,7 @@ class Command(BaseCommand):
                 min_order_qty=moq,
                 stock=random.Random(name).randint(40, 500),
                 category=subcats[cat],
+                hs_code=DEMO_HS_CODE,
             )
             for min_qty, discount in tiers:
                 ProductPriceTier.objects.create(

@@ -4,6 +4,7 @@
 .cart-line img { width: 90px; height: 90px; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-3); }
 .cart-line .name { font-weight: var(--fw-semibold); }
 .cart-line .meta { font-size: var(--fs-sm); color: var(--text-3); }
+.cart-line .a-confirmer { color: var(--warning); font-weight: 600; }
 .cart-line form { display: flex; gap: var(--sp-2); align-items: center; margin-top: var(--sp-2); flex-wrap: wrap; }
 .cart-line .qty { width: 80px; height: 34px; }
 .cart-line .line-total { font-weight: var(--fw-bold); font-size: var(--fs-md); text-align: right; }

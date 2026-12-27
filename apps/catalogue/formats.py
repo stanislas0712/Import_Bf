@@ -20,6 +20,21 @@ def nombre(value, sep: str = NNBSP) -> str:
         return str(value)
 
 
+def montant(value) -> str:
+    """« 4377.50 » → « 4 377,50 FCFA » : montant au centime (postes d'un calcul de prix)."""
+    from decimal import Decimal, InvalidOperation
+
+    if value in (None, ""):
+        return "—"
+    try:
+        amount = Decimal(str(value)).quantize(Decimal("0.01"))
+    except InvalidOperation:
+        return str(value)
+    units, cents = f"{amount:.2f}".split(".")
+    sign = "−" if units.startswith("-") else ""
+    return f"{sign}{nombre(units.lstrip('-'))},{cents}{NBSP}FCFA"
+
+
 def fcfa(value) -> str:
     """12500 → « 12 500 FCFA », sans possibilité de retour à la ligne au milieu."""
     if value in (None, ""):

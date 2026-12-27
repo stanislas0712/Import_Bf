@@ -1,5 +1,6 @@
 import logging
 import re
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 
@@ -137,6 +138,21 @@ def nombre(value):
 
 
 @register.filter
+def montant(value):
+    """« 4377.50 » → « 4 377,50 FCFA » : poste d'un calcul de prix, au centime."""
+    return formats.montant(value)
+
+
+@register.filter
+def pct(value):
+    """Fraction → pourcentage : 0.0500 → « 5 % » (espace insécable avant %)."""
+    if value in (None, ""):
+        return "—"
+    percent = (Decimal(str(value)) * 100).normalize()
+    return f"{format(percent, 'f').replace('.', ',')}\u00a0%"
+
+
+@register.filter
 def fr_typo(value):
     """Typographie française : espaces insécables, apostrophe ’, tiret – des intervalles."""
     return formats.fr_typo(str(value)) if value not in (None, "") else value
@@ -176,6 +192,12 @@ def cat_icon(category):
         if key in slug:
             return name
     return DEFAULT_CATEGORY_ICON
+
+
+@register.filter
+def numeros(page):
+    """Numéros de page autour de la page courante : 1 2 3 … 9 10."""
+    return page.paginator.get_elided_page_range(page.number, on_each_side=1, on_ends=1)
 
 
 @register.simple_tag(takes_context=True)

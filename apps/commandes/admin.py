@@ -13,7 +13,7 @@ from apps.comptes.confidentialite import mask_phone
 from apps.paiements import services as refunds
 
 from . import factures, remise, services
-from .models import CreditNote, Invoice, Order, OrderItem, OrderStatusLog
+from .models import CreditNote, Invoice, Order, OrderItem, OrderStatusLog, Quotation, QuotationLine
 
 S = Order.Status
 
@@ -296,3 +296,33 @@ class CreditNoteAdmin(admin.ModelAdmin):
         if not self.has_view_permission(request):
             raise PermissionDenied
         return factures.credit_note_response(get_object_or_404(CreditNote, pk=pk))
+
+
+class QuotationLineInline(admin.TabularInline):
+    model = QuotationLine
+    extra = 0
+    can_delete = False
+    fields = ["product_name", "variant_label", "quantity", "unit_price_xof"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Quotation)
+class QuotationAdmin(admin.ModelAdmin):
+    """Lecture seule : un devis s'envoie et s'annule depuis l'espace entreprise (journalisé)."""
+
+    list_display = ["number", "client", "status", "total_xof", "expires_at", "created_at"]
+    list_filter = ["status"]
+    search_fields = ["number", "client__phone", "client__last_name"]
+    inlines = [QuotationLineInline]
+
+    def get_readonly_fields(self, request, obj=None):
+        return [f.name for f in self.model._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

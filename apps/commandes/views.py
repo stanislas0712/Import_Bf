@@ -16,9 +16,9 @@ from apps.comptes.telephone import PhoneError, normalize_phone
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
 
-from . import factures, services
+from . import devis, factures, services
 from .cart import MAX_QTY, Cart
-from .models import CreditNote, Invoice, Order
+from .models import CreditNote, Invoice, Order, Quotation
 
 S = Order.Status
 
@@ -135,6 +135,7 @@ def checkout(request):
     if not lines:
         messages.info(request, "Votre panier est vide.")
         return redirect("orders:cart")
+    ready_lines, to_confirm = devis.split_lines(lines)
     user = request.user
     data = {
         "delivery_method": request.POST.get("delivery_method", Order.Delivery.PICKUP),
@@ -161,18 +162,41 @@ def checkout(request):
                 data["contact_phone"] = normalize_phone(data["contact_phone"])
             except PhoneError as exc:
                 error = f"Téléphone du destinataire : {exc}"
-        if not error:
+        action = request.POST.get("action", "commander")
+        if not error and action == "devis":
+            # RG-DEV-05 : devis pour tout le panier.
             try:
-                order = services.create_order(client=user, lines=lines, **data)
-            except services.OrderError as exc:
+                quotation = devis.request_quote(client=user, lines=lines, **data)
+            except devis.QuotationError as exc:
                 error = str(exc)
             else:
                 cart.clear()
                 messages.success(
+                    request,
+                    f"Devis {quotation.number} demandé. Nous confirmons la disponibilité en Chine "
+                    "et vous l’envoyons par e-mail et SMS.",
+                )
+                return redirect("orders:quotation", number=quotation.number)
+        elif not error and not ready_lines:
+            error = (
+                "Aucun article n’est confirmé disponible pour l’instant : demandez un devis pour le panier."
+            )
+        elif not error:
+            # RG-DEV-05 : paiement immédiat des seuls articles disponibles ; les autres restent au panier.
+            try:
+                order = services.create_order(client=user, lines=ready_lines, **data)
+            except services.OrderError as exc:
+                error = str(exc)
+            else:
+                for line in ready_lines:
+                    cart.remove(line.key)
+                messages.success(
                     request, f"Commande {order.number} enregistrée. Payez-la en une fois pour la valider."
                 )
+                if to_confirm:
+                    messages.info(request, "Les articles à confirmer sont restés dans votre panier.")
                 return redirect("orders:detail", number=order.number)
-    subtotal = cart.subtotal(lines)
+    subtotal = cart.subtotal(ready_lines if to_confirm and ready_lines else lines)
     fee = services.delivery_fee(data["delivery_method"])
     # Montants pour chaque mode de remise : le récapitulatif suit le choix sans recharger la page.
     options = {}
@@ -195,6 +219,10 @@ def checkout(request):
             "amounts_by_method": options,
             "delivery_choices": Order.Delivery.choices,
             "email_to_verify": email_to_verify,
+            "ready_lines": ready_lines,
+            "to_confirm": to_confirm,
+            "cart_subtotal": cart.subtotal(lines),
+            "quote_hours": devis.validity_hours(),
         },
     )
 
@@ -324,3 +352,39 @@ def invoice_list(request):
         reverse=True,
     )
     return render(request, "commandes/factures.html", {"documents": documents})
+
+
+@login_required
+def quotation_list(request):
+    quotations = request.user.quotations.prefetch_related("lines")
+    return render(request, "commandes/devis_liste.html", {"quotations": quotations})
+
+
+@login_required
+def quotation_detail(request, number):
+    # Un devis n'est visible que par son client : un autre numéro donne 404 (pas de fuite).
+    quotation = get_object_or_404(
+        Quotation.objects.prefetch_related("lines__product__images"), number=number, client=request.user
+    )
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action == "accepter":
+                order = devis.accept(quotation, request.user)
+                messages.success(
+                    request,
+                    f"Devis accepté : commande {order.number} créée. Payez-la en une fois pour la valider.",
+                )
+                return redirect("orders:detail", number=order.number)
+            if action == "annuler":
+                devis.cancel(quotation, request.user, "Annulé par le client")
+                messages.info(request, f"Devis {quotation.number} annulé.")
+                return redirect("orders:quotations")
+        except devis.QuotationError as exc:
+            messages.error(request, str(exc))
+        return redirect("orders:quotation", number=quotation.number)
+    return render(
+        request,
+        "commandes/devis_detail.html",
+        {"quotation": quotation, "lines": quotation.lines.all(), "hours": devis.validity_hours()},
+    )

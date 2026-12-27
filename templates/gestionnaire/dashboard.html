@@ -1,8 +1,9 @@
 {% extends "gestionnaire/base.html" %}{% load store %}
 
+{% block title %}Mes fiches{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1 class="page-title">Mes fiches produits</h1>
+  <div><h1 class="page-title">Mes fiches produits</h1><p class="muted note">Les fiches que vous avez saisies, leur statut et leur stock.</p></div>
   <div class="actions">
     <a class="btn btn-outline" href="{% url 'manager:import' %}">{% icon "download" "icon-sm" %}Import Excel</a>
     <a class="btn btn-primary" href="{% url 'manager:new' %}">+ Nouvelle fiche</a>
@@ -18,13 +19,16 @@
   {% endfor %}
 </nav>
 
-<form class="search sc-search" method="get" role="search">
-  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
-  <input name="q" value="{{ q }}" placeholder="Rechercher une fiche" aria-label="Rechercher une fiche">
-  <button type="submit">{% icon "magnifying-glass" "icon-sm" %}Rechercher</button>
-</form>
-
-<div class="card table-wrap">
+<section class="card esp-liste" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Liste des fiches</h2>
+    <form class="ent-filtres" method="get" role="search">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input class="field" name="q" value="{{ q }}" placeholder="Rechercher une fiche" aria-label="Rechercher une fiche">
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Rechercher</button>
+    </form>
+  </div>
+  <div class="table-wrap">
   <table class="table sc-table">
     <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Prix d'achat CNY</th><th>Commande min.</th><th>Stock</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
@@ -43,5 +47,6 @@
       {% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
+</section>
 {% endblock %}

@@ -10,11 +10,13 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 RATE_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))]
+# Taux prélevé sur un prix (encaissement) : strictement inférieur à 100 %.
+FEE_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("0.5"))]
 
 
 def validate_multiple_of_5(value):
@@ -96,9 +98,10 @@ class FreightRate(VersionedSetting):
 
 
 class PricingSettings(VersionedSetting):
-    """Paramètres c, t, d, m de la formule et règles d'affichage du prix.
+    """Paramètres du calcul poste par poste (cahier v2, § 5) et règles d'affichage du prix.
 
-    P(FCFA) = [ P(CNY) × (1 + c) × T × (1 + t) + F ] × (1 + d) × (1 + m)
+    Les droits et taxes viennent du taux daté du code SH de la fiche (DutyRate) ; `customs_rate`
+    ne sert qu'aux fiches sans code SH, dont le prix n'est pas définitif (RG-PRX-05).
     """
 
     supplier_commission = models.DecimalField(
@@ -112,11 +115,14 @@ class PricingSettings(VersionedSetting):
         _("t · frais de transfert vers la Chine"), max_digits=5, decimal_places=4, validators=RATE_VALIDATORS
     )
     customs_rate = models.DecimalField(
-        _("d · dédouanement et taxes"),
+        _("d · droits et taxes sans code SH"),
         max_digits=5,
         decimal_places=4,
         validators=RATE_VALIDATORS,
-        help_text=_("Taux par défaut ; une catégorie peut avoir le sien."),
+        help_text=_(
+            "Estimation pour une fiche sans code SH (une catégorie peut avoir la sienne) ; "
+            "une telle fiche ne peut pas être publiée."
+        ),
     )
     margin_rate = models.DecimalField(
         _("m · marge de l’agence"),
@@ -149,6 +155,52 @@ class PricingSettings(VersionedSetting):
         _("délai d’achat en Chine (jours)"),
         default=5,
         help_text=_("Ajouté au transit pour le délai d’arrivée estimé."),
+    )
+    exchange_safety_rate = models.DecimalField(
+        _("marge de sécurité de change"),
+        max_digits=5,
+        decimal_places=4,
+        default=Decimal("0"),
+        validators=RATE_VALIDATORS,
+        help_text=_("Appliquée au taux pour la marchandise et le transport en Chine : 0,03 = 3 %."),
+    )
+    china_transport_cny = models.DecimalField(
+        _("transport intérieur en Chine (CNY par unité)"),
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("0"),
+        validators=[MinValueValidator(0)],
+        help_text=_("Par défaut ; une fiche peut avoir le sien."),
+    )
+    insurance_rate = models.DecimalField(
+        _("assurance"),
+        max_digits=5,
+        decimal_places=4,
+        default=Decimal("0"),
+        validators=RATE_VALIDATORS,
+        help_text=_("Sur la marchandise."),
+    )
+    transit_share_xof = models.DecimalField(
+        _("transit, manutention, stockage (FCFA par unité)"),
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0"),
+        validators=[MinValueValidator(0)],
+        help_text=_("Quote-part prévue du lot."),
+    )
+    collection_fee_rate = models.DecimalField(
+        _("frais d’encaissement"),
+        max_digits=5,
+        decimal_places=4,
+        default=Decimal("0"),
+        validators=FEE_VALIDATORS,
+        help_text=_("Commission de l’agrégateur, prélevée sur le prix final : 0,025 = 2,5 %."),
+    )
+    quote_validity_hours = models.PositiveSmallIntegerField(
+        _("validité d’un devis (heures)"),
+        default=24,
+        validators=[MinValueValidator(1)],
+        help_text=_("RG-DEV-03 et RG-DEV-06."),
     )
     availability_days = models.PositiveSmallIntegerField(
         _("validité d’une confirmation de disponibilité (jours)"),
@@ -189,3 +241,48 @@ class ExchangeRateQuote(models.Model):
     @classmethod
     def latest(cls):
         return cls.objects.order_by("-fetched_at", "-pk").first()
+
+
+class HSCode(models.Model):
+    """Code du système harmonisé (douane). Son taux est daté : DutyRate."""
+
+    code = models.CharField(
+        _("code SH"),
+        max_length=12,
+        unique=True,
+        validators=[RegexValidator(r"^\d{4,10}$", _("De 4 à 10 chiffres, sans point ni espace."))],
+    )
+    label = models.CharField(_("désignation"), max_length=255)
+    created_at = models.DateTimeField(_("créé le"), auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("code SH")
+        verbose_name_plural = _("codes SH")
+        ordering = ["code"]
+
+    def __str__(self):
+        return f"{self.code} – {self.label}"
+
+
+class DutyRate(VersionedSetting):
+    """Droits et taxes d'un code SH, en fraction de la valeur en douane (RG-PRX-01 : daté).
+
+    Saisi d'après le transitaire ; jamais déduit par la plateforme.
+    """
+
+    hs_code = models.ForeignKey(
+        HSCode, verbose_name=_("code SH"), on_delete=models.PROTECT, related_name="duty_rates"
+    )
+    rate = models.DecimalField(
+        _("droits et taxes"), max_digits=5, decimal_places=4, validators=RATE_VALIDATORS
+    )
+    source = models.CharField(
+        _("source"), max_length=100, blank=True, help_text=_("ex. transitaire, tarif douanier")
+    )
+
+    class Meta(VersionedSetting.Meta):
+        verbose_name = _("taux de douane")
+        verbose_name_plural = _("taux de douane")
+
+    def __str__(self):
+        return f"{self.hs_code.code} : {self.rate} ({self.created_at:%d/%m/%Y})"

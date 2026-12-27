@@ -30,7 +30,18 @@ ready(() => {
     // Pour htmx (acompte) : même événement qu'une saisie au clavier.
     qty.dispatchEvent(new Event("input", { bubbles: true }));
   }
+  // RG-DEV-01 / 02 : variante confirmée récemment → « Commander », sinon « Demander un devis ».
+  function availability() {
+    const buy = document.getElementById("buy-now");
+    if (!buy || !cfg.available) return;
+    const v = document.querySelector("input[name=variant]:checked");
+    const ok = cfg.available[v ? v.value : ""];
+    buy.textContent = ok ? "Commander maintenant" : "Demander un devis";
+    const help = document.getElementById("devis-aide");
+    if (help) help.hidden = !!ok;
+  }
   function update() {
+    availability();
     const q = Math.max(cfg.moq, parseInt(qty.value, 10) || cfg.moq);
     const list = steps();
     let unit = null;

@@ -15,15 +15,21 @@ def _price(category, ctx, **kwargs):
 
 @pytest.mark.django_db
 def test_formula_matches_hand_calculation(pricing_params, category):
-    # goods = 100 × 1,05 × 85 × 1,02 = 9 103,50
-    # F     = max(0,5 kg ; 3 000 cm³ / 6 000 = 0,5 kg) × 6 000 = 3 000
-    # coût  = (9 103,50 + 3 000) × 1,10 = 13 313,85 → 13 314
-    # prix  = 13 313,85 × 1,25 = 16 642,31 → arrondi à 50 au-dessus = 16 650
+    """Calcul poste par poste du cahier v2, § 5 (la formule de la v1 taxait aussi commission et
+    transfert ; la v2 taxe la valeur en douane). Sans code SH : taux estimé de 10 %, prix non définitif.
+
+    marchandise = 100 × 85 = 8 500 ; commission 5 % = 425 ; transfert 2 % × 8 925 = 178,50
+    fret        = max(0,5 kg ; 3 000 cm³ / 6 000 = 0,5 kg) × 6 000 = 3 000
+    droits      = (8 500 + 3 000) × 10 % = 1 150
+    coût        = 8 500 + 425 + 178,50 + 3 000 + 1 150 = 13 253,50 → 13 254
+    prix        = 13 253,50 × 1,25 = 16 566,88 → arrondi à 50 au-dessus = 16 600
+    """
     result = _price(category, PricingContext.load())
-    assert result.cost_xof == 13_314
-    assert result.price_xof == 16_650
+    assert result.cost_xof == 13_254
+    assert result.price_xof == 16_600
     assert (result.days_min, result.days_max) == (12, 15)
-    assert result.breakdown["goods_xof"] == "9103.50"
+    assert result.breakdown["goods_xof"] == "8500.00"
+    assert result.breakdown["customs_source"] == "default"
 
 
 @pytest.mark.django_db

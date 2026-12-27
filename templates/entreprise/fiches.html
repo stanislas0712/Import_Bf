@@ -1,40 +1,50 @@
 {% extends "entreprise/base.html" %}{% load store %}
 {% block title %}Fiches produits{% endblock %}
 {% block content %}
-<div class="page-head"><h1 class="page-title">Fiches produits</h1></div>
+<div class="page-head">
+  <div><h1 class="page-title">Fiches produits</h1><p class="muted note">Toutes les fiches du catalogue, de la proposition à la vente.</p></div>
+</div>
+{% include "espaces/_tuiles.html" %}
 
-<form class="ent-filtres" method="get" role="search">
-  <label class="sr-only" for="q">Rechercher</label>
-  <input class="field" id="q" name="q" value="{{ q }}" placeholder="Nom ou référence">
-  <label class="sr-only" for="statut">Statut</label>
-  <select class="field" id="statut" name="statut">
-    <option value="">Tous les statuts</option>
-    <option value="alertes"{% if status == "alertes" %} selected{% endif %}>Nouveau prix d'achat à examiner</option>
-    <option value="ruptures"{% if status == "ruptures" %} selected{% endif %}>Ruptures et suspensions</option>
-    {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
-  </select>
-  <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
-</form>
-
-<div class="card table-wrap">
+<section class="card esp-liste" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Liste des fiches</h2>
+    <form class="ent-filtres" method="get" role="search">
+      <label class="sr-only" for="q">Rechercher</label>
+      <input class="field" id="q" name="q" value="{{ q }}" placeholder="Nom ou référence">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value="">Tous les statuts</option>
+        <option value="alertes"{% if status == "alertes" %} selected{% endif %}>Nouveau prix d'achat à examiner</option>
+        <option value="ruptures"{% if status == "ruptures" %} selected{% endif %}>Ruptures et suspensions</option>
+        <option value="nouveaux_prix"{% if status == "nouveaux_prix" %} selected{% endif %}>Prix recalculés à valider</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
   <table class="table sc-table ent-table">
-    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Catégorie</th>{% if perms.catalog.view_pricehistory %}<th>Prix de vente</th>{% endif %}<th>Statut</th></tr></thead>
+    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Catégorie</th><th>Mise à jour</th>{% if perms.catalog.view_pricehistory %}<th>Prix de vente</th>{% endif %}<th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
     <tbody>
       {% for p in page %}
         {% with cover=p.images.all|first %}
         <tr>
           <td class="cell-photo">{% if cover %}<img src="{{ cover.thumb_url }}" alt="" width="52" height="52" loading="lazy">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}Sans photo</span>{% endif %}</td>
-          <td class="name"><a href="{% url 'company:product' p.pk %}">{{ p.name|default:p.name_original }}</a><div class="sub">{{ p.reference }} · {{ p.updated_at|date:"d/m/Y" }}</div></td>
+          <td class="name"><a href="{% url 'company:product' p.pk %}">{{ p.name|default:p.name_original }}</a><div class="sub">{{ p.reference }}</div></td>
           <td data-label="Catégorie">{{ p.category|default:"—" }}</td>
+          <td data-label="Mise à jour">{{ p.updated_at|date:"d/m/Y" }}</td>
           {% if perms.catalog.view_pricehistory %}<td data-label="Prix de vente">{% if p.price_xof %}{{ p.price_xof|fcfa }}{% else %}—{% endif %}</td>{% endif %}
           <td data-label="Statut"><span class="st st-{{ p.status }}">{{ p.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:product' p.pk %}" aria-label="Ouvrir {{ p.name|default:p.name_original }}">{% icon "chevron-right" "icon-sm" %}</a></td>
         </tr>
         {% endwith %}
       {% empty %}
-        <tr><td colspan="5" class="vide-cellule">Aucune fiche ne correspond. <a class="link" href="?">Effacer les filtres</a></td></tr>
+        <tr><td colspan="7" class="vide-cellule">Aucune fiche ne correspond. <a class="link" href="?">Effacer les filtres</a></td></tr>
       {% endfor %}
     </tbody>
   </table>
-</div>
+  </div>
+</section>
 {% include "entreprise/_pages.html" %}
 {% endblock %}

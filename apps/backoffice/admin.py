@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 from apps.catalogue.templatetags.store import num
 
 from .exchange import ExchangeRateUnavailable, apply_quote, fetch_market_rate, gap_percent
-from .models import ExchangeRate, ExchangeRateQuote, FreightRate, PricingSettings
+from .models import DutyRate, ExchangeRate, ExchangeRateQuote, FreightRate, HSCode, PricingSettings
 
 
 class VersionedSettingAdmin(admin.ModelAdmin):
@@ -146,3 +146,18 @@ class PricingSettingsAdmin(VersionedSettingAdmin):
         "default_freight_mode",
         "created_by",
     ]
+
+
+@admin.register(HSCode)
+class HSCodeAdmin(admin.ModelAdmin):
+    list_display = ["code", "label", "created_at"]
+    search_fields = ["code", "label"]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DutyRate)
+class DutyRateAdmin(VersionedSettingAdmin):
+    list_display = ["created_at", "hs_code", "rate", "source", "created_by"]
+    list_filter = ["hs_code"]

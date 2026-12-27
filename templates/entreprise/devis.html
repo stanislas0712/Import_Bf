@@ -1,0 +1,70 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Devis {{ quotation.number }}{% endblock %}
+{% block content %}
+<p><a class="link" href="{% url 'company:quotations' %}">← Devis</a></p>
+<div class="page-head">
+  <h1 class="page-title">Devis {{ quotation.number }} <span class="st st-{% if quotation.is_expired %}expired{% else %}{{ quotation.status }}{% endif %}">{% if quotation.is_expired %}Expiré{% else %}{{ quotation.get_status_display }}{% endif %}</span></h1>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Client</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Nom</dt><dd>{{ quotation.client.get_full_name|default:"—" }}</dd></div>
+      <div><dt>Destinataire</dt><dd>{{ quotation.contact_name }} · {{ quotation.contact_phone }}</dd></div>
+      <div><dt>Remise</dt><dd>{{ quotation.get_delivery_method_display }}{% if quotation.address %} · {{ quotation.address }}{% endif %}</dd></div>
+      {% if quotation.note %}<div><dt>Note</dt><dd>{{ quotation.note }}</dd></div>{% endif %}
+      <div><dt>Demandé le</dt><dd>{{ quotation.created_at|date:"d/m/Y H:i" }}</dd></div>
+      {% if quotation.sent_at %}<div><dt>Envoyé le</dt><dd>{{ quotation.sent_at|date:"d/m/Y H:i" }}{% if quotation.sent_by %} · {{ quotation.sent_by.get_short_name }}{% endif %}</dd></div>
+      <div><dt>Valable jusqu’au</dt><dd>{{ quotation.expires_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      {% if quotation.order %}<div><dt>Commande</dt><dd>{{ quotation.order.number }}</dd></div>{% endif %}
+      {% if quotation.cancel_reason %}<div><dt>Motif d’annulation</dt><dd>{{ quotation.cancel_reason }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Montant</h2>
+    {% if quotation.total_xof %}
+      <dl class="ent-chiffres">
+        <div><dt>Sous-total</dt><dd>{{ quotation.subtotal_xof|fcfa }}</dd></div>
+        <div><dt>Livraison</dt><dd>{{ quotation.delivery_fee_xof|fcfa }}</dd></div>
+        <div class="ent-total"><dt>Total figé</dt><dd>{{ quotation.total_xof|fcfa }}</dd></div>
+      </dl>
+    {% else %}
+      <p class="muted">Les prix seront figés à l’envoi, pour {{ hours }} heures, au prix du catalogue de ce moment.</p>
+    {% endif %}
+    {% if quotation.status == "requested" and perms.orders.change_quotation %}
+      <form method="post" action="{% url 'company:quotation_action' quotation.number %}">{% csrf_token %}
+        {% if not ready %}<p class="help">Chaque article doit être confirmé par le fournisseur avant l’envoi.</p>{% endif %}
+        <button class="btn btn-primary" type="submit" name="action" value="envoyer"{% if not ready %} disabled{% endif %}>Envoyer le devis au client</button>
+      </form>
+    {% endif %}
+    {% if quotation.status == "requested" or quotation.status == "sent" and not quotation.is_expired %}{% if perms.orders.change_quotation %}
+      <form class="ent-form spaced" method="post" action="{% url 'company:quotation_action' quotation.number %}">{% csrf_token %}
+        <label class="field-label" for="reason">Motif d’annulation (lu par le client)</label>
+        <input class="field" id="reason" name="reason" maxlength="255" required>
+        <button class="btn" type="submit" name="action" value="annuler">Annuler le devis</button>
+      </form>
+    {% endif %}{% endif %}
+  </section>
+</div>
+<section class="card ent-bloc spaced">
+  <h2>Articles</h2>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Article</th><th>Quantité</th><th>Disponibilité</th><th>Prix unitaire</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+        <tr>
+          <td class="name">{% if perms.catalog.view_product %}<a href="{% url 'company:product' line.product_id %}">{{ line.product_name }}</a>{% else %}{{ line.product_name }}{% endif %}{% if line.variant_label %} · {{ line.variant_label }}{% endif %}</td>
+          <td data-label="Quantité">{{ line.quantity }}</td>
+          <td data-label="Disponibilité">{% if line.available %}<span class="st st-accepted">Confirmée le {{ line.confirmed_at|date:"d/m/Y" }}</span>{% elif line.waiting %}<span class="st st-needs_info">Demandée au fournisseur</span>{% else %}<span class="st st-withdrawn">À confirmer</span> <a class="link" href="{% url 'company:product' line.product_id %}">Demander</a>{% endif %}</td>
+          <td data-label="Prix unitaire">{% if line.unit_price_xof %}{{ line.unit_price_xof|fcfa }}{% else %}—{% endif %}</td>
+          <td data-label="Total">{% if line.line_total_xof %}{{ line.line_total_xof|fcfa }}{% else %}—{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Aucun article.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

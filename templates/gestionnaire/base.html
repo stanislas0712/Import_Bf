@@ -1,44 +1,19 @@
-{% load static store %}<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>{% block title %}Espace gestionnaire{% endblock %} – {{ SITE_NAME }}</title>
-  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
-  <link rel="stylesheet" href="{% static 'css/dist/site.css' %}">
-  <link rel="stylesheet" href="{% static 'css/dist/pages/gestionnaire.css' %}">
-  <script src="{% static 'js/dist/theme.js' %}"></script>
+{% extends "espaces/base.html" %}{% load static store %}
+{% block espace %}Espace gestionnaire{% endblock %}
+{% block espace_titre %}Espace gestionnaire{% endblock %}
+{% block home_url %}{% url 'manager:dashboard' %}{% endblock %}
+{% block logout_url %}{% url 'manager:logout' %}{% endblock %}
+{% block head %}
   {# 400 : message d'erreur affiché sur place (stock invalide) au lieu d'être ignoré. #}
   <meta name="htmx-config" content='{"allowEval": false, "includeIndicatorStyles": false, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "400", "swap": true, "error": false}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <script src="{% static 'js/vendor/htmx.min.js' %}" defer></script>
-  <script src="{% static 'js/dist/site.js' %}" defer></script>
-</head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
-  <a class="skip-link" href="#contenu">Aller au contenu</a>
-  <header class="sc-header">
-    <div class="wrap">
-      <a class="logo" href="{% url 'manager:dashboard' %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span>Espace gestionnaire<small>{{ SITE_NAME }}</small></span></a>
-      {% if user.role == "manager" %}
-        {% with here=request.resolver_match.url_name %}
-        <nav class="sc-nav" aria-label="Menu de l'espace gestionnaire">
-          <a href="{% url 'manager:dashboard' %}"{% if here == "dashboard" or here == "detail" or here == "edit" %} aria-current="page"{% endif %}>Mes fiches</a>
-          <a href="{% url 'manager:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>Nouvelle fiche</a>
-          <a href="{% url 'manager:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>Import Excel</a>
-        </nav>
-        {% endwith %}
-        <div class="right">
-          <button class="sc-theme theme-toggle" type="button" hidden x-data="theme" x-on:click="toggle" :aria-pressed="dark" :aria-label="label" :title="label">{% icon "moon" "icon-dark" %}{% icon "sun" "icon-light" %}</button>
-          <span>{{ user.get_short_name }}</span>
-          <form method="post" action="{% url 'manager:logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Se déconnecter</button></form>
-        </div>
-      {% endif %}
-    </div>
-  </header>
-  <div class="wrap">
-    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
-  </div>
-  <main class="wrap sc-main" id="contenu">{% block content %}{% endblock %}</main>
-  {% block scripts %}{% endblock %}
-</body>
-</html>
+{% endblock %}
+{% block body_attrs %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'{% endblock %}
+{% block nav %}{% with here=request.resolver_match.url_name %}
+  <span class="esp-groupe">Principal</span>
+  <a href="{% url 'manager:dashboard' %}"{% if here == "dashboard" or here == "detail" or here == "edit" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>Mes fiches</span></a>
+  <a href="{% url 'manager:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>{% icon "camera" %}<span>Nouvelle fiche</span></a>
+  <a href="{% url 'manager:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>{% icon "download" %}<span>Import Excel</span></a>
+  <span class="esp-groupe">Entreprise</span>
+  <a href="{% url 'company:dashboard' %}">{% icon "table-cells-large" %}<span>Espace entreprise</span></a>
+{% endwith %}{% endblock %}

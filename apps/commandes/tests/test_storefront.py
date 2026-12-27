@@ -2,11 +2,13 @@ from decimal import Decimal
 
 import pytest
 from django.core.files.base import ContentFile
+from django.utils import timezone
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
 from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier, ProductVariant
 from apps.catalogue.services import change_status
 from apps.catalogue.storefront import tier_table, unit_price
+from apps.catalogue.tests.outils import code_sh_de_test
 from apps.commandes import services
 from apps.commandes.cart import CartLine
 from apps.commandes.models import Order
@@ -32,6 +34,7 @@ def product(db, settings):
     supplier = entreprise("+8613800000001", CATALOGUE)
     cat = Category.objects.create(name="Écouteurs", slug="ecouteurs")
     p = Product.objects.create(
+        hs_code=code_sh_de_test("0.2"),
         supplier=supplier,
         name_original="Earbuds",
         name="Écouteurs",
@@ -40,6 +43,8 @@ def product(db, settings):
         min_order_qty=2,
         stock=100,
         category=cat,
+        # Confirmé à l'instant par le fournisseur : se commande et se paie directement (RG-DEV-01).
+        confirmed_at=timezone.now(),
     )
     img = ProductImage(product=p)
     img.image.save("x.webp", ContentFile(b"fake"), save=False)
