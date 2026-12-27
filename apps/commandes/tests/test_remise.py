@@ -1,4 +1,4 @@
-"""Remise au client : code envoyé après le solde, essais limités, droits, aucun contournement."""
+"""Remise au client : code envoyé à l'arrivée au Burkina, essais limités, droits, aucun contournement."""
 
 import re
 from datetime import timedelta
@@ -34,19 +34,18 @@ def order(db):
     client = User.objects.create_user(phone="+22670960001", sms_notifications=False)
     return Order.objects.create(
         client=client,
-        status=S.ARRIVED,
+        status=S.IN_TRANSIT,
         contact_name="Awa",
         contact_phone="+22670960099",
         subtotal_xof=20_000,
         total_xof=20_000,
-        deposit_xof=10_000,
     )
 
 
 @pytest.fixture
 def code(order, sent, django_capture_on_commit_callbacks):
     with django_capture_on_commit_callbacks(execute=True):
-        services.change_status(order, S.BALANCE_PAID)
+        services.change_status(order, S.ARRIVED)
     return re.search(r"\b\d{6}\b", sent[-1][1]).group()
 
 
@@ -63,9 +62,9 @@ def boss(client, db):
     return login_team(client, User.objects.create_superuser(phone="+22670960009", password="pw-solide-123"))
 
 
-def test_code_is_sent_once_the_balance_is_paid_and_never_stored(order, code, sent):
+def test_code_is_sent_on_arrival_and_never_stored(order, code, sent):
     assert len(sent) == 1 and sent[0][0] == order.client.phone  # même avec les SMS de suivi coupés
-    assert "solde reçu" in sent[0][1]
+    assert "arrivée" in sent[0][1] and "Code de remise" in sent[0][1]
     assert len(sent[0][1]) <= 160
     log = SmsLog.objects.get()
     assert log.kind == "handover" and code not in log.content
@@ -85,10 +84,10 @@ def test_no_delivery_without_the_code(order, code):
         services.change_status(order, S.DELIVERED)
 
 
-def test_no_code_before_the_balance_is_paid(order):
+def test_no_code_before_the_order_has_arrived(order):
     with pytest.raises(remise.HandoverError):
         remise.send_code(order)
-    with pytest.raises(remise.HandoverError, match="solde"):
+    with pytest.raises(remise.HandoverError, match="pas arrivée"):
         remise.confirm(order, "123456")
 
 
@@ -99,7 +98,7 @@ def test_code_is_blocked_after_too_many_attempts(order, code):
     with pytest.raises(remise.HandoverError, match="bloqué"):
         remise.confirm(order, code)
     order.refresh_from_db()
-    assert order.status == S.BALANCE_PAID
+    assert order.status == S.ARRIVED
     assert AuditLog.objects.filter(action="handover", note__contains="bloqué").count() == 1
 
 
@@ -140,7 +139,7 @@ def test_action_opens_the_screen_and_direct_delivery_is_gone(boss, order, code):
     assert boss.post("/admin/orders/order/", data).url == _url(order)
     boss.post("/admin/orders/order/", {**data, "action": "to_delivered"})
     order.refresh_from_db()
-    assert order.status == S.BALANCE_PAID
+    assert order.status == S.ARRIVED
 
 
 def test_hand_over_is_for_managers_and_admins_only(client, order, code):

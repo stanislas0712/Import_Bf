@@ -1,13 +1,14 @@
-"""Commandes clients : cycle de vie du cahier des charges (§ 3).
+"""Commandes clients : cycle de vie du cahier des charges (§ 7), paiement unique (§ 5).
 
-    Commandée, acompte en attente → Acompte payé → Transmise à la fournisseuse
-    → Achetée en Chine → Expédiée (lot de fret) → Arrivée au Burkina, solde demandé
-    → Solde payé → Remise au client
-    (Annulée possible avant l'achat en Chine : rupture, ou acompte jamais payé.)
+    (Brouillon → En attente de confirmation →) En attente de paiement → Payée
+    → Achat en attente → Achat confirmé → En préparation → Expédiée → En transit
+    → Arrivée au Burkina Faso → En cours de livraison → Livrée → Terminée
+    Écarts : Annulée (avant l'achat), En litige (après la livraison), En remboursement.
 
-Les montants sont des entiers en FCFA (pas de centimes). Chaque ligne garde
-une copie du nom et du prix au moment de la commande, et la commande garde les taux et
-réglages de prix utilisés. Dès qu'un paiement existe, montants et lignes sont figés.
+Le client paie une seule fois le total de la commande, figé à la commande. Les montants
+sont des entiers en FCFA (pas de centimes). Chaque ligne garde une copie du nom et du prix
+au moment de la commande, et la commande garde les taux et réglages de prix utilisés.
+Dès qu'un paiement existe, montants et lignes sont figés.
 """
 
 import secrets
@@ -25,15 +26,22 @@ class OrderLocked(Exception):
 
 class Order(models.Model):
     class Status(models.TextChoices):
-        PENDING_DEPOSIT = "pending_deposit", _("Commandée, acompte en attente")
-        DEPOSIT_PAID = "deposit_paid", _("Acompte payé")
-        SENT_TO_SUPPLIER = "sent_to_supplier", _("Transmise à la fournisseuse")
-        PURCHASED = "purchased", _("Achetée en Chine")
+        DRAFT = "draft", _("Brouillon")
+        TO_CONFIRM = "to_confirm", _("En attente de confirmation")
+        PENDING_PAYMENT = "pending_payment", _("En attente de paiement")
+        PAID = "paid", _("Payée")
+        PURCHASE_PENDING = "purchase_pending", _("Achat en attente")
+        PURCHASE_CONFIRMED = "purchase_confirmed", _("Achat confirmé")
+        PREPARING = "preparing", _("En préparation")
         SHIPPED = "shipped", _("Expédiée")
-        ARRIVED = "arrived", _("Arrivée au Burkina, solde demandé")
-        BALANCE_PAID = "balance_paid", _("Solde payé")
-        DELIVERED = "delivered", _("Remise au client")
+        IN_TRANSIT = "in_transit", _("En transit")
+        ARRIVED = "arrived", _("Arrivée au Burkina Faso")
+        OUT_FOR_DELIVERY = "out_for_delivery", _("En cours de livraison")
+        DELIVERED = "delivered", _("Livrée")
+        COMPLETED = "completed", _("Terminée")
         CANCELLED = "cancelled", _("Annulée")
+        DISPUTED = "disputed", _("En litige")
+        REFUNDING = "refunding", _("En remboursement")
 
     class Delivery(models.TextChoices):
         PICKUP = "pickup", _("Retrait à l’agence (Ouagadougou)")
@@ -44,7 +52,7 @@ class Order(models.Model):
         settings.AUTH_USER_MODEL, verbose_name=_("client"), on_delete=models.PROTECT, related_name="orders"
     )
     status = models.CharField(
-        _("statut"), max_length=20, choices=Status.choices, default=Status.PENDING_DEPOSIT, db_index=True
+        _("statut"), max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT, db_index=True
     )
     delivery_method = models.CharField(
         _("mode de remise"), max_length=10, choices=Delivery.choices, default=Delivery.PICKUP
@@ -56,8 +64,8 @@ class Order(models.Model):
 
     subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"))
     delivery_fee_xof = models.PositiveIntegerField(_("frais de livraison (FCFA)"), default=0)
+    # Montant unique payé par le client, transport, douane et transit compris.
     total_xof = models.PositiveIntegerField(_("total (FCFA)"))
-    deposit_xof = models.PositiveIntegerField(_("acompte (FCFA)"))
     estimated_days_max = models.PositiveSmallIntegerField(
         _("délai max annoncé (jours)"), null=True, blank=True
     )
@@ -79,7 +87,7 @@ class Order(models.Model):
     def __str__(self):
         return self.number
 
-    AMOUNT_FIELDS = ("subtotal_xof", "delivery_fee_xof", "total_xof", "deposit_xof")
+    AMOUNT_FIELDS = ("subtotal_xof", "delivery_fee_xof", "total_xof")
 
     def save(self, *args, **kwargs):
         if not self.number:
@@ -94,10 +102,6 @@ class Order(models.Model):
     @property
     def is_locked(self) -> bool:
         return self.pk is not None and self.payments.exists()
-
-    @property
-    def balance_xof(self):
-        return self.total_xof - self.deposit_xof
 
     @property
     def item_count(self):
@@ -190,3 +194,49 @@ class HandoverCode(models.Model):
         from .remise import MAX_ATTEMPTS
 
         return self.attempts >= MAX_ATTEMPTS
+
+
+class InvoiceCounter(models.Model):
+    """Dernier numéro de facture émis pour une année : numérotation continue, sans trou."""
+
+    year = models.PositiveSmallIntegerField(primary_key=True)
+    last = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = _("compteur de factures")
+        verbose_name_plural = _("compteurs de factures")
+
+    def __str__(self):
+        return f"{self.year} : {self.last}"
+
+
+class Invoice(models.Model):
+    """Facture d'une commande payée. Émise une fois, jamais modifiée ni supprimée.
+
+    Le contenu (vendeur, client, lignes, montants, paiements) est copié à l'émission : la
+    facture reste identique même si la fiche produit ou le compte client changent ensuite.
+    """
+
+    number = models.CharField(_("numéro"), max_length=20, unique=True, editable=False)
+    order = models.OneToOneField(
+        Order, verbose_name=_("commande"), on_delete=models.PROTECT, related_name="invoice", editable=False
+    )
+    issued_at = models.DateTimeField(_("émise le"), default=timezone.now, editable=False)
+    total_xof = models.PositiveIntegerField(_("total (FCFA)"), editable=False)
+    content = models.JSONField(_("contenu"), default=dict, editable=False)
+
+    class Meta:
+        verbose_name = _("facture")
+        verbose_name_plural = _("factures")
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return self.number
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise OrderLocked(f"Facture {self.number} : modification interdite.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise OrderLocked(f"Facture {self.number} : suppression interdite.")

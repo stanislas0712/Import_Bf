@@ -68,13 +68,13 @@ def _answer(cinetpay, **data):  # noqa: F811
 
 def test_missing_signature_is_rejected(client, pending, order):  # noqa: F811
     assert client.post(URL, _data(pending)).status_code == 400
-    assert _state(pending, order) == (PS.PENDING, OS.PENDING_DEPOSIT)
+    assert _state(pending, order) == (PS.PENDING, OS.PENDING_PAYMENT)
 
 
 def test_body_changed_after_signing_is_rejected(client, pending, order):  # noqa: F811
     token = _signed(_data(pending))
     assert _post(client, _data(pending, cpm_amount="5"), token).status_code == 400
-    assert _state(pending, order) == (PS.PENDING, OS.PENDING_DEPOSIT)
+    assert _state(pending, order) == (PS.PENDING, OS.PENDING_PAYMENT)
 
 
 def test_notification_for_another_site_is_rejected(client, pending, order):  # noqa: F811
@@ -108,7 +108,7 @@ def test_wrong_amount_or_currency_is_never_validated(client, pending, order, cin
     _answer(cinetpay, status="ACCEPTED", amount=amount, currency=currency, payment_method="OMBF")
     data = _data(pending)
     assert _post(client, data, _signed(data)).status_code == 200
-    assert _state(pending, order) == (PS.MISMATCH, OS.PENDING_DEPOSIT)
+    assert _state(pending, order) == (PS.MISMATCH, OS.PENDING_PAYMENT)
     assert not LedgerEntry.objects.filter(order=order).exists()
     assert PaymentAlert.objects.filter(kind="mismatch", payment=pending).exists()
 
@@ -117,7 +117,7 @@ def test_refusal_by_the_aggregator_fails_the_payment(client, pending, order, cin
     _answer(cinetpay, status="REFUSED")
     data = _data(pending)
     _post(client, data, _signed(data))
-    assert _state(pending, order) == (PS.FAILED, OS.PENDING_DEPOSIT)
+    assert _state(pending, order) == (PS.FAILED, OS.PENDING_PAYMENT)
 
 
 def test_verification_api_down_leaves_the_payment_pending(client, pending, order, cinetpay):  # noqa: F811
@@ -129,7 +129,7 @@ def test_verification_api_down_leaves_the_payment_pending(client, pending, order
     answers["/payment/check"] = down
     data = _data(pending)
     assert _post(client, data, _signed(data)).status_code == 503
-    assert _state(pending, order) == (PS.PENDING, OS.PENDING_DEPOSIT)
+    assert _state(pending, order) == (PS.PENDING, OS.PENDING_PAYMENT)
     assert PaymentAlert.objects.filter(kind="provider_down").exists()
 
 
@@ -138,7 +138,7 @@ def test_replayed_notification_credits_once(client, pending, order, cinetpay):  
     data = _data(pending)
     for _ in range(2):
         assert _post(client, data, _signed(data)).status_code == 200
-    assert _state(pending, order) == (PS.SUCCEEDED, OS.DEPOSIT_PAID)
+    assert _state(pending, order) == (PS.SUCCEEDED, OS.PAID)
     assert LedgerEntry.total(order) == pending.amount_xof and Credit.balance(order.client) == 0
 
 
@@ -163,9 +163,9 @@ def test_ten_parallel_replays_credit_once(pending, order, cinetpay):  # noqa: F8
     for thread in threads:
         thread.join()
     assert codes == [200] * 10
-    assert _state(pending, order) == (PS.SUCCEEDED, OS.DEPOSIT_PAID)
+    assert _state(pending, order) == (PS.SUCCEEDED, OS.PAID)
     assert LedgerEntry.objects.filter(order=order, kind="collection").count() == 1
-    assert order.status_logs.filter(to_status=OS.DEPOSIT_PAID).count() == 1
+    assert order.status_logs.filter(to_status=OS.PAID).count() == 1
     assert Credit.balance(order.client) == 0
 
 

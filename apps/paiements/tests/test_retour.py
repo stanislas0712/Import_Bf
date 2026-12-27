@@ -22,7 +22,7 @@ def test_forged_success_parameters_change_nothing(logged, order):  # noqa: F811
     logged.post(url, {"status": "ACCEPTED", "transaction_id": payment.reference})
     payment.refresh_from_db()
     order.refresh_from_db()
-    assert payment.status == PS.PENDING and order.status == OS.PENDING_DEPOSIT
+    assert payment.status == PS.PENDING and order.status == OS.PENDING_PAYMENT
 
 
 def test_page_stops_refreshing_after_a_while(logged, order):  # noqa: F811
@@ -55,7 +55,7 @@ def test_check_now_uses_the_aggregator_and_is_rate_limited(logged, order, monkey
     html = logged.post(check, HTTP_HX_REQUEST="true").content.decode()
     assert "reçu. Merci" in html
     order.refresh_from_db()
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
 
 
 def test_check_now_is_for_the_owner_only(client, logged, order):  # noqa: F811

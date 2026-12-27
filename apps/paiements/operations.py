@@ -99,8 +99,9 @@ def request_refund(order, *, amount, mode, reason, by, key, proof="", request=No
 
 
 def request_cash(order, *, amount, reason, proof, by, key, request=None) -> ManualOperation:
-    """Encaissement en espèces ou par un autre moyen : preuve obligatoire, toujours validé
-    par une seconde personne. Il solde l'étape attendue (acompte ou solde)."""
+    """Encaissement en espèces ou par un autre moyen : preuve obligatoire, validé
+    par une seconde personne si la double validation est active. Il règle le paiement
+    attendu de la commande."""
     _allowed(by)
     key = _clean_key(key)
     reason, proof = (reason or "").strip(), (proof or "").strip()
@@ -191,7 +192,10 @@ def _execute(op, *, decided_by, request=None):
             order, op.amount_xof, mode=op.mode, reason=op.reason, proof=op.proof, by=op.requested_by
         )
     else:
-        if order.status != EXPECTED_STATUS[op.step] or services.due_amount(order, op.step) != op.amount_xof:
+        if (
+            order.status != EXPECTED_STATUS.get(op.step)
+            or services.due_amount(order, op.step) != op.amount_xof
+        ):
             raise PaymentError("La commande a changé depuis la demande : refaites-la.")
         op.payment = Payment.objects.create(
             order=order,

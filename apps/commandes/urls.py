@@ -8,9 +8,10 @@ urlpatterns = [
     path("panier/", views.cart_view, name="cart"),
     path("panier/ajouter/", views.cart_add, name="cart_add"),
     path("panier/apercu/", views.cart_drawer, name="cart_drawer"),
-    path("panier/acompte/", views.deposit_preview, name="deposit_preview"),
+    path("panier/montant/", views.price_preview, name="price_preview"),
     path("panier/<str:key>/", views.cart_update, name="cart_update"),
     path("commande/", views.checkout, name="checkout"),
     path("compte/commandes/", views.order_list, name="list"),
     path("compte/commandes/<str:number>/", views.order_detail, name="detail"),
+    path("compte/commandes/<str:number>/facture.pdf", views.invoice_pdf, name="invoice"),
 ]

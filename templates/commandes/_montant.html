@@ -1,0 +1,4 @@
+{% load store %}<div class="split split-single" id="montant">
+  <div class="split-now"><span>À payer en une seule fois</span><b>{{ quote.total|fcfa }}</b><small>paiement unique</small></div>
+  <p class="split-note">Pour {{ quote.quantity }} pièce{{ quote.quantity|pluriel }}, retrait à l’agence. Transport, dédouanement et transit compris : rien d’autre à payer à l’arrivée.</p>
+</div>

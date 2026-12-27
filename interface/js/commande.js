@@ -10,8 +10,7 @@ ready(() => {
       document.getElementById("addr").hidden = r.value !== "home";
       document.getElementById("s-fee").textContent = a.fee ? money(a.fee) : "Gratuit (retrait)";
       document.getElementById("s-total").textContent = money(a.total);
-      document.getElementById("s-deposit").textContent = money(a.deposit);
-      document.getElementById("s-balance").textContent = money(a.balance);
+      document.getElementById("s-pay").textContent = money(a.total);
     });
   });
 });

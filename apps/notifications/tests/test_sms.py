@@ -32,7 +32,6 @@ def order(shopper):
         contact_phone="+22670950099",
         subtotal_xof=20_000,
         total_xof=20_000,
-        deposit_xof=12_000,
     )
 
 
@@ -60,21 +59,22 @@ def test_login_code_is_sent_but_never_stored(db, sent, django_capture_on_commit_
 
 def test_each_key_step_of_an_order_sends_an_sms(order, sent, django_capture_on_commit_callbacks):
     with django_capture_on_commit_callbacks(execute=True):
-        for status in (OS.DEPOSIT_PAID, OS.SENT_TO_SUPPLIER, OS.PURCHASED, OS.SHIPPED, OS.ARRIVED):
+        for status in (OS.PAID, OS.PURCHASE_PENDING, OS.PURCHASE_CONFIRMED, OS.SHIPPED, OS.ARRIVED):
             order_services.change_status(order, status)
     texts = [message for _, message in sent]
-    assert len(texts) == 4  # rien pour « transmise à la fournisseuse »
-    assert "acompte de 12 000 FCFA reçu" in texts[0]
-    assert "solde de 8 000 FCFA" in texts[-1]
+    assert len(texts) == 4  # rien pour « achat en attente »
+    assert "paiement de 20 000 FCFA reçu" in texts[0]
+    assert "arrivée" in texts[-1] and "Code de remise" in texts[-1]  # rien à payer à l'arrivée
+    assert all("solde" not in text for text in texts)
     assert {phone for phone, _ in sent} == {"+22670950001"}  # numéro du compte, vérifié par code
 
 
 @pytest.mark.parametrize(
-    ("method", "expected"), [("pickup", "prête au retrait"), ("home", "en cours de livraison")]
+    ("method", "expected"), [("pickup", "prête au retrait"), ("home", "nous vous la livrons")]
 )
-def test_balance_paid_message_depends_on_delivery(order, method, expected):
+def test_arrival_message_depends_on_delivery(order, method, expected):
     order.delivery_method = method
-    assert expected in services.order_message(order, "balance_paid")
+    assert expected in services.order_message(order, "arrived")
 
 
 def test_client_can_turn_off_order_sms_but_still_gets_login_codes(
@@ -85,7 +85,7 @@ def test_client_can_turn_off_order_sms_but_still_gets_login_codes(
     shopper.refresh_from_db()
     assert shopper.sms_notifications is False
     with django_capture_on_commit_callbacks(execute=True):
-        order_services.change_status(order, OS.DEPOSIT_PAID)
+        order_services.change_status(order, OS.PAID)
         request_otp(shopper.phone)
     assert len(sent) == 1 and "code de connexion" in sent[0][1]
     assert SmsLog.objects.filter(kind="order", status="skipped").exists()
@@ -167,5 +167,5 @@ def test_sms_admin_is_read_only(client, db):
 
 def test_cancellation_only_promises_a_refund_when_something_was_paid(order):
     assert "rendu" not in services.order_message(order, "cancelled")
-    order_services.change_status(order, OS.DEPOSIT_PAID)
-    assert "Le montant déjà payé vous est rendu" in services.order_message(order, "cancelled")
+    order_services.change_status(order, OS.PAID)
+    assert "Le montant payé vous est rendu" in services.order_message(order, "cancelled")

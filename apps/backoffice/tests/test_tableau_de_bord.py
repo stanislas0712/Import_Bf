@@ -13,7 +13,7 @@ from apps.comptes.tests.outils import login_team
 URL = "/admin/tableau-de-bord/"
 
 
-def _order(client_user, status, total, deposit):
+def _order(client_user, status, total):
     return Order.objects.create(
         client=client_user,
         status=status,
@@ -21,18 +21,17 @@ def _order(client_user, status, total, deposit):
         contact_phone=client_user.phone,
         subtotal_xof=total,
         total_xof=total,
-        deposit_xof=deposit,
     )
 
 
 @pytest.fixture
 def orders(db):
     shopper = User.objects.create_user(phone="+22670888001")
-    _order(shopper, Order.Status.PENDING_DEPOSIT, 10_000, 6_000)  # rien d'encaissé
-    _order(shopper, Order.Status.SHIPPED, 20_000, 12_000)  # acompte encaissé, solde à venir
-    _order(shopper, Order.Status.ARRIVED, 30_000, 15_000)  # solde demandé
-    _order(shopper, Order.Status.DELIVERED, 40_000, 20_000)  # tout encaissé
-    _order(shopper, Order.Status.CANCELLED, 50_000, 25_000)  # exclue
+    _order(shopper, Order.Status.PENDING_PAYMENT, 10_000)  # en attente de paiement
+    _order(shopper, Order.Status.SHIPPED, 20_000)  # payée, pas encore livrée
+    _order(shopper, Order.Status.ARRIVED, 30_000)  # payée, pas encore livrée
+    _order(shopper, Order.Status.DELIVERED, 40_000)  # payée et livrée
+    _order(shopper, Order.Status.CANCELLED, 50_000)  # exclue
 
 
 def test_superuser_sees_amounts_orders_and_catalog(client, orders):
@@ -41,10 +40,10 @@ def test_superuser_sees_amounts_orders_and_catalog(client, orders):
     response = client.get(URL)
     html = response.content.decode().replace(" ", " ").replace("\xa0", " ")
     assert response.status_code == 200
-    assert "47 000 FCFA" in html  # acomptes : 12 000 + 15 000 + 20 000
-    assert "20 000 FCFA" in html  # solde encaissé (livrée)
-    assert "15 000 FCFA" in html  # solde demandé (arrivée)
-    assert "8 000 FCFA" in html  # solde à venir (expédiée)
+    assert "90 000 FCFA" in html  # payées : 20 000 + 30 000 + 40 000
+    assert "50 000 FCFA" in html  # pas encore livrées : 20 000 + 30 000
+    assert "En attente de paiement (1)" in html and "10 000 FCFA" in html
+    assert "Acompte" not in html and "Solde" not in html
     assert "1 CNY = 85 FCFA" in html
     assert "Activité récente" in html
 

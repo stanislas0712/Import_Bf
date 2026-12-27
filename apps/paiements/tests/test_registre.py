@@ -24,19 +24,19 @@ def _pay(client, order):  # noqa: F811
     return payment
 
 
-def test_deposit_then_balance_write_the_ledger(logged, order):  # noqa: F811
-    deposit = _pay(logged, order)
-    assert services.due_amount(order, Payment.Kind.DEPOSIT) == 0
+def test_single_payment_writes_the_ledger_once(logged, order):  # noqa: F811
+    payment = _pay(logged, order)
+    assert order.status == OS.PAID
+    assert services.due_amount(order, Payment.Kind.ORDER) == 0
     assert list(order.ledger.values_list("kind", "step", "amount_xof")) == [
-        (L.COLLECTION, "deposit", deposit.amount_xof)
+        (L.COLLECTION, "order", payment.amount_xof)
     ]
+    assert services.held(order) == payment.amount_xof
+    assert payment.confirmed_amount_xof == payment.amount_xof and payment.check_count == 1
+    # Arrivée au Burkina : rien d'autre à encaisser.
     Order.objects.filter(pk=order.pk).update(status=OS.ARRIVED)
     order.refresh_from_db()
-    assert services.due_amount(order, Payment.Kind.BALANCE) == order.balance_xof
-    balance = _pay(logged, order)
-    assert order.status == OS.BALANCE_PAID
-    assert services.held(order) == deposit.amount_xof + balance.amount_xof
-    assert balance.confirmed_amount_xof == balance.amount_xof and balance.check_count == 1
+    assert services.kind_for(order) is None
 
 
 def test_ledger_and_credit_lines_cannot_change(logged, order):  # noqa: F811
@@ -66,9 +66,7 @@ def test_database_refuses_to_change_a_ledger_line_even_without_django(logged, or
 
 
 def _payment(order, **fields):  # noqa: F811
-    return Payment.objects.create(
-        order=order, kind="deposit", amount_xof=1000, provider="simulated", **fields
-    )
+    return Payment.objects.create(order=order, kind="order", amount_xof=1000, provider="simulated", **fields)
 
 
 def test_database_allows_one_running_attempt_per_step(order):  # noqa: F811
@@ -86,7 +84,7 @@ def test_database_allows_one_successful_payment_per_step(order):  # noqa: F811
 
 def test_database_refuses_a_zero_amount(order):  # noqa: F811
     with pytest.raises(IntegrityError), transaction.atomic():
-        Payment.objects.create(order=order, kind="deposit", amount_xof=0, provider="simulated")
+        Payment.objects.create(order=order, kind="order", amount_xof=0, provider="simulated")
 
 
 @pytest.mark.parametrize("final", [PS.FAILED, PS.MISMATCH, PS.REFUNDED])

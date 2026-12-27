@@ -37,15 +37,17 @@ class AppendOnly(models.Model):
 
 
 class Payment(models.Model):
-    """Un paiement Mobile Money (acompte ou solde) ou un remboursement.
+    """Un paiement Mobile Money (paiement unique de la commande) ou un remboursement.
 
     Le statut ne passe à « réussi » qu'après vérification auprès de l'agrégateur
     (notification ou réconciliation), jamais sur le simple retour du navigateur.
     """
 
     class Kind(models.TextChoices):
-        DEPOSIT = "deposit", _("Acompte")
-        BALANCE = "balance", _("Solde")
+        ORDER = "order", _("Paiement de la commande")
+        # Ancien parcours en deux versements : gardés pour l'historique, plus jamais créés.
+        DEPOSIT = "deposit", _("Acompte (ancien parcours)")
+        BALANCE = "balance", _("Solde (ancien parcours)")
         REFUND = "refund", _("Remboursement")
 
     class Operator(models.TextChoices):
@@ -119,7 +121,7 @@ class Payment(models.Model):
         permissions = [("peut_rembourser", _("Peut rembourser ou encaisser à la main"))]
         constraints = [
             models.CheckConstraint(condition=Q(amount_xof__gt=0), name="paiement_montant_positif"),
-            # Un seul acompte et un seul solde réussis par commande (l'argent d'un second paiement
+            # Un seul paiement réussi par commande et par étape (l'argent d'un second paiement
             # devient un avoir et ne compte pas pour l'étape).
             models.UniqueConstraint(
                 fields=["order", "kind"],
@@ -160,7 +162,7 @@ class Credit(AppendOnly):
         settings.AUTH_USER_MODEL, verbose_name=_("client"), on_delete=models.PROTECT, related_name="credits"
     )
     amount_xof = models.IntegerField(_("montant (FCFA)"))
-    # Étape payée avec l'avoir (acompte / solde) : sert à calculer le reste à payer
+    # Étape payée avec l'avoir (paiement de la commande) : sert à calculer le reste à payer
     # et à rendre l'avoir si le paiement échoue. Vide pour un avoir accordé.
     step = models.CharField(_("étape"), max_length=10, choices=Payment.Kind.choices, blank=True)
     reason = models.CharField(_("motif"), max_length=255)
@@ -219,7 +221,7 @@ class LedgerEntry(AppendOnly):
         "orders.Order", verbose_name=_("commande"), on_delete=models.PROTECT, related_name="ledger"
     )
     kind = models.CharField(_("type"), max_length=20, choices=Kind.choices)
-    # Étape réglée par l'écriture (acompte / solde) ; vide si l'argent n'est affecté à aucune.
+    # Étape réglée par l'écriture (paiement de la commande) ; vide si l'argent n'est affecté à aucune.
     step = models.CharField(_("étape"), max_length=10, choices=Payment.Kind.choices, blank=True)
     amount_xof = models.IntegerField(_("montant (FCFA)"))
     payment = models.ForeignKey(

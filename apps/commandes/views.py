@@ -16,7 +16,7 @@ from apps.comptes.telephone import PhoneError, normalize_phone
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
 
-from . import services
+from . import factures, services
 from .cart import MAX_QTY, Cart
 from .models import Order
 
@@ -24,14 +24,20 @@ S = Order.Status
 
 # Ce qui se passe maintenant, dit au client sous la frise de suivi.
 NEXT_STEP = {
-    S.PENDING_DEPOSIT: "Payez l’acompte pour lancer l’achat en Chine.",
-    S.DEPOSIT_PAID: "Acompte reçu : nous transmettons votre commande à notre partenaire en Chine.",
-    S.SENT_TO_SUPPLIER: "Notre partenaire en Chine achète vos produits.",
-    S.PURCHASED: "Vos produits sont achetés et seront bientôt expédiés vers Ouagadougou.",
-    S.SHIPPED: "Vos produits sont en route vers Ouagadougou.",
-    S.ARRIVED: "Votre commande est arrivée : payez le solde pour la recevoir.",
-    S.BALANCE_PAID: "Solde reçu : présentez votre code de remise pour recevoir la commande.",
-    S.DELIVERED: "Commande remise. Merci pour votre confiance !",
+    S.TO_CONFIRM: "Nous vérifions la disponibilité de vos produits en Chine avant le paiement.",
+    S.PENDING_PAYMENT: "Payez votre commande en une fois pour lancer l’achat en Chine.",
+    S.PAID: "Paiement reçu : nous transmettons votre commande à notre partenaire en Chine.",
+    S.PURCHASE_PENDING: "Notre partenaire en Chine achète vos produits.",
+    S.PURCHASE_CONFIRMED: "Vos produits sont achetés et seront bientôt expédiés vers Ouagadougou.",
+    S.PREPARING: "Vos produits sont emballés pour l’expédition.",
+    S.SHIPPED: "Vos produits sont partis de Chine vers Ouagadougou.",
+    S.IN_TRANSIT: "Vos produits sont en route vers Ouagadougou.",
+    S.ARRIVED: "Votre commande est arrivée : présentez votre code de remise pour la recevoir.",
+    S.OUT_FOR_DELIVERY: "Le livreur arrive : donnez-lui votre code de remise contre le colis.",
+    S.DELIVERED: "Commande livrée. Merci pour votre confiance !",
+    S.COMPLETED: "Commande terminée. Merci pour votre confiance !",
+    S.DISPUTED: "Votre réclamation est en cours de traitement.",
+    S.REFUNDING: "Le remboursement de votre commande est en cours.",
 }
 
 
@@ -45,15 +51,7 @@ def _qty(value, default=1):
 def _cart_context(request):
     cart = Cart(request)
     lines = cart.lines()
-    subtotal = cart.subtotal(lines)
-    deposit = services.compute_deposit(lines, subtotal)
-    return {
-        "lines": lines,
-        "subtotal": subtotal,
-        "deposit": deposit,
-        "balance": subtotal - deposit,
-        "cart_count": cart.count,
-    }
+    return {"lines": lines, "subtotal": cart.subtotal(lines), "cart_count": cart.count}
 
 
 def cart_view(request):
@@ -65,9 +63,9 @@ def cart_drawer(request):
     return render(request, "commandes/_tiroir.html", _cart_context(request))
 
 
-def deposit_preview(request):
-    """Encadré « acompte maintenant / solde à l'arrivée » de la fiche produit, pour la
-    variante et la quantité choisies (htmx). Mêmes montants que le panier."""
+def price_preview(request):
+    """Encadré « à payer en une fois » de la fiche produit, pour la variante et la quantité
+    choisies (htmx). Même montant que le panier."""
     product = get_object_or_404(
         Product, reference=request.GET.get("product", ""), status=Product.Status.PUBLISHED
     )
@@ -79,7 +77,7 @@ def deposit_preview(request):
     quantity = min(
         max(_qty(request.GET.get("quantity"), product.min_order_qty), product.min_order_qty, 1), MAX_QTY
     )
-    return render(request, "commandes/_acompte.html", {"quote": services.quote(product, variant, quantity)})
+    return render(request, "commandes/_montant.html", {"quote": services.quote(product, variant, quantity)})
 
 
 @require_POST
@@ -159,7 +157,7 @@ def checkout(request):
             else:
                 cart.clear()
                 messages.success(
-                    request, f"Commande {order.number} enregistrée. Payez l’acompte pour la valider."
+                    request, f"Commande {order.number} enregistrée. Payez-la en une fois pour la valider."
                 )
                 return redirect("orders:detail", number=order.number)
     subtotal = cart.subtotal(lines)
@@ -167,13 +165,9 @@ def checkout(request):
     # Montants pour chaque mode de remise : le récapitulatif suit le choix sans recharger la page.
     options = {}
     for method in Order.Delivery.values:
-        total = subtotal + services.delivery_fee(method)
-        deposit = services.compute_deposit(lines, total)
         options[method] = {
             "fee": services.delivery_fee(method),
-            "total": total,
-            "deposit": deposit,
-            "balance": total - deposit,
+            "total": subtotal + services.delivery_fee(method),
         }
     return render(
         request,
@@ -205,6 +199,43 @@ def order_list(request):
     )
 
 
+def _timeline(order):
+    """Frise de suivi en six étapes ; chaque statut détaillé s'affiche sur son étape."""
+    steps = services.TIMELINE
+    logs = list(order.status_logs.all())
+    # Une commande annulée, en litige ou en remboursement reste sur la dernière étape atteinte.
+    reached = [
+        services.TIMELINE_STEP[S(log.to_status)] for log in logs if S(log.to_status) in services.TIMELINE_STEP
+    ]
+    current = services.TIMELINE_STEP.get(S(order.status)) or (reached[-1] if reached else steps[0])
+    position = steps.index(current)
+    dates = {}
+    for log in logs:
+        step = services.TIMELINE_STEP.get(S(log.to_status))
+        if step is not None:
+            dates.setdefault(step, log.created_at)
+    # Arrivée prévue : date du paiement + délai maximal annoncé à la commande.
+    expected = None
+    if order.estimated_days_max and S.PAID in dates and position < steps.index(S.ARRIVED):
+        expected = timezone.localtime(dates[S.PAID]).date() + timedelta(days=order.estimated_days_max)
+    timeline = [
+        {
+            "status": step,
+            # Étape en cours : on affiche le statut détaillé (« En transit », « Achat en attente »…).
+            "label": S(order.status).label
+            if i == position and order.status in services.TIMELINE_STEP
+            else step.label,
+            "icon": ORDER_STEP_ICONS[step],
+            "done": i <= position,
+            "current": i == position,
+            "date": dates.get(step),
+            "expected": expected if step == S.ARRIVED else None,
+        }
+        for i, step in enumerate(steps)
+    ]
+    return timeline, position, expected
+
+
 @login_required
 def order_detail(request, number):
     order = get_object_or_404(
@@ -212,25 +243,7 @@ def order_detail(request, number):
         number=number,
         client=request.user,
     )
-    reached = {log.to_status for log in order.status_logs.all()} | {order.status}
-    dates = {log.to_status: log.created_at for log in order.status_logs.all()}
-    # Arrivée prévue : acompte payé + délai maximal annoncé à la commande.
-    expected = None
-    if order.estimated_days_max and S.DEPOSIT_PAID in dates and S.ARRIVED not in reached:
-        expected = timezone.localtime(dates[S.DEPOSIT_PAID]).date() + timedelta(days=order.estimated_days_max)
-    timeline = [
-        {
-            "status": s,
-            "label": s.label,
-            "icon": ORDER_STEP_ICONS[s],
-            "done": s in reached,
-            "current": s == order.status,
-            "date": dates.get(s),
-            "expected": expected if s == S.ARRIVED else None,
-        }
-        for s in services.TIMELINE
-    ]
-    position = next((i for i, step in enumerate(timeline) if step["current"]), 0)
+    timeline, position, expected = _timeline(order)
     kind = payments.kind_for(order)
     return render(
         request,
@@ -251,5 +264,16 @@ def order_detail(request, number):
             # Clé d'idempotence du formulaire de paiement : un envoi en double ne paie pas deux fois.
             "pay_key": secrets.token_urlsafe(16),
             "debit_phone": mask_phone(request.user.phone),
+            "invoice": getattr(order, "invoice", None),
         },
     )
+
+
+@login_required
+def invoice_pdf(request, number):
+    """Facture PDF d'une commande payée : visible par son client seulement."""
+    order = get_object_or_404(Order, number=number, client=request.user)
+    invoice = getattr(order, "invoice", None)
+    if invoice is None:
+        raise Http404("Pas encore de facture : elle est émise au paiement.")
+    return factures.pdf_response(invoice)

@@ -47,7 +47,7 @@
       {% endfor %}
       <div class="form-grid" style="border-top:1px solid var(--line)">
         <div><b>{{ order.get_delivery_method_display }}</b>{% if order.address %} · {{ order.address }}{% endif %}</div>
-        <div class="muted">{{ order.contact_name }} · {{ order.contact_phone }}{% if order.estimated_days_max %} · arrivée estimée sous {{ order.estimated_days_max }} jours après l’acompte{% endif %}</div>
+        <div class="muted">{{ order.contact_name }} · {{ order.contact_phone }}{% if order.estimated_days_max %} · arrivée estimée sous {{ order.estimated_days_max }} jours après le paiement{% endif %}</div>
       </div>
     </div>
     <aside class="card summary">
@@ -56,13 +56,11 @@
       <div class="row"><span>Livraison</span><span>{{ order.delivery_fee_xof|fcfa }}</span></div>
       <div class="row total"><span>Total</span><span>{{ order.total_xof|fcfa }}</span></div>
       <div class="deposit">
-        <div class="row"><span>Acompte</span><b>{{ order.deposit_xof|fcfa }}</b></div>
-        <div class="row"><span>Solde à l’arrivée</span><span>{{ order.balance_xof|fcfa }}</span></div>
+        <div class="row"><span>Paiement unique</span><b>{{ order.total_xof|fcfa }}</b></div>
+        <div class="row muted"><span>À payer à l’arrivée</span><span>0 FCFA</span></div>
       </div>
-      {% if order.status == "pending_deposit" or order.status == "arrived" %}
-        <div class="alert alert-info" style="margin:0">
-          {% if order.status == "pending_deposit" %}Payez l’acompte de <b>{{ due|fcfa }}</b> pour lancer l’achat en Chine.{% else %}Votre commande est arrivée ! Payez le solde de <b>{{ due|fcfa }}</b>.{% endif %}
-        </div>
+      {% if order.status == "pending_payment" %}
+        <div class="alert alert-info" style="margin:0">Payez <b>{{ due|fcfa }}</b> en une seule fois pour lancer l’achat en Chine. Transport, dédouanement et transit sont compris.</div>
         {% if pending_payment %}
           <div class="alert alert-info" style="margin:0">Un paiement est en cours de confirmation. <a href="{% url 'payments:status' pending_payment.reference %}">Voir son état</a></div>
         {% endif %}
@@ -76,11 +74,15 @@
           </fieldset>
           {% include "communs/pay_logos.html" %}
           <p class="muted pay-recap">Montant débité : <b>{{ due|fcfa }}</b>. Vous confirmerez le numéro Mobile Money sur la page de paiement (numéro de votre compte : {{ debit_phone }}).</p>
-          <button class="btn btn-primary btn-block" type="submit">Payer {{ due|fcfa }} {% if order.status == "pending_deposit" %}d’acompte{% else %}de solde{% endif %}</button>
+          <button class="btn btn-primary btn-block" type="submit">Payer {{ due|fcfa }}</button>
         </form>
       {% endif %}
-      {% if order.status == "balance_paid" %}
-        <div class="alert alert-success" style="margin:0">Solde reçu. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
+      {% if order.status == "arrived" or order.status == "out_for_delivery" %}
+        <div class="alert alert-success" style="margin:0">Commande arrivée. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
+      {% endif %}
+      {% if invoice %}
+        <a class="btn btn-block" href="{% url 'orders:invoice' order.number %}" download>{% icon "download" %}Facture {{ invoice.number }}</a>
+        <p class="muted" style="margin:0;font-size:12px">Facture PDF de votre paiement unique, à conserver.</p>
       {% endif %}
       {% if payments %}
         <h3 style="margin-top:14px">Historique des paiements</h3>

@@ -300,6 +300,7 @@ html.drawer-open { overflow: hidden; }
 /* Part de l'acompte : --part (en %) posé par le gabarit ; seul transform est animé. */
 .split-bar i { display: block; height: 100%; background: var(--brand-strong); transform-origin: left center; transform: scaleX(calc(var(--part, 50) / 100)); transition: transform var(--dur) var(--ease); }
 .split-note { grid-column: 1 / -1; margin: 0; color: var(--text-3); font-size: var(--fs-xs); }
+.split-single { grid-template-columns: 1fr; }
 .htmx-request .split { opacity: .6; transition: opacity var(--dur-fast) .15s; }
 
 /* ---------- Quantité − / + (fiche produit, panier) ---------- */

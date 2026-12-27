@@ -35,17 +35,27 @@ FALLBACK_ICON = "tag"
 # Icônes appelées depuis le code Python ou réservées (photo absente).
 # Frise de suivi d'une commande : une icône par étape (libellé + icône + couleur).
 ORDER_STEP_ICONS = {
-    "pending_deposit": "hourglass-half",
-    "deposit_paid": "wallet",
-    "sent_to_supplier": "paper-plane",
-    "purchased": "cart-shopping",
+    "pending_payment": "hourglass-half",
+    "paid": "wallet",
+    "purchase_confirmed": "cart-shopping",
     "shipped": "plane",
     "arrived": "warehouse",
-    "balance_paid": "money-bill-wave",
     "delivered": "handshake",
 }
-# Pastilles de statut d'une commande : les étapes de la frise, plus l'annulation.
-ORDER_STATUS_ICONS = {**ORDER_STEP_ICONS, "cancelled": "ban"}
+# Pastilles de statut d'une commande : les étapes de la frise, plus les statuts détaillés.
+ORDER_STATUS_ICONS = {
+    **ORDER_STEP_ICONS,
+    "draft": "receipt",
+    "to_confirm": "clock",
+    "purchase_pending": "paper-plane",
+    "preparing": "box-open",
+    "in_transit": "plane",
+    "out_for_delivery": "truck",
+    "completed": "circle-check",
+    "cancelled": "ban",
+    "disputed": "comment-dots",
+    "refunding": "money-bill-wave",
+}
 # Espace gestionnaire : une icône par statut de produit (tuiles et pastilles).
 PRODUCT_STATUS_ICONS = {
     "proposed": "paper-plane",

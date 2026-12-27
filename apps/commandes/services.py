@@ -1,10 +1,7 @@
-from decimal import ROUND_CEILING, Decimal
-
 from django.conf import settings
 from django.db import transaction
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
-from apps.catalogue.pricing import goods_cost_xof
 from apps.journal import services as journal
 from apps.notifications import services as notifications
 
@@ -13,64 +10,62 @@ from .models import Order, OrderItem, OrderStatusLog
 S = Order.Status
 
 ALLOWED_TRANSITIONS = {
-    S.PENDING_DEPOSIT: {S.DEPOSIT_PAID, S.CANCELLED},
-    S.DEPOSIT_PAID: {S.SENT_TO_SUPPLIER, S.CANCELLED},
-    S.SENT_TO_SUPPLIER: {S.PURCHASED, S.CANCELLED},  # rupture signalée par la fournisseuse
-    S.PURCHASED: {S.SHIPPED},
-    S.SHIPPED: {S.ARRIVED},
-    S.ARRIVED: {S.BALANCE_PAID},
-    S.BALANCE_PAID: {S.DELIVERED},
-    S.DELIVERED: set(),
+    S.DRAFT: {S.TO_CONFIRM, S.PENDING_PAYMENT, S.CANCELLED},
+    S.TO_CONFIRM: {S.PENDING_PAYMENT, S.CANCELLED},
+    S.PENDING_PAYMENT: {S.PAID, S.CANCELLED},
+    # Avant l'achat en Chine, une commande payée peut encore être annulée et remboursée.
+    S.PAID: {S.PURCHASE_PENDING, S.REFUNDING, S.CANCELLED},
+    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.REFUNDING, S.CANCELLED},
+    S.PURCHASE_CONFIRMED: {S.PREPARING, S.SHIPPED},
+    S.PREPARING: {S.SHIPPED},
+    S.SHIPPED: {S.IN_TRANSIT, S.ARRIVED},
+    S.IN_TRANSIT: {S.ARRIVED},
+    S.ARRIVED: {S.OUT_FOR_DELIVERY, S.DELIVERED},
+    S.OUT_FOR_DELIVERY: {S.DELIVERED},
+    S.DELIVERED: {S.COMPLETED, S.DISPUTED},
+    S.DISPUTED: {S.COMPLETED, S.REFUNDING},
+    S.REFUNDING: {S.CANCELLED, S.COMPLETED},
+    S.COMPLETED: set(),
     S.CANCELLED: set(),
 }
 
-# Étapes montrées au client dans le suivi (sans « Annulée »).
-TIMELINE = [s for s in S if s != S.CANCELLED]
+# Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée ») et la remise
+# contre le code du client (« Livrée ») ont leur propre circuit.
+AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED}
 
-DEFAULT_DEPOSIT_RATE = Decimal("0.5")
+# Frise de suivi montrée au client : six grandes étapes ; chaque statut détaillé s'y rattache.
+TIMELINE = [S.PENDING_PAYMENT, S.PAID, S.PURCHASE_CONFIRMED, S.SHIPPED, S.ARRIVED, S.DELIVERED]
+TIMELINE_STEP = {
+    S.DRAFT: S.PENDING_PAYMENT,
+    S.TO_CONFIRM: S.PENDING_PAYMENT,
+    S.PENDING_PAYMENT: S.PENDING_PAYMENT,
+    S.PAID: S.PAID,
+    S.PURCHASE_PENDING: S.PAID,
+    S.PURCHASE_CONFIRMED: S.PURCHASE_CONFIRMED,
+    S.PREPARING: S.PURCHASE_CONFIRMED,
+    S.SHIPPED: S.SHIPPED,
+    S.IN_TRANSIT: S.SHIPPED,
+    S.ARRIVED: S.ARRIVED,
+    S.OUT_FOR_DELIVERY: S.ARRIVED,
+    S.DELIVERED: S.DELIVERED,
+    S.COMPLETED: S.DELIVERED,
+}
 
 
 class OrderError(Exception):
     pass
 
 
-def deposit_rate() -> Decimal:
-    current = PricingSettings.current()
-    return current.deposit_rate if current else DEFAULT_DEPOSIT_RATE
-
-
-def compute_deposit(lines, total_xof: int) -> int:
-    """Acompte = pourcentage du total, sans jamais être inférieur au coût d'achat estimé en Chine.
-
-    Arrondi au multiple de 5 FCFA supérieur, comme l'exigent les agrégateurs : le montant
-    affiché est ainsi exactement celui qui est débité.
-    """
-    deposit = int((Decimal(total_xof) * deposit_rate()).to_integral_value(rounding=ROUND_CEILING))
-    goods_cost = 0
-    for line in lines:
-        goods = goods_cost_xof(line.product, line.variant)
-        goods_cost += int(goods.to_integral_value(rounding=ROUND_CEILING)) * line.quantity
-    return min(total_xof, -(-max(deposit, goods_cost) // 5) * 5)
-
-
 def quote(product, variant, quantity: int) -> dict:
-    """Ce que le client paiera pour une ligne : total, acompte maintenant, solde à l'arrivée.
+    """Ce que le client paiera pour une ligne, en une seule fois.
 
-    Même calcul que le panier (prix au palier, compute_deposit) : la fiche produit affiche
-    exactement les montants qui seront demandés.
+    Même calcul que le panier (prix au palier) : la fiche produit affiche exactement le
+    montant qui sera demandé.
     """
     from .cart import CartLine
 
     line = CartLine(key="", product=product, variant=variant, quantity=quantity)
-    total = line.line_total_xof
-    deposit = compute_deposit([line], total)
-    return {
-        "quantity": quantity,
-        "unit": line.unit_price_xof,
-        "total": total,
-        "deposit": deposit,
-        "balance": total - deposit,
-    }
+    return {"quantity": quantity, "unit": line.unit_price_xof, "total": line.line_total_xof}
 
 
 def delivery_fee(method) -> int:
@@ -86,7 +81,6 @@ def pricing_snapshot() -> dict:
         "pricing_settings": (
             {
                 "id": pricing.pk,
-                "deposit_rate": str(pricing.deposit_rate),
                 "margin_rate": str(pricing.margin_rate),
             }
             if pricing
@@ -125,7 +119,6 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
         subtotal_xof=subtotal,
         delivery_fee_xof=fee,
         total_xof=total,
-        deposit_xof=compute_deposit(lines, total),
         estimated_days_max=max((line.product.estimated_days_max or 0) for line in lines) or None,
         pricing_snapshot=pricing_snapshot(),
     )
@@ -162,10 +155,14 @@ def change_status(order: Order, to_status, *, by=None, note="", code_verified=Fa
     OrderStatusLog.objects.create(
         order=order, from_status=from_status, to_status=to_status, changed_by=by, note=note
     )
-    if to_status == S.BALANCE_PAID:
+    if to_status == S.PAID:
+        from . import factures
+
+        factures.issue(order)
+    if to_status == S.ARRIVED:
         from . import remise
 
-        remise.send_code(order, by=by)  # un seul SMS : solde reçu + code
+        remise.send_code(order, by=by)  # un seul SMS : commande arrivée + code de remise
     else:
         notifications.order_status_changed(order, to_status)
     journal.record(

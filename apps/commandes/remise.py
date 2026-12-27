@@ -1,6 +1,6 @@
 """Remise au client contre un code à 6 chiffres (retrait à l'agence ou livraison).
 
-Le code part par SMS dès que le solde est payé. Seul son haché est enregistré : l'équipe ne
+Le code part par SMS dès que la commande arrive au Burkina. Seul son haché est enregistré : l'équipe ne
 peut pas le lire, le client doit le donner. Il sert une fois, expire, et se bloque après
 MAX_ATTEMPTS essais ; un nouveau code doit alors être envoyé au client.
 """
@@ -19,6 +19,9 @@ from apps.journal import services as journal
 from apps.notifications import services as notifications
 
 from .models import HandoverCode, Order
+
+# Retrait à l'agence (arrivée) ou livreur en route : le code de remise est valable.
+HANDOVER_STATUSES = (Order.Status.ARRIVED, Order.Status.OUT_FOR_DELIVERY)
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +45,8 @@ def _clean(code) -> str:
 def send_code(order: Order, *, by=None) -> HandoverCode:
     """Crée un code et l'envoie au client. Un code précédent ne fonctionne plus."""
     order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status != Order.Status.BALANCE_PAID:
-        raise HandoverError("Le code de remise n’est envoyé qu’une fois le solde payé.")
+    if order.status not in HANDOVER_STATUSES:
+        raise HandoverError("Le code de remise n’est envoyé qu’une fois la commande arrivée au Burkina.")
     code = f"{secrets.randbelow(1_000_000):06d}"
     handover, created = HandoverCode.objects.update_or_create(
         order=order,
@@ -66,8 +69,8 @@ def confirm(order: Order, code, *, by=None) -> Order:
     with transaction.atomic():
         # Commande verrouillée : deux saisies simultanées sont comptées l'une après l'autre.
         order = Order.objects.select_for_update().get(pk=order.pk)
-        if order.status != Order.Status.BALANCE_PAID:
-            raise HandoverError("Remise impossible : le solde n’est pas payé ou la commande est déjà remise.")
+        if order.status not in HANDOVER_STATUSES:
+            raise HandoverError("Remise impossible : la commande n’est pas arrivée ou elle est déjà remise.")
         handover = HandoverCode.objects.filter(order=order).first()
         if handover is None:
             raise HandoverError("Aucun code envoyé pour cette commande : envoyez-en un au client.")

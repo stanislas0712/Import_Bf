@@ -2,8 +2,6 @@
 
 import re
 
-from apps.commandes import services
-
 from .test_storefront import product  # noqa: F401  (fixture)
 
 HTMX = {"HTTP_HX_REQUEST": "true"}
@@ -13,13 +11,13 @@ def _add(client, item, quantity=2):
     client.post("/panier/ajouter/", {"product": item.reference, "quantity": quantity})
 
 
-def test_drawer_lists_lines_total_and_deposit(client, product):  # noqa: F811
+def test_drawer_lists_lines_and_the_single_total(client, product):  # noqa: F811
     _add(client, product, 10)
     response = client.get("/panier/apercu/", **HTMX)
     html = response.content.decode()
     line = response.context["lines"][0]
     assert product.name in html and "10 articles" in html
-    assert services.compute_deposit([line], line.line_total_xof) == response.context["deposit"]
+    assert response.context["subtotal"] == line.line_total_xof and "en une seule fois" in html
     assert 'href="/commande/"' in html and 'href="/panier/"' in html
     assert "<html" not in html  # fragment seul
 

@@ -22,7 +22,6 @@ def product(db, settings):
         transfer_fee=Decimal("0.03"),
         customs_rate=Decimal("0.2"),
         margin_rate=Decimal("0.25"),
-        deposit_rate=Decimal("0.5"),
     )
     ExchangeRate.objects.create(cny_to_xof=Decimal("84.5"))
     FreightRate.objects.create(
@@ -70,7 +69,7 @@ def test_unpublished_product_is_hidden(client, product):
     assert client.get(f"/p/{product.slug}/").status_code == 404
 
 
-def test_checkout_creates_order_with_deposit(client, product):
+def test_checkout_creates_a_single_payment_order(client, product):
     user = User.objects.create_user(phone="+22670000010")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
@@ -80,7 +79,7 @@ def test_checkout_creates_order_with_deposit(client, product):
     order = Order.objects.get(client=user)
     assert response.status_code == 302
     assert order.total_xof == unit_price(product, 10) * 10
-    assert order.deposit_xof >= order.total_xof // 2
+    assert order.status == Order.Status.PENDING_PAYMENT
     assert order.items.get().quantity == 10
     assert client.session.get("cart") == {}
 
@@ -153,24 +152,23 @@ def test_pricing_page_explains_what_the_price_includes(client):
         assert item in html
 
 
-def test_cart_shows_the_real_deposit_and_the_applied_discount(client, product):
+def test_cart_shows_the_single_amount_and_the_applied_discount(client, product):
     """La réduction du palier (50 %) est plafonnée à m / (1 + m) = 20 % : le panier affiche 20 %."""
     ProductPriceTier.objects.update(discount_rate=Decimal("0.5"))
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
     response = client.get("/panier/")
     html = response.content.decode()
     assert "(−20 %)" in html and "(−50 %)" not in html
-    line = response.context["lines"][0]
-    assert response.context["deposit"] == services.compute_deposit([line], line.line_total_xof)
+    assert response.context["subtotal"] == response.context["lines"][0].line_total_xof
+    assert "À payer en une seule fois" in html and "acompte" not in html.lower()
 
 
-def test_deposit_and_balance_are_multiples_of_5(product):
-    """Montants affichés = montants débités : les agrégateurs n'acceptent que des multiples de 5."""
+def test_order_totals_are_multiples_of_5(product):
+    """Montant affiché = montant débité : les agrégateurs n'acceptent que des multiples de 5."""
     for quantity in range(2, 30):
         line = CartLine(key="k", product=product, variant=None, quantity=quantity)
-        total = line.line_total_xof
-        deposit = services.compute_deposit([line], total)
-        assert deposit % 5 == 0 and (total - deposit) % 5 == 0
+        for method in ("pickup", "home"):
+            assert (line.line_total_xof + services.delivery_fee(method)) % 5 == 0
 
 
 def test_tier_grid_uses_the_price_of_the_selected_variant(client, product):

@@ -4,7 +4,7 @@ empêche le site de démarrer (manage.py check, migrate, gunicorn via le check d
 from urllib.parse import urlsplit
 
 from django.conf import settings
-from django.core.checks import Error, register
+from django.core.checks import Error, Warning, register
 
 
 @register()
@@ -37,3 +37,33 @@ def payment_settings(app_configs, **kwargs):
         if urlsplit(settings.CINETPAY_BASE_URL).scheme != "https":
             fail(7, "CINETPAY_BASE_URL doit être en https.")
     return errors
+
+
+@register()
+def single_payment_amounts(app_configs, **kwargs):
+    """Le total d'une commande doit être exactement le montant débité : multiple de 5 FCFA."""
+    if settings.DELIVERY_FEE_XOF % 5:
+        return [
+            Error(
+                f"DELIVERY_FEE_XOF ({settings.DELIVERY_FEE_XOF}) n’est pas un multiple de 5 FCFA.",
+                hint="Les agrégateurs n’acceptent que des multiples de 5 : le total payé serait différent.",
+                id="paiements.E008",
+            )
+        ]
+    return []
+
+
+@register()
+def invoice_seller(app_configs, **kwargs):
+    if not getattr(settings, "IS_PRODUCTION", False):
+        return []
+    missing = [key for key in ("name", "address", "ifu", "rccm") if not settings.INVOICE_SELLER.get(key)]
+    if missing:
+        return [
+            Warning(
+                f"Mentions légales des factures incomplètes : {', '.join(missing)}.",
+                hint="INVOICE_SELLER_NAME, INVOICE_SELLER_ADDRESS, INVOICE_SELLER_IFU, INVOICE_SELLER_RCCM",
+                id="paiements.W001",
+            )
+        ]
+    return []

@@ -24,7 +24,7 @@
             {% if slide.kind == "intro" %}
               <span class="eyebrow">Importé de Chine pour vous</span>
               <h1>Les prix d’usine chinois, payés en FCFA, livrés à Ouaga.</h1>
-              <p>Prix tout compris : achat, transport, dédouanement. Payez un acompte par Mobile Money, le solde à l’arrivée.</p>
+              <p>Prix tout compris : achat, transport, dédouanement. Payez une seule fois par Mobile Money, rien d’autre à l’arrivée.</p>
               <form class="hero-search" action="{% url 'catalog:search' %}" role="search" aria-label="Recherche rapide">
                 <label class="sr-only" for="hero-q">Rechercher un produit</label>
                 <input id="hero-q" type="search" name="q" placeholder="Écouteurs, chaussures, casque moto…" autocomplete="off">
@@ -73,7 +73,7 @@
       {% endif %}
       <div class="perks">
         <div>{% icon "shield-halved" %}<span>Paiement sécurisé Orange Money &amp; Moov Money</span></div>
-        <div>{% icon "wallet" %}<span>Acompte à la commande, solde à l’arrivée</span></div>
+        <div>{% icon "wallet" %}<span>Un seul paiement, tout compris</span></div>
         <div>{% icon "truck" %}<span>Retrait à l’agence ou livraison à domicile</span></div>
       </div>
     </aside>
@@ -83,9 +83,9 @@
     <div class="section-head"><div><h2 id="how-title">Comment ça marche</h2><p>De la commande au retrait, vous savez toujours où en est votre colis.</p></div><a class="link" href="{% url 'catalog:pricing' %}">Nos prix, tout compris ›</a></div>
     <ol class="how-steps">
       <li class="how-step reveal"><span class="how-icon">{% icon "cart-shopping" %}</span><span class="how-n">1</span><h3>Je commande</h3><p>Je choisis mes produits au prix tout compris, affiché en FCFA.</p></li>
-      <li class="how-step reveal"><span class="how-icon">{% icon "mobile-screen-button" %}</span><span class="how-n">2</span><h3>Je paie l’acompte</h3><p>Par Orange Money ou Moov Money. La commande part chez notre partenaire en Chine.</p>{% include "communs/pay_logos.html" %}</li>
+      <li class="how-step reveal"><span class="how-icon">{% icon "mobile-screen-button" %}</span><span class="how-n">2</span><h3>Je paie en une fois</h3><p>Par Orange Money ou Moov Money, avec une facture. La commande part chez notre partenaire en Chine.</p>{% include "communs/pay_logos.html" %}</li>
       <li class="how-step reveal"><span class="how-icon">{% icon "plane" %}</span><span class="how-n">3</span><h3>Achat et transit</h3><p>Le produit est acheté, expédié puis dédouané ; je suis chaque étape et je reçois un SMS.</p></li>
-      <li class="how-step reveal"><span class="how-icon">{% icon "box-open" %}</span><span class="how-n">4</span><h3>Je paie le solde et je retire</h3><p>À l’arrivée à Ouagadougou, je paie le solde puis je retire à l’agence ou je me fais livrer, avec mon code de remise.</p></li>
+      <li class="how-step reveal"><span class="how-icon">{% icon "box-open" %}</span><span class="how-n">4</span><h3>Je retire ma commande</h3><p>À l’arrivée à Ouagadougou, je retire à l’agence ou je me fais livrer, avec mon code de remise. Rien à payer en plus.</p></li>
     </ol>
   </section>
 
@@ -124,7 +124,7 @@
   <section class="section stats" aria-label="{{ SITE_NAME }} en chiffres">
     <div><b data-count="{{ stats.delivered }}">{{ stats.delivered|nombre }}</b><span>commandes remises à nos clients</span></div>
     <div><b data-count="{{ stats.products }}">{{ stats.products|nombre }}</b><span>produits en ligne</span></div>
-    {% if stats.delay_days %}<div><b><span data-count="{{ stats.delay_days }}">{{ stats.delay_days }}</span> jours</b><span>délai moyen constaté, de l’acompte à l’arrivée</span></div>{% endif %}
+    {% if stats.delay_days %}<div><b><span data-count="{{ stats.delay_days }}">{{ stats.delay_days }}</span> jours</b><span>délai moyen constaté, du paiement à l’arrivée</span></div>{% endif %}
   </section>
   {% endif %}
 
@@ -152,7 +152,7 @@
 
   <section class="section trust">
     <div>{% icon "tag" %}<p><b>Prix tout compris</b><span>Achat, fret et douane inclus, en FCFA</span></p></div>
-    <div>{% icon "shield-halved" %}<p><b>Paiement protégé</b><span>Acompte, puis solde seulement à l’arrivée</span></p></div>
+    <div>{% icon "shield-halved" %}<p><b>Paiement protégé</b><span>Prix bloqué au paiement, facture remise, remboursé si le produit manque</span></p></div>
     <div>{% icon "plane" %}<p><b>Suivi à chaque étape</b><span>De l’achat en Chine jusqu’à Ouagadougou</span></p></div>
     <div>{% icon "comment-dots" %}<p><b>Produit non conforme ?</b><span>Réclamation, avoir ou remboursement</span></p></div>
   </section>

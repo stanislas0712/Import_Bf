@@ -35,11 +35,10 @@ def _delivered_order(client_user, days):
         contact_phone="+22670000099",
         subtotal_xof=10000,
         total_xof=10000,
-        deposit_xof=5000,
     )
     paid = timezone.now() - timedelta(days=days + 5)
     for status, at in (
-        (Order.Status.DEPOSIT_PAID, paid),
+        (Order.Status.PAID, paid),
         (Order.Status.ARRIVED, paid + timedelta(days=days)),
     ):
         log = OrderStatusLog.objects.create(order=order, to_status=status)
@@ -70,7 +69,7 @@ def test_carousel_works_without_javascript(client, pricing_params, product):
 def test_how_it_works_steps_are_visible_without_javascript(client, pricing_params):
     html = client.get("/").content.decode()
     assert html.count('class="how-step reveal"') == 4
-    assert "Je paie l’acompte" in html and "code de remise" in html
+    assert "Je paie en une fois" in html and "code de remise" in html
 
 
 @pytest.mark.django_db
@@ -104,7 +103,6 @@ def test_figures_are_real_once_enough_orders_were_handed_over(client, pricing_pa
         contact_phone="+22670000097",
         subtotal_xof=1,
         total_xof=1,
-        deposit_xof=1,
     )  # pas encore remise : ne compte pas
     assert accueil.stats() == {"delivered": 3, "products": 1, "delay_days": 16}
     html = client.get("/").content.decode()

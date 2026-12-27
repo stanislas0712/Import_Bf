@@ -49,7 +49,7 @@ def paid_order(logged, order):  # noqa: F811
     providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
     _notify(logged, payment)
     order.refresh_from_db()
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
     return order
 
 
@@ -64,9 +64,9 @@ def test_partial_refund_under_the_threshold_is_immediate(paid_order, anna, shopp
     assert op.status == OP.Status.DONE and op.decided_by is None
     assert Credit.balance(shopper) == 2_000
     assert services.held(paid_order) == 12_005 - 2_000
-    assert paid_order.payments.get(kind="deposit").status == PS.PARTLY_REFUNDED
+    assert paid_order.payments.get(kind="order").status == PS.PARTLY_REFUNDED
     _refund(paid_order, anna, 10_005, key="k2", mode="manual", proof="OM-1")
-    assert paid_order.payments.get(kind="deposit").status == PS.REFUNDED
+    assert paid_order.payments.get(kind="order").status == PS.REFUNDED
     assert services.held(paid_order) == 0
 
 
@@ -148,14 +148,14 @@ def test_cash_collection_needs_proof_and_a_second_person(order, anna, bruno):  #
         order, amount=12_001, reason="Payé en agence", proof="Reçu 12", by=anna, key="c1"
     )
     order.refresh_from_db()
-    assert op.status == OP.Status.REQUESTED and order.status == OS.PENDING_DEPOSIT
+    assert op.status == OP.Status.REQUESTED and order.status == OS.PENDING_PAYMENT
     with pytest.raises(services.PaymentError, match="autre personne"):
         operations.approve(op, by=anna)
     operations.approve(op, by=bruno)
     order.refresh_from_db()
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
     entry = LedgerEntry.objects.get(kind=LedgerEntry.Kind.CASH)
-    assert entry.amount_xof == 12_001 and entry.step == "deposit" and entry.created_by == bruno
+    assert entry.amount_xof == 12_001 and entry.step == "order" and entry.created_by == bruno
     assert AuditLog.objects.filter(action="payment").exists()
 
 
@@ -201,7 +201,7 @@ def test_concurrent_credit_use_never_goes_negative(client, shopper):  # noqa: F8
     for t in threads:
         t.join()
     assert Credit.balance(shopper) == 0
-    assert sum(services.credit_used(o, "deposit") for o in orders) == 12_005
+    assert sum(services.credit_used(o, "order") for o in orders) == 12_005
 
 
 def _new_order(client_user):
@@ -209,9 +209,8 @@ def _new_order(client_user):
         client=client_user,
         contact_name="Awa",
         contact_phone=client_user.phone,
-        subtotal_xof=20_003,
-        total_xof=20_003,
-        deposit_xof=12_001,
+        subtotal_xof=12_001,
+        total_xof=12_001,
     )
 
 
@@ -242,7 +241,6 @@ def test_key_of_another_order_is_refused(paid_order, anna, shopper):  # noqa: F8
         contact_phone=shopper.phone,
         subtotal_xof=10,
         total_xof=10,
-        deposit_xof=5,
     )
     with pytest.raises(services.PaymentError, match="autre commande"):
         _refund(other, anna, 1_000, key="partagee")
@@ -291,4 +289,4 @@ def test_cash_without_double_validation_is_immediate(settings, anna):
     target = _new_order(client_user)
     op = operations.request_cash(target, amount=12_001, reason="Agence", proof="Reçu 7", by=anna, key="solo")
     target.refresh_from_db()
-    assert op.status == OP.Status.DONE and target.status == OS.DEPOSIT_PAID
+    assert op.status == OP.Status.DONE and target.status == OS.PAID

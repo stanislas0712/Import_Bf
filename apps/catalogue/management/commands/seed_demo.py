@@ -414,7 +414,6 @@ class Command(BaseCommand):
                 margin_rate=Decimal("0.25"),
                 default_freight_mode=FreightMode.AIR,
                 rounding_step_xof=50,
-                deposit_rate=Decimal("0.5"),
                 note="Valeurs de démonstration",
             )
         if ExchangeRate.current() is None:

@@ -77,11 +77,11 @@
             <section class="trust" aria-labelledby="trust-title">
               <h2 id="trust-title" class="sr-only">Délai et paiement</h2>
               {% if arrival %}
-                <div class="trust-row">{% icon "plane" %}<div><b>Arrivée estimée entre le {{ arrival.0|date:"j F" }} et le {{ arrival.1|date:"j F" }}</b><span>Si l’acompte est payé aujourd’hui : {{ product.estimated_days_min|default:product.estimated_days_max }} à {{ product.estimated_days_max }} jours jusqu’à Ouagadougou.</span></div></div>
+                <div class="trust-row">{% icon "plane" %}<div><b>Arrivée estimée entre le {{ arrival.0|date:"j F" }} et le {{ arrival.1|date:"j F" }}</b><span>Si la commande est payée aujourd’hui : {{ product.estimated_days_min|default:product.estimated_days_max }} à {{ product.estimated_days_max }} jours jusqu’à Ouagadougou.</span></div></div>
               {% endif %}
               <div class="trust-row trust-pay">{% icon "wallet" %}<div>
-                <b>Acompte maintenant, solde à l’arrivée</b>
-                <div hx-get="{% url 'orders:deposit_preview' %}" hx-include="closest form" hx-params="product,variant,quantity" hx-trigger="change from:closest form, input changed delay:400ms from:#qty" hx-swap="innerHTML" hx-sync="this:replace">{% include "commandes/_acompte.html" %}</div>
+                <b>Un seul paiement, tout compris</b>
+                <div hx-get="{% url 'orders:price_preview' %}" hx-include="closest form" hx-params="product,variant,quantity" hx-trigger="change from:closest form, input changed delay:400ms from:#qty" hx-swap="innerHTML" hx-sync="this:replace">{% include "commandes/_montant.html" %}</div>
                 <span class="trust-logos">Par Orange Money ou Moov Money {% include "communs/pay_logos.html" with inline=True %}</span>
               </div></div>
               <div class="trust-row">{% icon "truck" %}<div><b>Retrait gratuit à l’agence</b><span>ou livraison à domicile, prix affiché avant de commander.</span></div></div>
@@ -119,7 +119,7 @@
         <span class="logo-mark">{{ SITE_NAME|first }}</span>
         <div><h3>{{ SITE_NAME }}</h3><span class="muted">Importateur · Ouagadougou</span></div>
       </div>
-      <div class="guarantee">{% icon "shield-halved" %}<div><b>Paiement protégé</b><span class="muted">Vous ne payez le solde qu’à l’arrivée du produit au Burkina.</span></div></div>
+      <div class="guarantee">{% icon "shield-halved" %}<div><b>Paiement protégé</b><span class="muted">Un seul paiement, facture à l’appui ; remboursé si le produit n’est plus disponible en Chine.</span></div></div>
       <div class="guarantee">{% icon "tag" %}<div><b>Prix tout compris</b><span class="muted">Achat en Chine, transport, douane, taxes et transitaire inclus. <a href="{% url 'catalog:pricing' %}">Détail</a></span></div></div>
       <div class="guarantee">{% icon "box-open" %}<div><b>Remise sécurisée</b><span class="muted">Colis remis contre un code envoyé par SMS.</span></div></div>
       <div class="guarantee">{% icon "comment-dots" %}<div><b>Non conforme ?</b><span class="muted">Réclamation, avoir ou remboursement.</span></div></div>

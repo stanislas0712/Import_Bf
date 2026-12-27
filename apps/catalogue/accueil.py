@@ -48,23 +48,27 @@ def hero_slides(summaries, has_deals):
 
 
 def _average_delay_days():
-    """Jours entre l'acompte payé et l'arrivée au Burkina, sur les dernières commandes remises."""
+    """Jours entre le paiement et l'arrivée au Burkina, sur les dernières commandes remises."""
     from apps.commandes.models import Order, OrderStatusLog
 
     S = Order.Status
-    delivered = Order.objects.filter(status=S.DELIVERED).order_by("-updated_at").values_list("pk", flat=True)
+    delivered = (
+        Order.objects.filter(status__in=(S.DELIVERED, S.COMPLETED))
+        .order_by("-updated_at")
+        .values_list("pk", flat=True)
+    )
     logs = (
         OrderStatusLog.objects.filter(order_id__in=list(delivered[:DELAY_SAMPLE]))
-        .filter(to_status__in=(S.DEPOSIT_PAID, S.ARRIVED))
+        .filter(to_status__in=(S.PAID, S.ARRIVED))
         .values_list("order_id", "to_status", "created_at")
     )
     moments = {}
     for order_id, status, at in logs:
         moments.setdefault(order_id, {}).setdefault(status, at)
     delays = [
-        (m[S.ARRIVED] - m[S.DEPOSIT_PAID]).total_seconds() / 86400
+        (m[S.ARRIVED] - m[S.PAID]).total_seconds() / 86400
         for m in moments.values()
-        if S.DEPOSIT_PAID in m and S.ARRIVED in m and m[S.ARRIVED] > m[S.DEPOSIT_PAID]
+        if S.PAID in m and S.ARRIVED in m and m[S.ARRIVED] > m[S.PAID]
     ]
     return round(mean(delays)) if len(delays) >= MIN_DELIVERED else None
 
@@ -72,7 +76,7 @@ def _average_delay_days():
 def _compute_stats():
     from apps.commandes.models import Order
 
-    delivered = Order.objects.filter(status=Order.Status.DELIVERED).count()
+    delivered = Order.objects.filter(status__in=(Order.Status.DELIVERED, Order.Status.COMPLETED)).count()
     if delivered < MIN_DELIVERED:
         return None
     return {

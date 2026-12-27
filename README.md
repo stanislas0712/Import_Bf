@@ -41,7 +41,7 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | `config/reglages/` | `base`, `dev`, `test`, `prod` (variables lues dans `.env`) |
 | `apps/comptes` | Utilisateur identifié par téléphone ; trois rôles (client, gestionnaire, administrateur) qui décident des accès |
 | `apps/catalogue` | Produits, catégories, fiches proposées par le gestionnaire, calcul du prix |
-| `apps/commandes` | Panier, commandes, acompte/solde, lots de fret |
+| `apps/commandes` | Panier, commandes (paiement unique), factures PDF, remise au client |
 | `apps/paiements` | Orange Money / Moov Money via CinetPay (simulé en local), notifications vérifiées, avoirs et remboursements |
 | `apps/gestionnaire` | Espace du gestionnaire (en français) : saisie des fiches, photos, import Excel, stock, ruptures |
 | `apps/sourcing` | Demandes de sourcing (phase 2, application encore vide) |
@@ -93,9 +93,25 @@ npm run watch             # recompile à chaque enregistrement
   (`interface/js/photos.js`). Miniatures de 600 px : `python manage.py make_thumbnails --all`
   refait celles créées avant ce format.
 
+## Paiement unique et factures
+
+Le client paie sa commande en une seule fois, au prix affiché et figé à la commande (achat,
+transport, dédouanement et transit compris) ; rien n'est demandé à l'arrivée. Statuts :
+En attente de paiement → Payée → Achat en attente → Achat confirmé → En préparation → Expédiée
+→ En transit → Arrivée au Burkina Faso → En cours de livraison → Livrée → Terminée (écarts :
+Annulée, En litige, En remboursement). « Payée » ne s'obtient que par un paiement vérifié,
+« Livrée » que par le code de remise.
+
+Au passage à « Payée », une facture est émise (`apps/commandes/factures.py`) : numéro continu
+par année (`FA-2026-000001`), contenu copié à l'émission, jamais modifiée ni supprimée. Le client
+la télécharge en PDF depuis sa commande ; l'agence la retrouve dans l'admin › Factures. Mentions
+du vendeur : variables `INVOICE_SELLER_NAME`, `_ADDRESS`, `_PHONE`, `_EMAIL`, `_IFU`, `_RCCM`
+(signalées au démarrage en production si l'une manque). PDF produit par fpdf2, police Inter
+(`apps/commandes/polices/`, licence OFL).
+
 ## Remise au client
 
-Le paiement du solde envoie au client un code à 6 chiffres (valable `HANDOVER_CODE_DAYS` jours,
+L'arrivée de la commande au Burkina envoie au client un code à 6 chiffres (valable `HANDOVER_CODE_DAYS` jours,
 30 par défaut, 5 essais). L'agence le saisit dans l'admin : commande → « Remettre au client (code) ».
 Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_remettre`).
 

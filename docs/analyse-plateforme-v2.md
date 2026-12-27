@@ -186,7 +186,7 @@ Aucune intégration ne sera présentée comme fonctionnelle sans test réel avec
 
 | Lot | Contenu | Dépend de |
 |---|---|---|
-| 1 | Paiement unique : retrait acompte/solde, nouveaux statuts, récapitulatif, facture PDF | décision paiement |
+| 1 ✅ | Paiement unique : retrait acompte/solde, nouveaux statuts, récapitulatif, facture PDF (fait) | décision paiement |
 | 2 | Rôle fournisseur + missions d'achat (création par l'entreprise, confirmation, preuve, indisponibilité) | décision rôles |
 | 3 | Catalogue : référence, code SH, disponibilité, statuts archivé / indisponible, historique des prix | — |
 | 4 | Calcul du prix : composantes manquantes, règles douanières par code SH, validation humaine, mention « transport et taxes inclus » conditionnelle | lot 3 |

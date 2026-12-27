@@ -5,7 +5,7 @@ données correspondantes (commandes, produits, journal).
 """
 
 from django.contrib import admin
-from django.db.models import Count, F, Sum
+from django.db.models import Count, Sum
 from django.template.response import TemplateResponse
 from django.urls import reverse
 
@@ -19,18 +19,22 @@ from .models import ExchangeRate, PricingSettings
 OS = Order.Status
 PS = Product.Status
 
-# Acompte encaissé : tout statut après « acompte payé », sauf annulée.
-DEPOSIT_COLLECTED = [
-    OS.DEPOSIT_PAID,
-    OS.SENT_TO_SUPPLIER,
-    OS.PURCHASED,
+# Paiement unique encaissé : tout statut après « payée », hors annulation et remboursement.
+COLLECTED = [
+    OS.PAID,
+    OS.PURCHASE_PENDING,
+    OS.PURCHASE_CONFIRMED,
+    OS.PREPARING,
     OS.SHIPPED,
+    OS.IN_TRANSIT,
     OS.ARRIVED,
-    OS.BALANCE_PAID,
+    OS.OUT_FOR_DELIVERY,
     OS.DELIVERED,
+    OS.COMPLETED,
+    OS.DISPUTED,
 ]
-BALANCE_COLLECTED = [OS.BALANCE_PAID, OS.DELIVERED]
-BALANCE_TO_COME = [OS.DEPOSIT_PAID, OS.SENT_TO_SUPPLIER, OS.PURCHASED, OS.SHIPPED]
+# Encaissé mais pas encore remis : l'agence doit encore la marchandise.
+IN_PROGRESS = COLLECTED[: COLLECTED.index(OS.DELIVERED)]
 
 
 def _sum(queryset, expression):
@@ -40,7 +44,6 @@ def _sum(queryset, expression):
 def _orders_block():
     counts = dict(Order.objects.values_list("status").annotate(n=Count("id")))
     changelist = reverse("admin:orders_order_changelist")
-    balance = F("total_xof") - F("deposit_xof")
     orders = Order.objects
     return {
         "by_status": [
@@ -51,11 +54,10 @@ def _orders_block():
             }
             for status in OS
         ],
-        "deposits": _sum(orders.filter(status__in=DEPOSIT_COLLECTED), "deposit_xof"),
-        "balances": _sum(orders.filter(status__in=BALANCE_COLLECTED), balance),
-        "balances_due": _sum(orders.filter(status=OS.ARRIVED), balance),
-        "balances_due_count": counts.get(OS.ARRIVED, 0),
-        "balances_to_come": _sum(orders.filter(status__in=BALANCE_TO_COME), balance),
+        "collected": _sum(orders.filter(status__in=COLLECTED), "total_xof"),
+        "in_progress": _sum(orders.filter(status__in=IN_PROGRESS), "total_xof"),
+        "awaiting": _sum(orders.filter(status=OS.PENDING_PAYMENT), "total_xof"),
+        "awaiting_count": counts.get(OS.PENDING_PAYMENT, 0),
     }
 
 

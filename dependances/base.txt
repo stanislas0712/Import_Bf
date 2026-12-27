@@ -15,3 +15,4 @@ django-axes>=8.0
 django-jazzmin>=4.4,<5
 django-otp>=1.5
 qrcode>=8.0
+fpdf2>=2.8,<3  # factures PDF (LGPL)

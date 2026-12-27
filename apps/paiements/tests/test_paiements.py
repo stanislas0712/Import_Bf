@@ -34,9 +34,8 @@ def order(shopper):
         client=shopper,
         contact_name="Awa",
         contact_phone=shopper.phone,
-        subtotal_xof=20_003,
-        total_xof=20_003,
-        deposit_xof=12_001,
+        subtotal_xof=12_001,
+        total_xof=12_001,
     )
 
 
@@ -62,11 +61,11 @@ def _notify(client, payment):
 # --- Parcours nominal ------------------------------------------------------------
 
 
-def test_deposit_flow_with_simulated_provider(logged, order):
+def test_single_payment_flow_with_simulated_provider(logged, order):
     response = _start(logged, order)
     payment = _pending(order)
     assert response.status_code == 302 and response.url == f"/paiement/simulation/{payment.reference}/"
-    assert payment.kind == Payment.Kind.DEPOSIT and payment.operator == "orange"
+    assert payment.kind == Payment.Kind.ORDER and payment.operator == "orange"
     assert payment.amount_xof == 12_005  # arrondi au multiple de 5 supérieur
     page = logged.get(f"/paiement/{payment.reference}/")
     assert "en cours de confirmation" in page.content.decode()
@@ -75,24 +74,15 @@ def test_deposit_flow_with_simulated_provider(logged, order):
     payment.refresh_from_db()
     order.refresh_from_db()
     assert payment.status == PS.SUCCEEDED and payment.paid_at
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
     assert "reçu" in logged.get(f"/paiement/{payment.reference}/").content.decode()
+    assert order.invoice.total_xof == 12_001  # facture émise au paiement
 
 
-def test_balance_is_paid_when_the_order_has_arrived(logged, order):
-    order.status = OS.ARRIVED
-    order.save()
-    _start(logged, order)
-    payment = _pending(order)
-    assert payment.kind == Payment.Kind.BALANCE and payment.amount_xof == 8_005
-    providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
-    _notify(logged, payment)
-    order.refresh_from_db()
-    assert order.status == OS.BALANCE_PAID
-
-
-def test_nothing_to_pay_outside_deposit_and_balance_steps(logged, order):
-    order.status = OS.SHIPPED
+@pytest.mark.parametrize("status", [OS.PAID, OS.SHIPPED, OS.ARRIVED, OS.DELIVERED])
+def test_nothing_left_to_pay_once_the_order_is_paid(logged, order, status):
+    """Paiement unique : aucun solde n'est demandé, même à l'arrivée au Burkina."""
+    order.status = status
     order.save()
     response = _start(logged, order)
     assert response.status_code == 302
@@ -110,7 +100,7 @@ def test_browser_return_never_validates_a_payment(logged, order):
     logged.post(f"/paiement/{payment.reference}/")  # retour en POST de l'agrégateur
     payment.refresh_from_db()
     order.refresh_from_db()
-    assert payment.status == PS.PENDING and order.status == OS.PENDING_DEPOSIT
+    assert payment.status == PS.PENDING and order.status == OS.PENDING_PAYMENT
 
 
 def test_return_in_post_switches_to_get_to_keep_the_session(client, logged, order):
@@ -129,7 +119,7 @@ def test_replayed_notification_credits_only_once(logged, order):
     providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
     for _ in range(3):
         assert _notify(logged, payment).status_code == 200
-    assert OrderStatusLog.objects.filter(order=order, to_status=OS.DEPOSIT_PAID).count() == 1
+    assert OrderStatusLog.objects.filter(order=order, to_status=OS.PAID).count() == 1
     assert AuditLog.objects.filter(action="payment", changes__status__1=PS.SUCCEEDED).count() == 1
     assert Credit.balance(order.client) == 0
 
@@ -142,7 +132,7 @@ def test_wrong_amount_is_an_anomaly_not_a_payment(logged, order):
     payment.refresh_from_db()
     order.refresh_from_db()
     assert payment.status == PS.MISMATCH and payment.confirmed_amount_xof == 100
-    assert order.status == OS.PENDING_DEPOSIT and not order.ledger.exists()
+    assert order.status == OS.PENDING_PAYMENT and not order.ledger.exists()
     assert PaymentAlert.objects.get(kind=PaymentAlert.Kind.MISMATCH, payment=payment)
 
 
@@ -152,7 +142,7 @@ def test_refused_payment_leaves_the_order_waiting(logged, order):
     logged.post(f"/paiement/simulation/{payment.reference}/", {"decision": "refuse"})
     payment.refresh_from_db()
     order.refresh_from_db()
-    assert payment.status == PS.FAILED and order.status == OS.PENDING_DEPOSIT
+    assert payment.status == PS.FAILED and order.status == OS.PENDING_PAYMENT
     assert "pas abouti" in logged.get(f"/paiement/{payment.reference}/").content.decode()
 
 
@@ -173,7 +163,7 @@ def test_payment_confirmed_after_the_step_was_settled_becomes_a_credit(logged, o
         services.confirm_payment(payment.reference, source="test")
     order.refresh_from_db()
     first.refresh_from_db()
-    assert order.status == OS.DEPOSIT_PAID and first.credited
+    assert order.status == OS.PAID and first.credited
     assert Credit.balance(order.client) == first.amount_xof
     assert services.held(order) == second.amount_xof  # l'argent en trop a quitté la commande
 
@@ -290,7 +280,7 @@ def test_cinetpay_valid_notification_is_rechecked_with_the_api(logged, order, ci
     payment.refresh_from_db()
     order.refresh_from_db()
     assert payment.status == PS.SUCCEEDED and payment.operator == "orange"
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
 
 
 def test_cinetpay_notification_alone_is_not_trusted(logged, order, cinetpay):
@@ -305,7 +295,7 @@ def test_cinetpay_notification_alone_is_not_trusted(logged, order, cinetpay):
     answers["/payment/check"] = lambda p: {"code": "662", "data": {"status": "WAITING_FOR_CUSTOMER"}}
     _cinetpay_notification(logged, payment)
     order.refresh_from_db()
-    assert order.status == OS.PENDING_DEPOSIT
+    assert order.status == OS.PENDING_PAYMENT
 
 
 # --- Droits d'accès --------------------------------------------------------------
@@ -334,11 +324,11 @@ def test_simulated_provider_is_unavailable_in_production(logged, order, settings
 # --- Avoirs -------------------------------------------------------------------
 
 
-def test_credit_covering_the_deposit_pays_it_directly(logged, order, shopper):
+def test_credit_covering_the_order_pays_it_directly(logged, order, shopper):
     Credit.objects.create(client=shopper, amount_xof=15_000, reason="Remboursement")
     response = _start(logged, order)
     order.refresh_from_db()
-    assert response.status_code == 302 and order.status == OS.DEPOSIT_PAID
+    assert response.status_code == 302 and order.status == OS.PAID
     assert not order.payments.exists()
     assert Credit.balance(shopper) == 15_000 - 12_001
 
@@ -363,7 +353,7 @@ def test_reconciliation_confirms_missed_notifications_and_expires_old_payments(l
     Payment.objects.filter(pk=paid.pk).update(created_at=timezone.now() - timedelta(minutes=5))
 
     other = Order.objects.create(
-        client=order.client, contact_name="A", contact_phone="x", subtotal_xof=5, total_xof=5, deposit_xof=5
+        client=order.client, contact_name="A", contact_phone="x", subtotal_xof=5, total_xof=5
     )
     _start(logged, other)
     stale = _pending(other)
@@ -408,7 +398,7 @@ def test_refund_as_credit(paid_order, shopper):
     assert amount == 12_005
     assert paid_order.status == OS.CANCELLED
     assert Credit.balance(shopper) == 12_005
-    assert paid_order.payments.get(kind="deposit").status == PS.REFUNDED
+    assert paid_order.payments.get(kind="order").status == PS.REFUNDED
     assert AuditLog.objects.filter(action="refund").exists()
 
 
@@ -422,7 +412,7 @@ def test_manual_refund_requires_a_proof(paid_order):
 
 
 def test_no_refund_after_purchase_in_china(paid_order):
-    Order.objects.filter(pk=paid_order.pk).update(status=OS.PURCHASED)
+    Order.objects.filter(pk=paid_order.pk).update(status=OS.PURCHASE_CONFIRMED)
     with pytest.raises(services.PaymentError, match="avant l’achat"):
         services.cancel_and_refund(paid_order, by=_refunder(), mode="credit", reason="Changement d'avis")
 
@@ -448,16 +438,16 @@ def team(client, db):
 def test_admin_cannot_mark_an_order_paid_by_hand(team, order):
     actions = team.get("/admin/orders/order/").context["action_form"].fields["action"].choices
     names = {name for name, _ in actions}
-    assert "to_deposit_paid" not in names and "to_balance_paid" not in names
-    team.post("/admin/orders/order/", {"action": "to_deposit_paid", "_selected_action": [order.pk]})
+    assert "to_paid" not in names and "to_delivered" not in names
+    team.post("/admin/orders/order/", {"action": "to_paid", "_selected_action": [order.pk]})
     order.refresh_from_db()
-    assert order.status == OS.PENDING_DEPOSIT
+    assert order.status == OS.PENDING_PAYMENT
 
 
 def test_admin_cannot_simply_cancel_a_paid_order(paid_order, team):
     team.post("/admin/orders/order/", {"action": "to_cancelled", "_selected_action": [paid_order.pk]})
     paid_order.refresh_from_db()
-    assert paid_order.status == OS.DEPOSIT_PAID
+    assert paid_order.status == OS.PAID
 
 
 def test_admin_cancel_and_refund_as_credit(paid_order, shopper, team):
@@ -483,7 +473,11 @@ def test_order_page_offers_mobile_money_payment(logged, order):
     html = logged.get(f"/compte/commandes/{order.number}/").content.decode()
     assert f"/paiement/commande/{order.number}/" in html
     # Récapitulatif avant paiement : montant exact, numéro du compte masqué, clé du formulaire.
-    assert "Payer 12\u202f005\u00a0FCFA d’acompte" in html and "+226 •• •• •• 01" in html
+    assert (
+        "Payer 12\u202f005\u00a0FCFA</button>" in html
+        and "Paiement unique" in html
+        and "+226 •• •• •• 01" in html
+    )
     assert 'name="cle" value="' in html and "data-submit-once" in html
     assert "payer-simulation" not in html
 
@@ -512,7 +506,7 @@ def test_order_paid_with_credit_cannot_be_simply_cancelled(order, shopper, team)
     Credit.objects.create(client=shopper, amount_xof=15_000, reason="Remboursement")
     services.start_payment(order, operator="orange", by=shopper, urls_for=lambda p: {})
     _cancel_in_admin(team, order)
-    assert order.status == OS.DEPOSIT_PAID
+    assert order.status == OS.PAID
 
 
 def _expired(order, shopper):
@@ -533,7 +527,7 @@ def test_payment_accepted_after_expiry_is_still_counted(client, order, shopper):
         _notify(client, payment)
     payment.refresh_from_db()
     order.refresh_from_db()
-    assert payment.status == PS.SUCCEEDED and order.status == OS.DEPOSIT_PAID
+    assert payment.status == PS.SUCCEEDED and order.status == OS.PAID
     assert Credit.balance(shopper) == 0
 
 
@@ -543,7 +537,7 @@ def test_late_payment_that_no_longer_covers_the_step_becomes_a_credit(client, or
     providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
     _notify(client, payment)
     order.refresh_from_db()
-    assert order.status == OS.PENDING_DEPOSIT
+    assert order.status == OS.PENDING_PAYMENT
     assert Credit.balance(shopper) == 12_005
 
 

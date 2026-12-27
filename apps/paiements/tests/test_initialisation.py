@@ -28,7 +28,7 @@ PS = Payment.Status
 
 def test_amount_sent_by_the_browser_is_ignored(logged, order):  # noqa: F811
     _start(logged, order, amount="5", montant="5", amount_xof="5", total="5")
-    assert _pending(order).amount_xof == services.round_up_5(order.deposit_xof) == 12_005
+    assert _pending(order).amount_xof == services.round_up_5(order.total_xof) == 12_005
 
 
 def test_same_form_sent_twice_starts_one_payment(logged, order):  # noqa: F811
@@ -48,7 +48,7 @@ def test_attempts_per_hour_are_limited(logged, order, settings):  # noqa: F811
     settings.PAYMENT_MAX_ATTEMPTS_PER_HOUR = 3
     for _ in range(3):
         Payment.objects.create(
-            order=order, kind="deposit", amount_xof=12_005, provider="simulated", status=PS.FAILED
+            order=order, kind="order", amount_xof=12_005, provider="simulated", status=PS.FAILED
         )
     with pytest.raises(services.PaymentError, match="Trop de tentatives"):
         services.start_payment(order, operator="orange", by=order.client, urls_for=lambda p: {})
@@ -152,7 +152,7 @@ def test_new_order_keeps_a_copy_of_the_pricing_settings(client, product):  # noq
     snapshot = Order.objects.get(client=user).pricing_snapshot
     rate = ExchangeRate.current()
     assert snapshot["exchange_rate"] == {"id": rate.pk, "cny_to_xof": str(rate.cny_to_xof)}
-    assert snapshot["pricing_settings"]["deposit_rate"]
+    assert snapshot["pricing_settings"]["margin_rate"]
 
 
 def test_resumed_attempt_keeps_its_page(logged, order):  # noqa: F811

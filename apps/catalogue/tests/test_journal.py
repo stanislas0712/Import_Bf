@@ -56,11 +56,10 @@ def test_order_status_change_is_logged(db, admin_user):
         contact_phone="+22670666002",
         subtotal_xof=10000,
         total_xof=10000,
-        deposit_xof=6000,
     )
-    order_services.change_status(order, Order.Status.DEPOSIT_PAID, by=admin_user)
+    order_services.change_status(order, Order.Status.PAID, by=admin_user)
     entry = AuditLog.objects.get(action=A.ORDER_STATUS)
-    assert entry.changes == {"status": ["pending_deposit", "deposit_paid"]}
+    assert entry.changes == {"status": ["pending_payment", "paid"]}
 
 
 def test_order_status_uses_the_database_value_not_a_stale_copy(db, admin_user):
@@ -71,12 +70,11 @@ def test_order_status_uses_the_database_value_not_a_stale_copy(db, admin_user):
         contact_phone="+22670666003",
         subtotal_xof=1,
         total_xof=1,
-        deposit_xof=1,
     )
     stale = Order.objects.get(pk=order.pk)
     order_services.change_status(order, Order.Status.CANCELLED, by=admin_user)
     with pytest.raises(order_services.OrderError):
-        order_services.change_status(stale, Order.Status.DEPOSIT_PAID, by=admin_user)
+        order_services.change_status(stale, Order.Status.PAID, by=admin_user)
 
 
 def test_role_change_in_admin_is_logged(client, admin_user):

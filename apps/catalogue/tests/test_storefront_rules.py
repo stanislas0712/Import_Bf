@@ -1,4 +1,4 @@
-"""Règles d'argent et d'affichage de la boutique : remises, acompte, aperçu de partage."""
+"""Règles d'argent et d'affichage de la boutique : remises, paiement unique, aperçu de partage."""
 
 from decimal import Decimal
 
@@ -6,12 +6,10 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 
-from apps.catalogue.models import Product, ProductImage, ProductPriceTier, ProductVariant
+from apps.catalogue.models import Product, ProductImage, ProductPriceTier
 from apps.catalogue.pricing import goods_cost_xof
 from apps.catalogue.services import change_status
 from apps.catalogue.storefront import max_discount, unit_price
-from apps.commandes import services as order_services
-from apps.commandes.cart import CartLine
 
 S = Product.Status
 
@@ -54,22 +52,7 @@ def test_existing_excessive_discount_is_capped_at_cost(pricing_params, product):
     assert unit_price(product, 10) < product.price_xof
 
 
-# --- Acompte : couvre le prix d'achat, variantes comprises -----------------------
-
-
-@pytest.mark.django_db
-def test_deposit_covers_purchase_cost_of_expensive_variant(pricing_params, product, monkeypatch):
-    variant = ProductVariant.objects.create(product=product, label_original="Pro", price_cny=Decimal("300"))
-    _publish(product)
-    variant.refresh_from_db()
-    monkeypatch.setattr(order_services, "deposit_rate", lambda: Decimal("0.1"))
-
-    line = CartLine(key="k", product=product, variant=variant, quantity=2)
-    deposit = order_services.compute_deposit([line], line.line_total_xof)
-
-    # 300 × 1,05 × 85 × 1,02 = 27 310,50 FCFA par unité, pour 2 unités
-    assert goods_cost_xof(product, variant) == Decimal("27310.5")
-    assert deposit >= 2 * 27_311
+# --- Prix d'achat en Chine, variantes comprises -----------------------------------
 
 
 @pytest.mark.django_db

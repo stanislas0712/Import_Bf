@@ -245,7 +245,7 @@ def product_detail(request, slug):
         "initial_unit": price_steps(product, first_variant)[0][1],
         "initial_total": initial_total(product, first_variant),
         "quote": quote(product, first_variant, product.min_order_qty),
-        # Acompte payé aujourd'hui : arrivée estimée entre ces deux dates.
+        # Commande payée aujourd'hui : arrivée estimée entre ces deux dates.
         "arrival": arrival,
         # Prix unitaires déjà calculés par le serveur, par variante (« » = sans variante).
         "pricing_js": {

@@ -34,11 +34,13 @@ K = Payment.Kind
 PS = Payment.Status
 L = LedgerEntry.Kind
 
-# Statut de commande où chaque paiement est attendu, et statut atteint une fois payé.
-EXPECTED_STATUS = {K.DEPOSIT: OS.PENDING_DEPOSIT, K.BALANCE: OS.ARRIVED}
-PAID_STATUS = {K.DEPOSIT: OS.DEPOSIT_PAID, K.BALANCE: OS.BALANCE_PAID}
-# Statuts où l'acompte est encaissé et la commande encore annulable (avant l'achat en Chine).
-REFUNDABLE_STATUSES = (OS.DEPOSIT_PAID, OS.SENT_TO_SUPPLIER)
+# Paiement unique : statut de commande où il est attendu, et statut atteint une fois payé.
+# Les anciens acomptes et soldes (K.DEPOSIT, K.BALANCE) n'apparaissent plus ici : aucun
+# n'est plus créé, et un ancien paiement confirmé tardivement n'avance pas la commande.
+EXPECTED_STATUS = {K.ORDER: OS.PENDING_PAYMENT}
+PAID_STATUS = {K.ORDER: OS.PAID}
+# Statuts où la commande est payée et encore annulable (avant la confirmation d'achat en Chine).
+REFUNDABLE_STATUSES = (OS.PAID, OS.PURCHASE_PENDING)
 
 # Transitions autorisées. Un statut final ne change plus, sauf :
 # - « réussi » vers « remboursé » (en partie ou en totalité) ;
@@ -115,8 +117,8 @@ def held(order: Order) -> int:
 
 
 def due_amount(order: Order, kind) -> int:
-    """Reste à payer pour une étape."""
-    base = order.deposit_xof if kind == K.DEPOSIT else order.balance_xof
+    """Reste à payer : le total de la commande, moins ce qui est déjà réglé."""
+    base = order.total_xof if kind == K.ORDER else 0
     return max(0, base - paid_for(order, kind))
 
 
@@ -181,7 +183,7 @@ def start_payment(order: Order, *, operator, by, urls_for):
         due = due_amount(order, kind)
         use = min(Credit.balance(order.client), due)
         if use > 0:
-            label = "l’acompte" if kind == K.DEPOSIT else "le solde"
+            label = "la commande"
             Credit.objects.create(
                 client=order.client,
                 amount_xof=-use,
@@ -331,7 +333,7 @@ def confirm_payment(reference: str, *, source: str) -> Payment:
         # Paiement tardif : l'avoir déduit du montant a été rendu à l'expiration, le montant
         # peut donc ne plus couvrir toute l'étape.
         covers = payment.amount_xof >= due_amount(order, payment.kind) if expired else True
-        applies = order.status == EXPECTED_STATUS[payment.kind] and covers
+        applies = order.status == EXPECTED_STATUS.get(payment.kind) and covers
         set_status(
             payment,
             PS.SUCCEEDED,
@@ -428,7 +430,7 @@ def daily_check(now=None) -> dict:
                 problems.append(f"l’agrégateur indique {result.amount_xof} {result.currency}")
         if not LedgerEntry.objects.filter(payment=payment, kind=L.COLLECTION).exists():
             problems.append("aucune écriture d’encaissement")
-        if not payment.credited and payment.order.status == EXPECTED_STATUS[payment.kind]:
+        if not payment.credited and payment.order.status == EXPECTED_STATUS.get(payment.kind):
             alerts.raise_alert(
                 alerts.Kind.ORDER_NOT_UPDATED,
                 f"{payment.reference} réussi mais commande {payment.order.number} "
@@ -456,7 +458,7 @@ def daily_check(now=None) -> dict:
 
 @transaction.atomic
 def cancel_unpaid(order: Order, *, by=None) -> Order:
-    """Annule une commande dont l'acompte n'est pas payé et rend l'avoir réservé pour elle.
+    """Annule une commande pas encore payée et rend l'avoir réservé pour elle.
 
     Un paiement encore en cours n'est pas perdu : s'il aboutit, il devient un avoir.
     """
@@ -464,7 +466,7 @@ def cancel_unpaid(order: Order, *, by=None) -> Order:
     if order.status in REFUNDABLE_STATUSES:
         raise PaymentError("déjà payée, utilisez « Annuler et rembourser ».")
     orders.change_status(order, OS.CANCELLED, by=by)
-    _restore_credit(order, K.DEPOSIT, "Avoir rétabli (commande annulée)", by=by)
+    _restore_credit(order, K.ORDER, "Avoir rétabli (commande annulée)", by=by)
     return order
 
 

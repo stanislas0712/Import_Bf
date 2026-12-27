@@ -47,7 +47,7 @@ def test_payment_no_longer_confirmed_is_flagged(logged, order):  # noqa: F811
 
 def test_succeeded_payment_with_order_left_behind_is_flagged(logged, order):  # noqa: F811
     _paid(logged, order)
-    Order.objects.filter(pk=order.pk).update(status=OS.PENDING_DEPOSIT)  # simulation d'un bug
+    Order.objects.filter(pk=order.pk).update(status=OS.PENDING_PAYMENT)  # simulation d'un bug
     services.daily_check()
     assert PaymentAlert.objects.filter(kind=A.ORDER_NOT_UPDATED).count() == 1
 

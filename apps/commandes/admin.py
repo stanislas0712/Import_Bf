@@ -4,6 +4,7 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
@@ -11,8 +12,8 @@ from apps.catalogue.formats import fcfa
 from apps.comptes.confidentialite import mask_phone
 from apps.paiements import services as refunds
 
-from . import remise, services
-from .models import Order, OrderItem, OrderStatusLog
+from . import factures, remise, services
+from .models import Invoice, Order, OrderItem, OrderStatusLog
 
 S = Order.Status
 
@@ -83,7 +84,7 @@ def _transition_action(target):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ["number", "client", "status", "total_xof", "deposit_xof", "delivery_method", "created_at"]
+    list_display = ["number", "client", "status", "total_xof", "delivery_method", "created_at"]
     list_filter = ["status", "delivery_method", "created_at"]
     search_fields = ["number", "client__phone", "contact_name", "contact_phone"]
     date_hierarchy = "created_at"
@@ -95,18 +96,16 @@ class OrderAdmin(admin.ModelAdmin):
         "subtotal_xof",
         "delivery_fee_xof",
         "total_xof",
-        "deposit_xof",
         "estimated_days_max",
         "created_at",
         "updated_at",
     ]
-    # « Acompte payé » et « Solde payé » ne s'obtiennent que par un paiement vérifié,
-    # « Remise au client » que par le code de remise.
+    # « Payée » ne s'obtient que par un paiement vérifié, « Livrée » que par le code de remise.
     actions = [
         *(
             _transition_action(s)
             for s in S
-            if s not in (S.PENDING_DEPOSIT, S.DEPOSIT_PAID, S.BALANCE_PAID, S.DELIVERED)
+            if s not in services.AUTOMATIC_STATUSES and s not in (S.DRAFT, S.PENDING_PAYMENT)
         ),
         "hand_over",
         "cancel_and_refund",
@@ -128,7 +127,7 @@ class OrderAdmin(admin.ModelAdmin):
 
     def change_view(self, request, object_id, form_url="", extra_context=None):
         ready = self.has_hand_over_permission(request) and Order.objects.filter(
-            pk=object_id if str(object_id).isdigit() else None, status=S.BALANCE_PAID
+            pk=object_id if str(object_id).isdigit() else None, status__in=remise.HANDOVER_STATUSES
         )
         context = {"can_hand_over": bool(ready), **(extra_context or {})}
         return super().change_view(request, object_id, form_url, context)
@@ -156,10 +155,10 @@ class OrderAdmin(admin.ModelAdmin):
             else:
                 self.message_user(request, f"{order.number} : commande remise au client.", messages.SUCCESS)
                 return redirect("admin:orders_order_changelist")
-        elif order.status != S.BALANCE_PAID:
+        elif order.status not in remise.HANDOVER_STATUSES:
             self.message_user(
                 request,
-                f"{order.number} : remise possible seulement une fois le solde payé.",
+                f"{order.number} : remise possible seulement une fois la commande arrivée au Burkina.",
                 messages.WARNING,
             )
             return redirect("admin:orders_order_changelist")
@@ -222,3 +221,40 @@ class OrderAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(Invoice)
+class InvoiceAdmin(admin.ModelAdmin):
+    """Factures émises au paiement : consultables et téléchargeables, jamais modifiées."""
+
+    list_display = ["number", "order", "total_xof", "issued_at", "pdf_link"]
+    search_fields = ["number", "order__number", "order__client__phone"]
+    date_hierarchy = "issued_at"
+    readonly_fields = ["number", "order", "total_xof", "issued_at", "pdf_link"]
+    exclude = ["content"]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def get_urls(self):
+        wrap = self.admin_site.admin_view
+        return [
+            path("<int:pk>/pdf/", wrap(self.pdf_view), name="orders_invoice_pdf"),
+        ] + super().get_urls()
+
+    @admin.display(description=_("PDF"))
+    def pdf_link(self, invoice):
+        return format_html(
+            '<a href="{}">Télécharger</a>', reverse("admin:orders_invoice_pdf", args=[invoice.pk])
+        )
+
+    def pdf_view(self, request, pk):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        return factures.pdf_response(get_object_or_404(Invoice, pk=pk))

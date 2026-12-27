@@ -9,20 +9,24 @@ from apps.comptes.confidentialite import mask_phone
 
 from .models import SmsLog
 
-# SMS envoyé au client à chaque étape clé de sa commande (pas pour « transmise à la fournisseuse »).
+# SMS envoyé au client à chaque étape clé de sa commande (paiement unique, § 9 du cahier).
 ORDER_MESSAGES = {
-    "deposit_paid": "acompte de {deposit} reçu pour la commande {number}. Nous lançons l'achat en Chine.",
-    "purchased": "commande {number} achetée en Chine. Nous vous prévenons dès l'expédition.",
+    "paid": "paiement de {total} reçu pour la commande {number}. Nous lançons l'achat en Chine.",
+    "purchase_confirmed": "commande {number} achetée en Chine. Nous vous prévenons dès l'expédition.",
     "shipped": "commande {number} expédiée vers le Burkina.",
-    "arrived": "commande {number} arrivée à Ouagadougou. Payez le solde de {balance} : {url}",
-    "delivered": "commande {number} remise. Merci pour votre confiance !",
+    "in_transit": "commande {number} en transit vers le Burkina.",
+    "out_for_delivery": "commande {number} en cours de livraison. Code de remise à donner au livreur.",
+    "delivered": "commande {number} livrée. Merci pour votre confiance !",
+    "refunding": "commande {number} : remboursement en cours. Détails : {url}",
     "cancelled": "commande {number} annulée. Détails : {url}",
 }
-CANCELLED_AFTER_PAYMENT = "commande {number} annulée. Le montant déjà payé vous est rendu. Détails : {url}"
-BALANCE_PAID = {
-    "pickup": "solde reçu, commande {number} prête au retrait à l'agence de Ouagadougou.",
-    "home": "solde reçu, commande {number} en cours de livraison.",
+CANCELLED_AFTER_PAYMENT = "commande {number} annulée. Le montant payé vous est rendu. Détails : {url}"
+# Arrivée au Burkina : envoyé avec le code de remise (voir send_handover_code).
+ARRIVED = {
+    "pickup": "commande {number} arrivée, prête au retrait à l'agence de Ouagadougou.",
+    "home": "commande {number} arrivée à Ouagadougou, nous vous la livrons bientôt.",
 }
+PAID_STATUSES = ("paid", "deposit_paid")
 
 
 def queue_sms(phone: str, message: str, *, kind, user=None, order=None, sensitive=False) -> SmsLog:
@@ -45,12 +49,10 @@ def queue_sms(phone: str, message: str, *, kind, user=None, order=None, sensitiv
 
 
 def order_message(order, status) -> str | None:
-    template = (
-        BALANCE_PAID.get(order.delivery_method) if status == "balance_paid" else ORDER_MESSAGES.get(status)
-    )
+    template = ARRIVED.get(order.delivery_method) if status == "arrived" else ORDER_MESSAGES.get(status)
     if template is None:
         return None
-    if status == "cancelled" and order.status_logs.filter(to_status="deposit_paid").exists():
+    if status == "cancelled" and order.status_logs.filter(to_status__in=PAID_STATUSES).exists():
         template = CANCELLED_AFTER_PAYMENT
     url = (
         settings.SITE_URL.rstrip("/") + reverse("orders:detail", args=[order.number])
@@ -59,16 +61,15 @@ def order_message(order, status) -> str | None:
     )
     text = template.format(
         number=order.number,
-        deposit=fcfa_sms(order.deposit_xof),
-        balance=fcfa_sms(order.balance_xof),
+        total=fcfa_sms(order.total_xof),
         url=url or "votre espace client",
     )
     return f"{settings.SITE_NAME} : {text}"
 
 
 def send_handover_code(order, code: str) -> SmsLog:
-    """Solde reçu + code de remise. Toujours envoyé, même si le client a coupé les SMS de suivi."""
-    message = f"{order_message(order, 'balance_paid')} Code de remise : {code}, à donner contre votre colis."
+    """Commande arrivée + code de remise. Toujours envoyé, même si le client a coupé les SMS."""
+    message = f"{order_message(order, 'arrived')} Code de remise : {code}, à donner contre votre colis."
     return queue_sms(
         order.client.phone,
         message,

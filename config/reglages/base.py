@@ -100,6 +100,15 @@ NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 
 SITE_NAME = env("SITE_NAME", default="ImportFaso")
 DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
+# Vendeur indiqué sur les factures (mentions légales : IFU et RCCM obligatoires en production).
+INVOICE_SELLER = {
+    "name": env("INVOICE_SELLER_NAME", default=SITE_NAME),
+    "address": env("INVOICE_SELLER_ADDRESS", default="Ouagadougou, Burkina Faso"),
+    "phone": env("INVOICE_SELLER_PHONE", default=""),
+    "email": env("INVOICE_SELLER_EMAIL", default=""),
+    "ifu": env("INVOICE_SELLER_IFU", default=""),
+    "rccm": env("INVOICE_SELLER_RCCM", default=""),
+}
 # Durée de validité du code de remise envoyé une fois le solde payé.
 HANDOVER_CODE_DAYS = env.int("HANDOVER_CODE_DAYS", default=30)
 LOGIN_URL = "accounts:login"

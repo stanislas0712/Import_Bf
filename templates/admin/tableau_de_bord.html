@@ -34,10 +34,9 @@
   <div class="module">
     <h2>Encaissements</h2>
     <table style="width:100%">
-      <tr><td>Acomptes encaissés</td><td class="n big">{{ orders.deposits|fcfa }}</td></tr>
-      <tr><td>Soldes encaissés</td><td class="n">{{ orders.balances|fcfa }}</td></tr>
-      <tr><td>Soldes demandés, en attente ({{ orders.balances_due_count }})</td><td class="n">{{ orders.balances_due|fcfa }}</td></tr>
-      <tr><td>Soldes à venir (commandes en cours)</td><td class="n">{{ orders.balances_to_come|fcfa }}</td></tr>
+      <tr><td>Commandes payées (paiement unique)</td><td class="n big">{{ orders.collected|fcfa }}</td></tr>
+      <tr><td>Dont commandes pas encore livrées</td><td class="n">{{ orders.in_progress|fcfa }}</td></tr>
+      <tr><td>En attente de paiement ({{ orders.awaiting_count }})</td><td class="n">{{ orders.awaiting|fcfa }}</td></tr>
     </table>
     <p class="help" style="padding:0 10px">D’après les statuts des commandes ; les montants réglés avec un avoir sont compris.</p>
   </div>

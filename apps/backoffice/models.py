@@ -9,11 +9,17 @@ avec quels paramètres un prix a été calculé.
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 RATE_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))]
+
+
+def validate_multiple_of_5(value):
+    if value % 5:
+        raise ValidationError(_("Indiquez un multiple de 5 FCFA."))
 
 
 class FreightMode(models.TextChoices):
@@ -125,8 +131,11 @@ class PricingSettings(VersionedSetting):
     rounding_step_xof = models.PositiveIntegerField(
         _("arrondi du prix (FCFA)"),
         default=50,
-        validators=[MinValueValidator(1)],
-        help_text=_("Le prix est arrondi au multiple supérieur."),
+        validators=[MinValueValidator(5), validate_multiple_of_5],
+        help_text=_(
+            "Le prix est arrondi au multiple supérieur. Multiple de 5 : les agrégateurs de paiement "
+            "n'acceptent que ces montants, le total payé est ainsi exactement le total affiché."
+        ),
     )
     price_alert_threshold = models.DecimalField(
         _("seuil d’alerte de variation"),
@@ -140,14 +149,6 @@ class PricingSettings(VersionedSetting):
         _("délai d’achat en Chine (jours)"),
         default=5,
         help_text=_("Ajouté au transit pour le délai d’arrivée estimé."),
-    )
-    deposit_rate = models.DecimalField(
-        _("acompte à la commande"),
-        max_digits=5,
-        decimal_places=4,
-        default=Decimal("0.5"),
-        validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(Decimal("1"))],
-        help_text=_("Part du total payée à la commande ; doit couvrir au moins le prix d’achat en Chine."),
     )
 
     class Meta(VersionedSetting.Meta):
