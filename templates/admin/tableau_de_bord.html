@@ -40,6 +40,17 @@
     </table>
   </div>
   {% endif %}
+  {% if backups %}
+  <div class="module">
+    <h2><a href="{{ backups.url }}" style="color:inherit">Sauvegardes</a></h2>
+    {% for problem in backups.problems %}<p style="padding:0 10px;color:#cf222e"><b>{{ problem }}</b></p>{% endfor %}
+    <table style="width:100%">
+      <tr><td>Dernière sauvegarde réussie de la base</td><td class="n">{% if backups.database %}{{ backups.database.finished_at|date:"d/m/Y H:i" }}{% else %}aucune{% endif %}</td></tr>
+      <tr><td>Dernière restauration testée avec succès</td><td class="n">{% if backups.verified %}{{ backups.verified.finished_at|date:"d/m/Y H:i" }}{% else %}aucune{% endif %}</td></tr>
+      {% if backups.last_failure %}<tr><td>Dernier échec ({{ backups.last_failure.get_kind_display|lower }})</td><td class="n">{{ backups.last_failure.started_at|date:"d/m/Y H:i" }}</td></tr>{% endif %}
+    </table>
+  </div>
+  {% endif %}
   {% if orders and money %}
   <div class="module">
     <h2>Encaissements</h2>
@@ -84,6 +95,6 @@
     </table>
   </div>
   {% endif %}
-  {% if not orders and not catalog and not payments and journal is None %}<p>Vous n’avez accès à aucune donnée du tableau de bord.</p>{% endif %}
+  {% if not orders and not catalog and not payments and not backups and journal is None %}<p>Vous n’avez accès à aucune donnée du tableau de bord.</p>{% endif %}
 </div>
 {% endblock %}

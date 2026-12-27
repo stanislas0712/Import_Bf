@@ -6,6 +6,15 @@ from .dev import *  # noqa: F401,F403
 
 # Photos des tests : dossier temporaire, jamais media/ du projet.
 MEDIA_ROOT = tempfile.mkdtemp(prefix="importfaso-tests-")
+STORAGES = {
+    **STORAGES,  # noqa: F405
+    "backups": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": tempfile.mkdtemp(prefix="importfaso-sauvegardes-tests-")},
+    },
+}
+# Clé de test uniquement (32 octets nuls) : jamais utilisée hors des tests.
+BACKUP_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 CELERY_TASK_ALWAYS_EAGER = True

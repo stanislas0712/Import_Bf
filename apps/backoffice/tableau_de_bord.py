@@ -13,6 +13,8 @@ from apps.catalogue.models import Product
 from apps.commandes.models import Order
 from apps.journal.models import AuditLog
 from apps.paiements.models import LedgerEntry, Payment, PaymentAlert
+from apps.sauvegardes import services as sauvegardes
+from apps.sauvegardes.models import BackupRun
 
 from .models import ExchangeRate, PricingSettings
 
@@ -112,6 +114,29 @@ def _payments_block():
     }
 
 
+def _unresolved_backup_failure():
+    """Dernier échec, s'il n'a pas été suivi d'une réussite du même type."""
+    failure = BackupRun.objects.filter(status=BackupRun.Status.FAILED).first()
+    if (
+        failure
+        and not BackupRun.objects.filter(
+            kind=failure.kind, status=BackupRun.Status.SUCCESS, started_at__gt=failure.started_at
+        ).exists()
+    ):
+        return failure
+    return None
+
+
+def _backups_block():
+    return {
+        "database": sauvegardes.last_success(BackupRun.Kind.DATABASE),
+        "verified": sauvegardes.last_success(BackupRun.Kind.VERIFY),
+        "last_failure": _unresolved_backup_failure(),
+        "problems": sauvegardes.freshness_problems(),
+        "url": reverse("admin:backups_backuprun_changelist"),
+    }
+
+
 def dashboard(request):
     user = request.user
     context = {
@@ -122,6 +147,7 @@ def dashboard(request):
         "money": user.has_perm("payments.view_payment"),
         "catalog": _catalog_block() if user.has_perm("catalog.view_product") else None,
         "payments": _payments_block() if user.has_perm("payments.view_paymentalert") else None,
+        "backups": _backups_block() if user.has_perm("backups.view_backuprun") else None,
         "journal": (
             AuditLog.objects.select_related("actor")[:10] if user.has_perm("audit.view_auditlog") else None
         ),

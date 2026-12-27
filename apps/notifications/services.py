@@ -112,18 +112,20 @@ def order_status_changed(order, status):
 
 
 def team_recipients(permission="orders.view_order") -> list[str]:
-    """Adresses des membres actifs de l'équipe qui ont le droit de voir les commandes."""
+    """Adresses des membres actifs de l'équipe qui ont ce droit (par défaut : voir les commandes)."""
     from apps.comptes.models import User
 
     team = User.objects.filter(is_active=True, is_staff=True).exclude(email="").order_by("pk")
     return [user.email for user in team if user.has_perm(permission)]
 
 
-def email_team(subject: str, body: str):
-    """Envoie un e-mail à l'équipe après validation de la transaction (Celery, avec reprises)."""
+def email_team(subject: str, body: str, *, permission="orders.view_order"):
+    """Envoie un e-mail à l'équipe après validation de la transaction (Celery, avec reprises).
+
+    `permission` : seuls les membres qui ont ce droit le reçoivent."""
     from .tasks import deliver_team_email
 
-    recipients = team_recipients()
+    recipients = team_recipients(permission)
     if recipients:
         transaction.on_commit(lambda: deliver_team_email.delay(subject, body, recipients))
 

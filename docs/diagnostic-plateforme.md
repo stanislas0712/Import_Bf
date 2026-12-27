@@ -87,7 +87,7 @@ livré, ce document liste donc ce qui reste pour le conformer au prompt maître.
 | Gravité | Point | Correction proposée |
 |---|---|---|
 | Élevée avant la mise en ligne | La double authentification de l'équipe est **désactivée par défaut** (`ADMIN_2FA=False`) | Contrôle au démarrage en production qui refuse `ADMIN_2FA=False` (lot 9, ou dès le lot 1 si tu le souhaites) |
-| Élevée avant la mise en ligne | **Aucune sauvegarde** de la base ni des documents | Script `pg_dump` planifié, copie chiffrée hors du serveur, restauration testée (à avancer avant toute mise en production) |
+| Élevée avant la mise en ligne | **Aucune sauvegarde** de la base ni des documents | Script `pg_dump` planifié, copie chiffrée hors du serveur, restauration testée (à avancer avant toute mise en production) — ✅ fait, voir [sauvegardes.md](sauvegardes.md) |
 | Moyenne | Les factures et futures preuves sont des données personnelles : le stockage privé à URL signée est prévu en production, mais n'est pas encore utilisé pour les factures (générées à la demande, non stockées) | Rester sur la génération à la demande ; stockage privé pour les preuves (lots 2, 6, 8) |
 | Faible | DRF est installé sans point d'accès | Rien à faire tant qu'aucune route n'est publiée ; permissions par rôle au lot 9 |
 
@@ -126,7 +126,7 @@ Voir le découpage par lot ci-dessus et le plan du lot 1 ci-dessous.
 ## 10. Ordre d'exécution proposé
 
 1. **Lot 1, complément** (ce document) : petit, ferme le paiement et la facturation.
-2. **Sauvegardes** (extrait du lot 9) avant toute mise en ligne.
+2. **Sauvegardes** (extrait du lot 9) avant toute mise en ligne. ✅ fait : `apps/sauvegardes`, voir [sauvegardes.md](sauvegardes.md).
 3. Lot 3 (catalogue : code SH, disponibilités datées), prérequis des lots 4 et 5.
 4. Lot 2 (fournisseur et missions d'achat).
 5. Lot 4 (calcul du prix complet, barème douanier).

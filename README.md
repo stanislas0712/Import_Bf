@@ -127,6 +127,26 @@ Le passage à « En attente de livraison » (marchandise dédouanée et prête) 
 30 par défaut, 5 essais). L'agence le saisit dans l'admin : commande → « Remettre au client (code) ».
 Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_remettre`).
 
+## Sauvegardes
+
+Chaque nuit à 2 h, Celery sauvegarde la base (`pg_dump`), copie les documents nouveaux ou modifiés
+et fait la rotation (14 copies quotidiennes, 8 hebdomadaires, 12 mensuelles). Tout est chiffré
+(AES-256-GCM) avant de quitter le serveur. Chaque dimanche, la dernière copie est restaurée dans une
+base temporaire et contrôlée. Chaque matin, une alerte part si la dernière copie ou le dernier test
+de restauration sont trop anciens. Historique : Admin › Sauvegardes, plus un bloc au tableau de bord.
+Les échecs sont envoyés par e-mail aux administrateurs.
+
+```bash
+python manage.py generer_cle_sauvegarde       # une fois : clé à mettre dans BACKUP_ENCRYPTION_KEY
+python manage.py sauvegarder                  # sauvegarde immédiate
+python manage.py verifier_sauvegarde          # test de restauration (--liste : copies disponibles)
+python manage.py restaurer_sauvegarde <copie> --base <base neuve>
+```
+
+En développement, les copies vont dans `sauvegardes/` (ignoré par git). Si les outils PostgreSQL ne
+sont pas dans le PATH : `BACKUP_PG_BIN_DIR`. Politique, procédure de restauration pas à pas et garde
+de la clé : [docs/sauvegardes.md](docs/sauvegardes.md).
+
 ## Production
 
 `DJANGO_SETTINGS_MODULE=config.reglages.prod` : HTTPS forcé, stockage S3/MinIO
@@ -140,7 +160,8 @@ Deux processus Celery, avec la même variable : `celery -A config worker` et
 `celery -A config beat`. Tâches planifiées (`CELERY_BEAT_SCHEDULE`) : taux du marché chaque
 matin, vérification des paiements en attente toutes les 5 minutes, rapprochement des paiements
 réussis avec CinetPay chaque nuit (écarts en alerte au tableau de bord), purge des codes SMS
-chaque nuit.
+chaque nuit, sauvegardes (voir plus haut). Le serveur doit avoir `pg_dump`, `pg_restore` et `psql`
+en version supérieure ou égale à celle de PostgreSQL : sans eux, le site refuse de démarrer.
 
 ### Paiements : réglages et rotation des clés
 

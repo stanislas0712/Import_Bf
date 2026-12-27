@@ -67,6 +67,22 @@ STORAGES = {
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
     },
+    # Sauvegardes : un bucket à part, idéalement chez un autre fournisseur ou sur un autre compte,
+    # avec des identifiants dédiés (écriture et lecture, pas de suppression si possible) et le
+    # versionnage activé. Une panne ou une fuite des identifiants du site n'atteint pas les copies.
+    "backups": {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "access_key": env("BACKUP_S3_ACCESS_KEY", default=_S3_OPTIONS["access_key"]),
+            "secret_key": env("BACKUP_S3_SECRET_KEY", default=_S3_OPTIONS["secret_key"]),
+            "endpoint_url": env("BACKUP_S3_ENDPOINT_URL", default=_S3_OPTIONS["endpoint_url"]),
+            "region_name": env("BACKUP_S3_REGION", default=_S3_OPTIONS["region_name"]),
+            "bucket_name": env("BACKUP_S3_BUCKET", default=""),
+            "querystring_auth": True,
+            "default_acl": None,
+            "file_overwrite": True,
+        },
+    },
 }
 
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

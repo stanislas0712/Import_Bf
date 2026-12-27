@@ -49,6 +49,7 @@ LOCAL_APPS = [
     "apps.backoffice",
     "apps.journal",
     "apps.notifications",
+    "apps.sauvegardes",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -297,7 +298,41 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.comptes.tasks.purge_otps",
         "schedule": crontab(hour=3, minute=0),
     },
+    # Sauvegardes (apps/sauvegardes, docs/sauvegardes.md) : copie chaque nuit, restauration
+    # testée chaque dimanche, alerte si la dernière copie réussie est trop ancienne.
+    "sauvegarde-chaque-nuit": {
+        "task": "backups.nightly",
+        "schedule": crontab(hour=2, minute=0),
+    },
+    "test-de-restauration-chaque-semaine": {
+        "task": "backups.verify",
+        "schedule": crontab(hour=5, minute=0, day_of_week="sun"),
+    },
+    "fraicheur-des-sauvegardes": {
+        "task": "backups.check_freshness",
+        "schedule": crontab(hour=9, minute=0),
+    },
 }
+
+# ---------------------------------------------------------------------------
+# Sauvegardes
+# ---------------------------------------------------------------------------
+# Clé AES-256 (base64, `manage.py generer_cle_sauvegarde`). Gardée hors du serveur et hors des
+# copies : sans elle, aucune restauration. Les anciennes clés ne servent qu'à relire.
+BACKUP_ENCRYPTION_KEY = env("BACKUP_ENCRYPTION_KEY", default="")
+BACKUP_OLD_ENCRYPTION_KEYS = env.list("BACKUP_OLD_ENCRYPTION_KEYS", default=[])
+# Dossier de pg_dump / pg_restore s'ils ne sont pas dans le PATH. Leur version doit être
+# supérieure ou égale à celle du serveur PostgreSQL.
+BACKUP_PG_BIN_DIR = env("BACKUP_PG_BIN_DIR", default="")
+# Serveur où la restauration est testée (défaut : celui de l'application, base temporaire).
+BACKUP_VERIFY_DATABASE_URL = env("BACKUP_VERIFY_DATABASE_URL", default="")
+BACKUP_DOCUMENT_STORAGES = env.list("BACKUP_DOCUMENT_STORAGES", default=["default", "private"])
+BACKUP_KEEP_DAILY = env.int("BACKUP_KEEP_DAILY", default=14)
+BACKUP_KEEP_WEEKLY = env.int("BACKUP_KEEP_WEEKLY", default=8)
+BACKUP_KEEP_MONTHLY = env.int("BACKUP_KEEP_MONTHLY", default=12)
+BACKUP_MAX_AGE_HOURS = env.int("BACKUP_MAX_AGE_HOURS", default=26)
+BACKUP_VERIFY_MAX_AGE_DAYS = env.int("BACKUP_VERIFY_MAX_AGE_DAYS", default=8)
+BACKUP_TIMEOUT = env.int("BACKUP_TIMEOUT", default=3600)
 
 CACHES = {
     "default": {
@@ -355,6 +390,7 @@ JAZZMIN_SETTINGS = {
         "orders.Order": "fas fa-box",
         "orders.Invoice": "fas fa-file-invoice",
         "orders.CreditNote": "fas fa-file-circle-minus",
+        "backups.BackupRun": "fas fa-box-archive",
         "payments.Payment": "fas fa-money-bill-wave",
         "payments.PaymentAlert": "fas fa-triangle-exclamation",
         "payments.ManualOperation": "fas fa-hand-holding-dollar",
