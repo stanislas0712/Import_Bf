@@ -45,6 +45,7 @@ LOCAL_APPS = [
     "apps.commandes",
     "apps.paiements",
     "apps.sourcing",
+    "apps.achats",
     "apps.gestionnaire",
     "apps.backoffice",
     "apps.journal",
@@ -296,6 +297,11 @@ CELERY_BEAT_SCHEDULE = {
     "rapprochement-des-paiements-chaque-nuit": {
         "task": "apps.paiements.tasks.daily_payment_check",
         "schedule": crontab(hour=4, minute=0),
+    },
+    # Lots de vente arrivés à leur date de clôture (RG-CMD-01).
+    "cloture-des-lots-de-vente": {
+        "task": "apps.achats.tasks.close_due_batches",
+        "schedule": crontab(minute="*/15"),
     },
     # Commandes non payées dans le délai (24 h par défaut, RG-PAY-04).
     "expiration-des-commandes-non-payees": {

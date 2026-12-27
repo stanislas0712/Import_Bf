@@ -1,5 +1,7 @@
 from django.urls import path
 
+from apps.achats import entreprise as achats
+
 from . import devis, espace, fiches, parametres
 
 app_name = "company"
@@ -13,6 +15,13 @@ urlpatterns = [
     path("devis/", devis.quotations, name="quotations"),
     path("devis/<str:number>/", devis.quotation_detail, name="quotation"),
     path("devis/<str:number>/action/", devis.quotation_action, name="quotation_action"),
+    path("missions/", achats.missions, name="missions"),
+    path("missions/proposer/", achats.propose, name="propose_missions"),
+    path("missions/lots/", achats.batch_action, name="batch_action"),
+    path("missions/<int:pk>/", achats.mission_detail, name="mission"),
+    path("missions/<int:pk>/action/", achats.mission_action, name="mission_action"),
+    path("missions/<int:pk>/lignes/<int:line_id>/", achats.line_action, name="mission_line"),
+    path("missions/<int:pk>/preuves/<int:proof_id>/", achats.proof, name="mission_proof"),
     path("prix/", parametres.settings_page, name="pricing"),
     path("prix/simulation/", parametres.simulation, name="simulation"),
     path("propositions/", fiches.proposals, name="proposals"),

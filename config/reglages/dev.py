@@ -39,6 +39,12 @@ OTP_SHOW_CODE = env.bool("OTP_SHOW_CODE", default=True)
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+    # Documents internes (preuves d'achat…) : hors de media/, servis seulement par une vue
+    # qui vérifie les droits (en production : bucket privé, voir prod.py).
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": BASE_DIR / "prive", "base_url": "/prive-non-servi/"},
+    },
     # Copies chiffrées, dans un dossier ignoré par git.
     "backups": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",

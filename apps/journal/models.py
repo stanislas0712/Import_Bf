@@ -23,6 +23,7 @@ class AuditLog(models.Model):
         PURCHASE_PRICE = "purchase_price", _("Prix d’achat du fournisseur")
         ORDER_STATUS = "order_status", _("Statut d’une commande")
         QUOTATION = "quotation", _("Devis")
+        MISSION = "mission", _("Mission d’achat")
         USER_RIGHTS = "user_rights", _("Rôle ou droits d’un compte")
         GROUP_RIGHTS = "group_rights", _("Droits d’une fonction (groupe)")
         STAFF_LOGIN = "staff_login", _("Connexion de l’équipe")

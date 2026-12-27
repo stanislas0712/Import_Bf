@@ -77,6 +77,9 @@
           <button class="btn btn-primary btn-block" type="submit">Payer {{ due|fcfa }}</button>
         </form>
       {% endif %}
+      {% for case in stockouts %}
+        <div class="alert {% if case.status == 'open' %}alert-error{% else %}alert-info{% endif %}" style="margin:0">{{ case.order_item.product_name }} : <b>{{ case.quantity }}</b> pièce{{ case.quantity|pluralize }} introuvable{{ case.quantity|pluralize }} chez le fournisseur ({{ case.amount_xof|fcfa }}). {% if case.status == "open" %}Nous vous proposons un remboursement ou un avoir : l’équipe vous contacte.{% else %}Dossier réglé.{% endif %}</div>
+      {% endfor %}
       {% if order.status == "awaiting_delivery" or order.status == "out_for_delivery" %}
         <div class="alert alert-success" style="margin:0">Commande prête. Votre <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir votre commande.</div>
       {% endif %}

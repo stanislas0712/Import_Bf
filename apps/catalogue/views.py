@@ -221,6 +221,7 @@ def product_detail(request, slug):
         list(published_products().filter(category=product.category).exclude(pk=product.pk)[:8])
     )
     from apps.commandes.devis import is_available_now
+    from apps.commandes.models import SalesBatch
     from apps.commandes.services import quote  # commandes dépend déjà du catalogue
 
     share_url = request.build_absolute_uri()
@@ -250,6 +251,8 @@ def product_detail(request, slug):
         "quote": quote(product, first_variant, product.min_order_qty),
         # RG-DEV-01 / 02 : confirmé récemment → commande directe, sinon demande de devis.
         "available_now": is_available_now(product, first_variant),
+        # RG-CMD-01 : lot de vente ouvert, avec sa date de clôture.
+        "batch": SalesBatch.current(),
         # Commande payée aujourd'hui : arrivée estimée entre ces deux dates.
         "arrival": arrival,
         # Prix unitaires déjà calculés par le serveur, par variante (« » = sans variante).

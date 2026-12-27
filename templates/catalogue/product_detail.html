@@ -79,6 +79,9 @@
               {% if arrival %}
                 <div class="trust-row">{% icon "plane" %}<div><b>Arrivée estimée entre le {{ arrival.0|date:"j F" }} et le {{ arrival.1|date:"j F" }}</b><span>Si la commande est payée aujourd’hui : {{ product.estimated_days_min|default:product.estimated_days_max }} à {{ product.estimated_days_max }} jours jusqu’à Ouagadougou.</span></div></div>
               {% endif %}
+              {% if batch %}
+              <div class="trust-row">{% icon "clock" %}<div><b>Achat groupé « {{ batch.name }} » : commandes jusqu’au {{ batch.closes_at|date:"j F à H\hi" }}</b><span>{{ batch.order_count }} commande{{ batch.order_count|pluralize }} déjà payée{{ batch.order_count|pluralize }} dans ce lot ; l’achat en Chine est groupé à la clôture.</span></div></div>
+              {% endif %}
               <div class="trust-row trust-pay">{% icon "wallet" %}<div>
                 <b>Un seul paiement, tout compris</b>
                 <div hx-get="{% url 'orders:price_preview' %}" hx-include="closest form" hx-params="product,variant,quantity" hx-trigger="change from:closest form, input changed delay:400ms from:#qty" hx-swap="innerHTML" hx-sync="this:replace">{% include "commandes/_montant.html" %}</div>

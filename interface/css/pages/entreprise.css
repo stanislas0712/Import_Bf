@@ -67,3 +67,11 @@
 .ent-defile .variants-table input { min-width: 6rem; }
 .ent-zone { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .ent-zone .field { width: 7em; }
+
+/* Lot 5 : missions d'achat */
+.st-mis-draft, .st-prix-pending { background: var(--warning-soft); color: var(--warning); }
+.st-mis-sent, .st-mis-accepted, .st-mis-preparing { background: var(--brand-soft); color: var(--brand-text); }
+.st-mis-purchased, .st-mis-handed_over, .st-mis-closed, .st-prix-approved { background: var(--success-soft); color: var(--success); }
+.st-mis-refused, .st-mis-cancelled, .st-prix-refused { background: var(--surface-3); color: var(--text-3); }
+.ent-etapes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); }
+.ent-detail .st { margin-top: var(--sp-1); max-width: 100%; white-space: normal; }

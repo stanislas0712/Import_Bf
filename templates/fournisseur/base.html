@@ -7,6 +7,7 @@
   <a href="{% url 'supplier:home' %}"{% if here == "home" %} aria-current="page"{% endif %}>{% icon "table-cells-large" %}<span>Accueil</span></a>
   <a href="{% url 'supplier:proposals' %}"{% if here == "proposals" or here == "proposal" or here == "edit" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>Mes produits</span></a>
   <a href="{% url 'supplier:confirmations' %}"{% if here == "confirmations" %} aria-current="page"{% endif %}>{% icon "circle-check" %}<span>Confirmations</span></a>
+  <a href="{% url 'supplier:missions' %}"{% if here == "missions" or here == "mission" %} aria-current="page"{% endif %}>{% icon "cart-shopping" %}<span>Missions d’achat</span></a>
   <span class="esp-groupe">Ajouter</span>
   <a href="{% url 'supplier:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>{% icon "camera" %}<span>Proposer un produit</span></a>
   <a href="{% url 'supplier:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>{% icon "download" %}<span>Import Excel</span></a>

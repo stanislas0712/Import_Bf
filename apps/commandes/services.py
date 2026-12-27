@@ -15,7 +15,8 @@ ALLOWED_TRANSITIONS = {
     S.PENDING_PAYMENT: {S.PAID, S.CANCELLED, S.EXPIRED},
     # Une commande payée n'est plus « annulée » : elle est remboursée (avoir ou Mobile Money).
     S.PAID: {S.PURCHASE_PENDING, S.REFUNDING},
-    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.UNAVAILABLE, S.REFUNDING},
+    # Retour à « Payée » : la mission qui l'achetait a été annulée (une autre la reprendra).
+    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.UNAVAILABLE, S.REFUNDING, S.PAID},
     # Produit introuvable chez le fournisseur : nouvel essai d'achat ou remboursement.
     S.UNAVAILABLE: {S.PURCHASE_PENDING, S.REFUNDING},
     S.PURCHASE_CONFIRMED: {S.PREPARING, S.SHIPPED},
@@ -189,6 +190,12 @@ def change_status(order: Order, to_status, *, by=None, note="", code_verified=Fa
     )
     if to_status == S.PAID:
         from . import factures
+        from .models import SalesBatch
+
+        # RG-CMD-01 : une commande payée pendant qu'un lot est ouvert lui est rattachée.
+        if order.batch_id is None and (batch := SalesBatch.current()) is not None:
+            order.batch = batch
+            order.save(update_fields=["batch", "updated_at"])
 
         factures.issue(order)
         notifications.order_paid_to_team(order)

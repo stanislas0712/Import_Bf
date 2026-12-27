@@ -1,0 +1,84 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Missions d’achat{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Missions d’achat</h1><p class="muted note">Une mission regroupe, par fournisseur, ce qu’il faut acheter pour les commandes payées. Elle ne montre au fournisseur ni le client, ni le prix de vente.</p></div>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>À acheter</h2>
+    {% if to_buy %}
+      <p><b>{{ to_buy_pieces|nombre }}</b> pièce(s) payée(s), sur {{ to_buy|length }} ligne(s) de commande, ne sont encore dans aucune mission.</p>
+      {% if perms.purchase_missions.add_purchasemission %}
+      <form method="post" action="{% url 'company:propose_missions' %}">{% csrf_token %}
+        <button class="btn btn-primary" type="submit">Proposer les missions</button>
+      </form>
+      {% endif %}
+    {% else %}
+      <p class="muted">Rien à acheter : toutes les commandes payées sont déjà dans une mission.</p>
+    {% endif %}
+    {% if open_stockouts %}<p class="help spaced">{{ open_stockouts }} dossier(s) de rupture ouvert(s) : le client attend un remboursement ou un avoir.</p>{% endif %}
+  </section>
+  <section class="card ent-bloc">
+    <h2>Lot de vente</h2>
+    {% if batch %}
+      <dl class="ent-chiffres">
+        <div><dt>Lot ouvert</dt><dd>{{ batch.name }}</dd></div>
+        <div><dt>Clôture</dt><dd>{{ batch.closes_at|date:"d/m/Y H:i" }}</dd></div>
+        <div><dt>Commandes payées</dt><dd>{{ batch.order_count }}</dd></div>
+      </dl>
+      {% if perms.orders.change_salesbatch %}
+      <form method="post" action="{% url 'company:batch_action' %}">{% csrf_token %}
+        <input type="hidden" name="batch" value="{{ batch.pk }}">
+        <button class="btn" name="action" value="clore">Clôturer maintenant</button>
+      </form>
+      {% endif %}
+    {% else %}
+      <p class="muted">Aucun lot ouvert : les commandes payées sont achetées au fil de l’eau.</p>
+      {% if perms.orders.add_salesbatch %}
+      <form class="ent-form" method="post" action="{% url 'company:batch_action' %}">{% csrf_token %}
+        {% for field in batch_form %}<label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endfor %}
+        <button class="btn" name="action" value="ouvrir">Ouvrir un lot</button>
+      </form>
+      {% endif %}
+    {% endif %}
+    {% for b in closed_batches %}{% if forloop.first %}<h3 class="spaced">Lots clôturés</h3><ul class="ent-liste">{% endif %}
+      <li><span>{{ b.name }} · {{ b.order_count }} commande(s)</span>{% if perms.purchase_missions.add_purchasemission %}<form method="post" action="{% url 'company:propose_missions' %}">{% csrf_token %}<input type="hidden" name="batch" value="{{ b.pk }}"><button class="btn btn-sm">Proposer ses missions</button></form>{% endif %}</li>
+    {% if forloop.last %}</ul>{% endif %}{% endfor %}
+  </section>
+</div>
+<section class="card esp-liste spaced" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Missions</h2>
+    <form class="ent-filtres" method="get">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value=""{% if not status %} selected{% endif %}>Tous les statuts</option>
+        <option value="en_retard"{% if status == "en_retard" %} selected{% endif %}>En retard</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Mission</th><th>Fournisseur</th><th>Articles</th><th>Date limite</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for m in page %}
+        <tr>
+          <td class="name"><a href="{% url 'company:mission' m.pk %}">{{ m.number }}</a>{% if m.batch %}<div class="muted">{{ m.batch.name }}</div>{% endif %}</td>
+          <td data-label="Fournisseur">{{ m.supplier.get_full_name|default:m.supplier.phone }}</td>
+          <td data-label="Articles">{{ m.lines.all|length }}</td>
+          <td data-label="Date limite">{{ m.deadline|date:"d/m/Y"|default:"—" }}</td>
+          <td data-label="Statut"><span class="st st-mis-{{ m.status }}">{{ m.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:mission' m.pk %}" aria-label="Ouvrir la mission {{ m.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="vide-cellule">{% if status %}Aucune mission ne correspond. <a class="link" href="?">Effacer le filtre</a>{% else %}Aucune mission pour l’instant. Quand des commandes sont payées, utilisez « Proposer les missions ».{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "entreprise/_pages.html" %}
+  </div>
+</section>
+{% endblock %}

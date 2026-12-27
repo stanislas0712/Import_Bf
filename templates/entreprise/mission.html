@@ -1,0 +1,113 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Mission {{ mission.number }}{% endblock %}
+{% block content %}
+<p><a class="link" href="{% url 'company:missions' %}">← Missions d’achat</a></p>
+<div class="page-head">
+  <h1 class="page-title">Mission {{ mission.number }} <span class="st st-mis-{{ mission.status }}">{{ mission.get_status_display }}</span></h1>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Mission</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Fournisseur</dt><dd>{{ mission.supplier.get_full_name|default:mission.supplier.phone }}</dd></div>
+      {% if mission.batch %}<div><dt>Lot de vente</dt><dd>{{ mission.batch.name }}</dd></div>{% endif %}
+      <div><dt>Créée le</dt><dd>{{ mission.created_at|date:"d/m/Y H:i" }}</dd></div>
+      {% if mission.sent_at %}<div><dt>Envoyée le</dt><dd>{{ mission.sent_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      {% if mission.purchased_at %}<div><dt>Achetée le</dt><dd>{{ mission.purchased_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      {% if mission.reason %}<div><dt>Motif</dt><dd>{{ mission.reason }}</dd></div>{% endif %}
+    </dl>
+    {% if mission.status == "draft" and perms.purchase_missions.change_purchasemission %}
+      <form class="ent-form" method="post" action="{% url 'company:mission_action' mission.pk %}">{% csrf_token %}
+        <label class="field-label" for="deadline">Date limite d’achat</label>
+        <input class="field" id="deadline" name="deadline" type="date" value="{{ mission.deadline|date:'Y-m-d' }}">
+        <label class="field-label" for="instructions">Consignes pour le fournisseur</label>
+        <textarea class="field" id="instructions" name="instructions" rows="3">{{ mission.instructions }}</textarea>
+        <button class="btn" name="action" value="brouillon">Enregistrer</button>
+      </form>
+    {% else %}
+      <dl class="ent-chiffres"><div><dt>Date limite</dt><dd>{{ mission.deadline|date:"d/m/Y"|default:"—" }}</dd></div></dl>
+      {% if mission.instructions %}<p class="ent-texte">{{ mission.instructions|linebreaksbr }}</p>{% endif %}
+    {% endif %}
+  </section>
+  <section class="card ent-bloc">
+    <h2>Actions</h2>
+    {% if perms.purchase_missions.change_purchasemission %}
+      {% if mission.status == "draft" %}
+        <form method="post" action="{% url 'company:mission_action' mission.pk %}">{% csrf_token %}
+          <p class="muted">Avant l’envoi, chaque commande est vérifiée : elle doit être encore payée.</p>
+          <button class="btn btn-primary" name="action" value="envoyer">Envoyer au fournisseur</button>
+        </form>
+      {% elif mission.status == "handed_over" %}
+        <form method="post" action="{% url 'company:mission_action' mission.pk %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="clore">Clôturer la mission</button></form>
+      {% endif %}
+      {% if mission.status == "draft" or mission.status == "sent" or mission.status == "accepted" %}
+        <form class="ent-form spaced" method="post" action="{% url 'company:mission_action' mission.pk %}">{% csrf_token %}
+          <label class="field-label" for="reason">Motif d’annulation</label>
+          <input class="field" id="reason" name="reason" maxlength="255" required>
+          <button class="btn" name="action" value="annuler">Annuler la mission</button>
+        </form>
+      {% endif %}
+      {% if mission.status != "draft" and mission.status != "sent" and mission.status != "accepted" and mission.status != "handed_over" %}<p class="muted">Rien à faire ici : la suite revient au fournisseur ou la mission est terminée.</p>{% endif %}
+    {% else %}<p class="muted">Vous pouvez consulter cette mission, sans la modifier.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card ent-bloc spaced">
+  <h2>Articles</h2>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Article</th><th>Quantité</th><th>Prix de référence</th><th>Prix réel</th><th>Achetée</th><th>Commandes</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+        <tr>
+          <td class="name">{% if perms.catalog.view_product %}<a href="{% url 'company:product' line.product_id %}">{{ line.product_label }}</a>{% else %}{{ line.product_label }}{% endif %}{% if line.variant_label %} – {{ line.variant_label }}{% endif %}</td>
+          <td class="ent-detail" data-label="Quantité">
+            {% if mission.status == "draft" and perms.purchase_missions.change_purchasemission %}
+              <form class="ent-zone" method="post" action="{% url 'company:mission_line' mission.pk line.pk %}">{% csrf_token %}
+                <label class="sr-only" for="q-{{ line.pk }}">Quantité</label><input class="field" id="q-{{ line.pk }}" name="quantity" type="number" min="1" value="{{ line.quantity }}" size="4">
+                <label class="sr-only" for="p-{{ line.pk }}">Prix de référence (CNY)</label><input class="field" id="p-{{ line.pk }}" name="reference_price_cny" value="{{ line.reference_price_cny }}" inputmode="decimal" size="6">
+                <button class="btn btn-sm" name="action" value="modifier">Enregistrer</button>
+                <button class="btn btn-sm" name="action" value="retirer">Retirer</button>
+              </form>
+            {% else %}{{ line.quantity }}{% endif %}
+          </td>
+          <td data-label="Prix de référence">¥ {{ line.reference_price_cny }}</td>
+          <td class="ent-detail" data-label="Prix réel">{% if line.real_price_cny %}¥ {{ line.real_price_cny }}{% else %}—{% endif %}
+            {% if line.price_review %}<span class="st st-prix-{{ line.price_review }}">{{ line.get_price_review_display }}</span>{% endif %}
+            {% if line.price_note %}<div class="help">{{ line.price_note }}</div>{% endif %}
+            {% if line.price_review == "pending" and perms.purchase_missions.peut_valider_prix %}
+              <form class="ent-form" method="post" action="{% url 'company:mission_line' mission.pk line.pk %}">{% csrf_token %}
+                <p class="help">Au-delà de la tolérance de {{ tolerance|pct }}.</p>
+                <button class="btn btn-sm btn-primary" name="action" value="valider_prix">Accepter ce prix</button>
+                <label class="sr-only" for="n-{{ line.pk }}">Motif du refus</label><input class="field" id="n-{{ line.pk }}" name="note" placeholder="Motif du refus" maxlength="255">
+                <button class="btn btn-sm" name="action" value="refuser_prix">Refuser</button>
+              </form>
+            {% endif %}
+          </td>
+          <td data-label="Achetée">{{ line.quantity_purchased|default_if_none:"—" }}</td>
+          <td data-label="Commandes">{% for a in line.allocations.all %}{{ a.order_item.order.number }} × {{ a.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="vide-cellule">Aucun article : annulez cette mission ou proposez de nouveau les missions.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="ent-deux spaced">
+  <section class="card ent-bloc">
+    <h2>Preuves d’achat</h2>
+    <ul class="ent-liste">{% for p in proofs %}<li>{% if perms.purchase_missions.view_purchaseproof %}<a class="link" href="{% url 'company:mission_proof' mission.pk p.pk %}">{{ p.get_kind_display }}</a>{% else %}{{ p.get_kind_display }}{% endif %}<span class="muted">{{ p.created_at|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="muted">Aucune preuve : le fournisseur les ajoute avant de confirmer l’achat.</li>{% endfor %}</ul>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Ruptures</h2>
+    <ul class="ent-liste">{% for s in stockouts %}<li><span>{{ s.order_item.order.number }} · {{ s.quantity }} manquante(s) · {{ s.amount_xof|fcfa }}</span><span class="st st-{% if s.status == 'open' %}needs_info{% else %}accepted{% endif %}">{{ s.get_status_display }}</span></li>{% empty %}<li class="muted">Aucune rupture.</li>{% endfor %}</ul>
+  </section>
+</div>
+
+<section class="card ent-bloc spaced">
+  <h2>Historique</h2>
+  <ol class="ent-liste">{% for e in events %}<li><span>{{ e.get_to_status_display }}{% if e.note %} · {{ e.note }}{% endif %}</span><span class="muted">{{ e.created_at|date:"d/m/Y H:i" }}{% if e.by %} · {{ e.by.get_short_name }}{% endif %}</span></li>{% empty %}<li class="muted">Aucun changement.</li>{% endfor %}</ol>
+</section>
+{% endblock %}

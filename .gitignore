@@ -38,6 +38,9 @@ node_modules/
 # Sauvegardes locales (développement)
 /sauvegardes/
 
+# Documents internes locaux (preuves d'achat…), jamais publiés
+/prive/
+
 # Couverture de tests
 .coverage
 htmlcov/

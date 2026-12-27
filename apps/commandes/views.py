@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.achats.models import StockoutCase
 from apps.backoffice.models import DeliveryZone
 from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
@@ -325,6 +326,8 @@ def order_detail(request, number):
             "debit_phone": mask_phone(request.user.phone),
             "invoice": getattr(order, "invoice", None),
             "credit_notes": CreditNote.objects.filter(invoice__order=order).order_by("issued_at"),
+            # RG-MIS-04 : articles que le fournisseur n'a pas pu acheter.
+            "stockouts": StockoutCase.objects.filter(order_item__order=order).select_related("order_item"),
         },
     )
 

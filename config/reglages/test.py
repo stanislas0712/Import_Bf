@@ -8,6 +8,10 @@ from .dev import *  # noqa: F401,F403
 MEDIA_ROOT = tempfile.mkdtemp(prefix="importfaso-tests-")
 STORAGES = {
     **STORAGES,  # noqa: F405
+    "private": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "OPTIONS": {"location": tempfile.mkdtemp(prefix="importfaso-prive-tests-")},
+    },
     "backups": {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
         "OPTIONS": {"location": tempfile.mkdtemp(prefix="importfaso-sauvegardes-tests-")},

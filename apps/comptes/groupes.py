@@ -3,7 +3,7 @@
 Une même personne peut en cumuler plusieurs. Le tableau DROITS reprend la matrice du cahier :
 L = lecture (view), E = écriture (view, add, change), V = validation (droits propres, ajoutés
 avec les écrans qui en ont besoin), — = aucun accès. Les domaines sans modèle à ce stade
-(missions d'achat, colis, dépenses…) seront complétés par les lots suivants.
+(colis, dépenses…) seront complétés par les lots suivants.
 
 Les droits déclarés ici sont ajoutés aux groupes après chaque `migrate` (signal post_migrate).
 Ils ne sont jamais retirés : un administrateur peut en ajouter à la main dans l'espace entreprise.
@@ -67,6 +67,15 @@ DOMAINS = {
         "orders.quotation",
         "orders.quotationline",
     ],
+    "missions": [
+        "purchase_missions.purchasemission",
+        "purchase_missions.missionline",
+        "purchase_missions.missionallocation",
+        "purchase_missions.purchaseproof",
+        "purchase_missions.missionevent",
+        "purchase_missions.stockoutcase",
+        "orders.salesbatch",
+    ],
     "paiements": [
         "payments.payment",
         "payments.paymentalert",
@@ -84,6 +93,12 @@ EXTRA = {
     "remboursements": ["payments.peut_rembourser"],
 }
 
+# Droits de validation (V) : seulement au niveau « E V » de la matrice.
+VALIDATION = {
+    # Accepter un prix d'achat réel au-delà de la tolérance (RG-MIS-02).
+    "missions": ["purchase_missions.peut_valider_prix"],
+}
+
 L, E, EV = "L", "E", "EV"
 DEMANDE = "demande"  # remboursements : créer une demande, sans la valider
 
@@ -91,13 +106,14 @@ DROITS = {
     CATALOGUE: {"fiches": E, "prix": L},
     # « Demande » de remboursement : ajoutée au lot 8, quand la demande sera séparée de la
     # validation (RG-ACC-04). D'ici là, demander exige le droit de rembourser.
-    COMMANDES: {"fiches": L, "commandes": E, "logistique": E},
-    LOGISTIQUE: {"fiches": L, "commandes": L, "logistique": E},
-    COMPTABLE: {"prix": L, "commandes": L, "paiements": E, "remboursements": E},
+    COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": E},
+    LOGISTIQUE: {"fiches": L, "commandes": L, "missions": E, "logistique": E},
+    COMPTABLE: {"prix": L, "commandes": L, "missions": L, "paiements": E, "remboursements": E},
     COMMERCIAL: {
         "fiches": EV,
         "prix": E,
         "commandes": EV,
+        "missions": L,
         "logistique": L,
         "paiements": L,
         "remboursements": L,
@@ -106,6 +122,7 @@ DROITS = {
         "fiches": EV,
         "prix": EV,
         "commandes": EV,
+        "missions": EV,
         "logistique": EV,
         "paiements": EV,
         "remboursements": EV,
@@ -130,6 +147,8 @@ def declared_permissions(function: str) -> set[str]:
             perms.update(f"{app_label}.{action}_{name}" for action in ACTIONS[level])
         if level != L:
             perms.update(EXTRA.get(domain, []))
+        if level == EV:
+            perms.update(VALIDATION.get(domain, []))
     return perms
 
 

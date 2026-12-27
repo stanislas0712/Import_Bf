@@ -25,6 +25,51 @@ class OrderLocked(Exception):
     """Commande figée : un paiement existe, ses montants et ses lignes ne changent plus."""
 
 
+class SalesBatch(models.Model):
+    """Lot de vente en précommande groupée (cahier v2, RG-CMD-01).
+
+    Les commandes payées pendant qu'un lot est ouvert lui sont rattachées. À sa clôture, la
+    plateforme propose les missions d'achat regroupées (RG-CMD-03). Un seul lot ouvert à la fois.
+    """
+
+    class Status(models.TextChoices):
+        OPEN = "open", _("Ouvert")
+        CLOSED = "closed", _("Clôturé")
+
+    name = models.CharField(_("nom"), max_length=80, unique=True)
+    closes_at = models.DateTimeField(_("clôture le"))
+    status = models.CharField(
+        _("statut"), max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("ouvert par"), on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(_("ouvert le"), auto_now_add=True)
+    closed_at = models.DateTimeField(_("clôturé le"), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _("lot de vente")
+        verbose_name_plural = _("lots de vente")
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["status"], condition=models.Q(status="open"), name="un_seul_lot_ouvert"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def current(cls):
+        return cls.objects.filter(status=cls.Status.OPEN).first()
+
+    @property
+    def order_count(self) -> int:
+        """Commandes reçues : payées et rattachées au lot (RG-CMD-01)."""
+        return self.orders.exclude(status__in=Order.UNPAID_STATUSES).count()
+
+
 class Order(models.Model):
     class Status(models.TextChoices):
         DRAFT = "draft", _("Brouillon")
@@ -78,6 +123,14 @@ class Order(models.Model):
         related_name="orders",
     )
     delivery_zone_name = models.CharField(_("zone (copie)"), max_length=80, blank=True)
+    batch = models.ForeignKey(
+        SalesBatch,
+        verbose_name=_("lot de vente"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
     note = models.CharField(_("note du client"), max_length=255, blank=True)
 
     subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"))
@@ -106,6 +159,7 @@ class Order(models.Model):
         return self.number
 
     AMOUNT_FIELDS = ("subtotal_xof", "delivery_fee_xof", "total_xof")
+    UNPAID_STATUSES = ("draft", "to_confirm", "pending_payment", "cancelled", "expired")
 
     def save(self, *args, **kwargs):
         if not self.number:

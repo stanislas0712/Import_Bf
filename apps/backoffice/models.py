@@ -212,6 +212,14 @@ class PricingSettings(VersionedSetting):
             "Au-delà, la commande non payée expire ; un paiement reçu ensuite devient un avoir (RG-PAY-04)."
         ),
     )
+    mission_price_tolerance = models.DecimalField(
+        _("tolérance sur le prix d’achat réel"),
+        max_digits=5,
+        decimal_places=4,
+        default=Decimal("0.03"),
+        validators=RATE_VALIDATORS,
+        help_text=_("Au-delà, le fournisseur attend l’accord de l’entreprise avant d’acheter (RG-MIS-02)."),
+    )
     availability_days = models.PositiveSmallIntegerField(
         _("validité d’une confirmation de disponibilité (jours)"),
         default=7,

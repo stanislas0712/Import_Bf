@@ -37,6 +37,31 @@ def _tiles(user, context):
                 "ton": "attention",
             }
         )
+    if user.has_perm("purchase_missions.view_purchasemission"):
+        from apps.achats import services as missions
+        from apps.achats.models import PurchaseMission
+
+        url = reverse("company:missions")
+        tiles.append(
+            {
+                "label": "Missions à envoyer",
+                "value": PurchaseMission.objects.filter(status=PurchaseMission.Status.DRAFT).count(),
+                "icon": "paper-plane",
+                "url": f"{url}?statut=draft",
+                "ton": "attention",
+            }
+        )
+        late = missions.overdue_missions().count()
+        if late:
+            tiles.append(
+                {
+                    "label": "Missions en retard",
+                    "value": late,
+                    "icon": "clock",
+                    "url": f"{url}?statut=en_retard",
+                    "ton": "alerte",
+                }
+            )
     if catalog := context["catalog"]:
         if user.has_perm("sourcing.view_productproposal"):
             tiles.append(
