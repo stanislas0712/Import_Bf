@@ -544,3 +544,36 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
                 request=request,
             )
     return amount
+
+
+# --- Expiration des commandes non payées (RG-PAY-04) -----------------------------------
+
+DEFAULT_ORDER_PAYMENT_HOURS = 24
+
+
+def order_payment_hours() -> int:
+    """Délai de paiement d'une commande : un paramètre daté (24 h par défaut)."""
+    from apps.backoffice.models import PricingSettings
+
+    current = PricingSettings.current()
+    return current.order_payment_hours if current else DEFAULT_ORDER_PAYMENT_HOURS
+
+
+def expire_unpaid_orders(now=None) -> int:
+    """Passe à « Expirée » les commandes en attente de paiement depuis plus du délai.
+
+    L'avoir réservé pour la commande est rendu. Un paiement en cours n'est pas perdu : s'il
+    aboutit après l'expiration, confirm_payment le convertit en avoir (RG-PAY-04).
+    """
+    limit = (now or timezone.now()) - timedelta(hours=order_payment_hours())
+    count = 0
+    stale = Order.objects.filter(status=OS.PENDING_PAYMENT, created_at__lt=limit).values_list("pk", flat=True)
+    for pk in stale:
+        with transaction.atomic():
+            order = Order.objects.select_for_update().get(pk=pk)
+            if order.status != OS.PENDING_PAYMENT:
+                continue  # payée ou annulée entre-temps
+            orders.change_status(order, OS.EXPIRED, note=f"Non payée en {order_payment_hours()} h")
+            _restore_credit(order, K.ORDER, "Avoir rétabli (commande expirée)")
+            count += 1
+    return count

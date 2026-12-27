@@ -9,6 +9,7 @@
           <div>
             <a class="name" href="{% url 'catalog:product' line.product.slug %}">{{ line.product.name }}</a>
             <div class="meta">{% if line.variant %}{{ line.variant }} · {% endif %}{{ line.unit_price_xof|fcfa }} / pièce{% if line.product.estimated_days_max %} · arrivée en {{ line.product.estimated_days_min }}–{{ line.product.estimated_days_max }} j{% endif %}</div>
+            {% if not line.available_now %}<div class="meta a-confirmer">À confirmer par le fournisseur : vous pourrez demander un devis.</div>{% endif %}
             {% if line.discount_rate %}<div class="good">Prix revendeur appliqué (−{% widthratio line.discount_rate 1 100 %} %)</div>{% endif %}
             {% if line.below_minimum %}<div class="warn">Minimum {{ line.product.min_order_qty }} pièces pour ce produit.</div>{% endif %}
             <form class="line-qty" method="post" action="{% url 'orders:cart_update' line.key %}"

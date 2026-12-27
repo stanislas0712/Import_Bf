@@ -9,7 +9,15 @@ from django.views.decorators.http import require_POST
 from apps.catalogue.templatetags.store import num
 
 from .exchange import ExchangeRateUnavailable, apply_quote, fetch_market_rate, gap_percent
-from .models import DutyRate, ExchangeRate, ExchangeRateQuote, FreightRate, HSCode, PricingSettings
+from .models import (
+    DeliveryZone,
+    DutyRate,
+    ExchangeRate,
+    ExchangeRateQuote,
+    FreightRate,
+    HSCode,
+    PricingSettings,
+)
 
 
 class VersionedSettingAdmin(admin.ModelAdmin):
@@ -161,3 +169,12 @@ class HSCodeAdmin(admin.ModelAdmin):
 class DutyRateAdmin(VersionedSettingAdmin):
     list_display = ["created_at", "hs_code", "rate", "source", "created_by"]
     list_filter = ["hs_code"]
+
+
+@admin.register(DeliveryZone)
+class DeliveryZoneAdmin(admin.ModelAdmin):
+    list_display = ["name", "fee_xof", "is_active", "position", "updated_at"]
+    list_editable = ["is_active", "position"]
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # une zone utilisée par des commandes se désactive, elle ne se supprime pas

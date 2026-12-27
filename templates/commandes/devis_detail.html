@@ -30,7 +30,7 @@
       {% empty %}<p class="muted">Aucun article.</p>{% endfor %}
     </div>
     <aside class="card summary">
-      <h3>{{ quotation.get_delivery_method_display }}</h3>
+      <h3>{{ quotation.get_delivery_method_display }}{% if quotation.delivery_zone %} · {{ quotation.delivery_zone }}{% endif %}</h3>
       {% if quotation.total_xof %}
         <div class="row"><span>Sous-total</span><span>{{ quotation.subtotal_xof|fcfa }}</span></div>
         <div class="row"><span>Livraison</span><span>{% if quotation.delivery_fee_xof %}{{ quotation.delivery_fee_xof|fcfa }}{% else %}Gratuit (retrait){% endif %}</span></div>

@@ -4,7 +4,7 @@ import pytest
 from django.core.files.base import ContentFile
 from django.utils import timezone
 
-from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
+from apps.backoffice.models import DeliveryZone, ExchangeRate, FreightMode, FreightRate, PricingSettings
 from apps.catalogue.models import Category, Product, ProductImage, ProductPriceTier, ProductVariant
 from apps.catalogue.services import change_status
 from apps.catalogue.storefront import tier_table, unit_price
@@ -177,8 +177,10 @@ def test_order_totals_are_multiples_of_5(product):
     """Montant affiché = montant débité : les agrégateurs n'acceptent que des multiples de 5."""
     for quantity in range(2, 30):
         line = CartLine(key="k", product=product, variant=None, quantity=quantity)
-        for method in ("pickup", "home"):
-            assert (line.line_total_xof + services.delivery_fee(method)) % 5 == 0
+        # Livraison : frais de chaque zone (RG-PRX-07), multiples de 5 par contrainte.
+        for zone in [None, *DeliveryZone.objects.all()]:
+            method = "home" if zone else "pickup"
+            assert (line.line_total_xof + services.delivery_fee(method, zone)) % 5 == 0
 
 
 def test_tier_grid_uses_the_price_of_the_selected_variant(client, product):

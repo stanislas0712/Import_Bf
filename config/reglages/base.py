@@ -100,7 +100,7 @@ TEMPLATES = [
 NUM_PROXIES = env.int("NUM_PROXIES", default=0)
 
 SITE_NAME = env("SITE_NAME", default="ImportFaso")
-DELIVERY_FEE_XOF = env.int("DELIVERY_FEE_XOF", default=1500)  # livraison locale à Ouagadougou
+# Livraison locale : frais par zone, réglés dans « Prix et paramètres » (DeliveryZone, RG-PRX-07).
 # Vendeur indiqué sur les factures (mentions légales : IFU et RCCM obligatoires en production).
 INVOICE_SELLER = {
     "name": env("INVOICE_SELLER_NAME", default=SITE_NAME),
@@ -296,6 +296,11 @@ CELERY_BEAT_SCHEDULE = {
     "rapprochement-des-paiements-chaque-nuit": {
         "task": "apps.paiements.tasks.daily_payment_check",
         "schedule": crontab(hour=4, minute=0),
+    },
+    # Commandes non payées dans le délai (24 h par défaut, RG-PAY-04).
+    "expiration-des-commandes-non-payees": {
+        "task": "apps.paiements.tasks.expire_unpaid_orders",
+        "schedule": crontab(minute="*/15"),
     },
     # Devis envoyés dont les 24 h de validité sont passées (RG-DEV-04).
     "expiration-des-devis": {

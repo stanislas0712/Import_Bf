@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.db import transaction
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
@@ -13,7 +12,7 @@ S = Order.Status
 ALLOWED_TRANSITIONS = {
     S.DRAFT: {S.TO_CONFIRM, S.PENDING_PAYMENT, S.CANCELLED},
     S.TO_CONFIRM: {S.PENDING_PAYMENT, S.CANCELLED},
-    S.PENDING_PAYMENT: {S.PAID, S.CANCELLED},
+    S.PENDING_PAYMENT: {S.PAID, S.CANCELLED, S.EXPIRED},
     # Une commande payée n'est plus « annulée » : elle est remboursée (avoir ou Mobile Money).
     S.PAID: {S.PURCHASE_PENDING, S.REFUNDING},
     S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.UNAVAILABLE, S.REFUNDING},
@@ -34,13 +33,14 @@ ALLOWED_TRANSITIONS = {
     S.REFUNDING: {S.REFUNDED, S.COMPLETED},
     S.COMPLETED: set(),
     S.CANCELLED: set(),
+    S.EXPIRED: set(),
     S.REFUNDED: set(),
 }
 
 # Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée »), la remise
-# contre le code du client (« Livrée »), et la fin d'un remboursement (« Remboursée »), qui
-# suit l'exécution du dernier remboursement.
-AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED, S.REFUNDED}
+# contre le code du client (« Livrée »), la fin d'un remboursement (« Remboursée »), qui
+# suit l'exécution du dernier remboursement, et l'expiration (tâche planifiée, RG-PAY-04).
+AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED, S.REFUNDED, S.EXPIRED}
 
 # Marchandise prête : le code de remise est envoyé au client en arrivant dans ce statut.
 READY_STATUS = S.AWAITING_DELIVERY
@@ -83,8 +83,13 @@ def quote(product, variant, quantity: int) -> dict:
     return {"quantity": quantity, "unit": line.unit_price_xof, "total": line.line_total_xof}
 
 
-def delivery_fee(method) -> int:
-    return settings.DELIVERY_FEE_XOF if method == Order.Delivery.HOME else 0
+def delivery_fee(method, zone=None) -> int:
+    """Frais de remise : retrait gratuit ; livraison selon la zone (RG-PRX-07)."""
+    if method != Order.Delivery.HOME:
+        return 0
+    if zone is None or not zone.is_active:
+        raise OrderError("Choisissez votre zone de livraison.")
+    return zone.fee_xof
 
 
 @transaction.atomic
@@ -110,7 +115,9 @@ def pricing_snapshot() -> dict:
     return snapshot
 
 
-def create_order(*, client, lines, delivery_method, contact_name, contact_phone, address="", note=""):
+def create_order(
+    *, client, lines, delivery_method, contact_name, contact_phone, address="", note="", delivery_zone=None
+):
     if not lines:
         raise OrderError("Votre panier est vide.")
     for line in lines:
@@ -128,11 +135,14 @@ def create_order(*, client, lines, delivery_method, contact_name, contact_phone,
         )
 
     subtotal = sum(line.line_total_xof for line in lines)
-    fee = delivery_fee(delivery_method)
+    fee = delivery_fee(delivery_method, delivery_zone)
     total = subtotal + fee
+    home = delivery_method == Order.Delivery.HOME
     order = Order.objects.create(
         client=client,
         delivery_method=delivery_method,
+        delivery_zone=delivery_zone if home else None,
+        delivery_zone_name=delivery_zone.name if home else "",
         contact_name=contact_name,
         contact_phone=contact_phone,
         address=address,

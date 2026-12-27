@@ -3,7 +3,8 @@
     (Brouillon → En attente de confirmation →) En attente de paiement → Payée
     → Achat en attente → Achat confirmé → En préparation → Expédiée → En transit
     → Arrivée au Burkina Faso → En cours de livraison → Livrée → Terminée
-    Écarts : Annulée (avant l'achat), En litige (après la livraison), En remboursement.
+    Écarts : Annulée (avant l'achat), Expirée (non payée à temps, RG-PAY-04),
+    En litige (après la livraison), En remboursement.
 
 Le client paie une seule fois le total de la commande, figé à la commande. Les montants
 sont des entiers en FCFA (pas de centimes). Chaque ligne garde une copie du nom et du prix
@@ -43,6 +44,8 @@ class Order(models.Model):
         DELIVERED = "delivered", _("Livrée")
         COMPLETED = "completed", _("Terminée")
         CANCELLED = "cancelled", _("Annulée")
+        # Non payée dans le délai (RG-PAY-04) : un paiement reçu ensuite devient un avoir.
+        EXPIRED = "expired", _("Expirée")
         DISPUTED = "disputed", _("En litige")
         REFUNDING = "refunding", _("En remboursement")
         REFUNDED = "refunded", _("Remboursée")
@@ -65,6 +68,16 @@ class Order(models.Model):
     contact_name = models.CharField(_("nom du destinataire"), max_length=150)
     contact_phone = models.CharField(_("téléphone du destinataire"), max_length=20)
     address = models.CharField(_("adresse de livraison"), max_length=255, blank=True)
+    # Zone et son nom au moment de la commande ; les frais sont figés dans delivery_fee_xof.
+    delivery_zone = models.ForeignKey(
+        "backoffice.DeliveryZone",
+        verbose_name=_("zone de livraison"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="orders",
+    )
+    delivery_zone_name = models.CharField(_("zone (copie)"), max_length=80, blank=True)
     note = models.CharField(_("note du client"), max_length=255, blank=True)
 
     subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"))
@@ -336,6 +349,14 @@ class Quotation(models.Model):
     contact_name = models.CharField(_("nom du destinataire"), max_length=150)
     contact_phone = models.CharField(_("téléphone du destinataire"), max_length=20)
     address = models.CharField(_("adresse de livraison"), max_length=255, blank=True)
+    delivery_zone = models.ForeignKey(
+        "backoffice.DeliveryZone",
+        verbose_name=_("zone de livraison"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="quotations",
+    )
     note = models.CharField(_("note du client"), max_length=255, blank=True)
 
     subtotal_xof = models.PositiveIntegerField(_("sous-total (FCFA)"), null=True, blank=True)

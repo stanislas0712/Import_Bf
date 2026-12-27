@@ -15,13 +15,14 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.forms.models import model_to_dict
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.catalogue.models import Category
 from apps.catalogue.pricing import PricingContext, PricingError, compute_price
 from apps.comptes.acces import company_required
+from apps.journal import services as journal
 
-from .models import DutyRate, ExchangeRate, FreightMode, FreightRate, HSCode, PricingSettings
+from .models import DeliveryZone, DutyRate, ExchangeRate, FreightMode, FreightRate, HSCode, PricingSettings
 
 META = {"id", "created_at", "created_by", "note"}
 
@@ -87,6 +88,19 @@ class HSCodeForm(forms.ModelForm):
         model = HSCode
         fields = ["code", "label"]
         labels = {"code": "Code SH", "label": "Désignation"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _styled(self)
+
+
+class ZoneForm(forms.ModelForm):
+    """Zone de livraison (RG-PRX-07) : ses frais sont copiés dans chaque commande, la modifier
+    ne change aucun montant déjà figé."""
+
+    class Meta:
+        model = DeliveryZone
+        fields = ["name", "fee_xof", "is_active", "position"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -179,10 +193,35 @@ def settings_page(request):
         "fret": FreightForm(initial=_initial(FreightRate, mode=FreightMode.AIR), prefix="fret"),
         "douane": DutyForm(prefix="douane"),
         "code_sh": HSCodeForm(prefix="code_sh"),
+        "zone": ZoneForm(prefix="zone"),
     }
     if request.method == "POST":
         kind = request.POST.get("kind", "")
-        if kind == "code_sh":
+        if kind == "zone":
+            zone = None
+            if request.POST.get("zone_id"):
+                zone = get_object_or_404(DeliveryZone, pk=request.POST["zone_id"])
+            if not request.user.has_perm(
+                "backoffice.change_deliveryzone" if zone else "backoffice.add_deliveryzone"
+            ):
+                raise PermissionDenied
+            before = model_to_dict(zone, fields=ZoneForm.Meta.fields) if zone else {}
+            form = ZoneForm(request.POST, instance=zone, prefix="zone")
+            if form.is_valid():
+                zone = form.save()
+                journal.record(
+                    journal.Action.PRICING_SETTING,
+                    actor=request.user,
+                    obj=zone,
+                    changes=journal.diff(before, model_to_dict(zone, fields=ZoneForm.Meta.fields)),
+                    note="Zone de livraison",
+                )
+                messages.success(
+                    request, f"Zone « {zone} » enregistrée. Les commandes déjà passées gardent leurs frais."
+                )
+                return redirect("company:pricing")
+            forms_["zone"] = form
+        elif kind == "code_sh":
             if not request.user.has_perm("backoffice.add_hscode"):
                 raise PermissionDenied
             form = HSCodeForm(request.POST, prefix="code_sh")
@@ -227,6 +266,7 @@ def settings_page(request):
             "rate_history": ExchangeRate.objects.select_related("created_by")[:10],
             "freight": [FreightRate.current(mode=mode) for mode in FreightMode.values],
             "hs_codes": _hs_codes(),
+            "zones": DeliveryZone.objects.all(),
             "settings_fields": _settings_fields(PricingSettings.current()),
         },
     )

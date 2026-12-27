@@ -16,7 +16,10 @@
 .ent-chiffres > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
 .ent-chiffres > div:last-child { border-bottom: 0; }
 .ent-chiffres dt { color: var(--text-2); }
-.ent-chiffres dd { margin: 0; font-weight: var(--fw-semibold); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ent-chiffres dd { margin: 0; font-weight: var(--fw-semibold); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+/* Le libellé se replie, la valeur garde ses mots entiers (« 24 », « 0 FCFA »). */
+.ent-chiffres dt { flex: 1 1 auto; min-width: 0; }
+.ent-chiffres dd { flex: 0 0 auto; max-width: 65%; }
 .ent-alerte { margin: 0; color: var(--danger); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
 .ent-filtres { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-4) 0 var(--sp-3); }
 .ent-filtres .field { height: 42px; width: auto; flex: 1 1 200px; max-width: 360px; }
@@ -62,3 +65,5 @@
 }
 .ent-defile { overflow-x: auto; max-width: 100%; }
 .ent-defile .variants-table input { min-width: 6rem; }
+.ent-zone { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.ent-zone .field { width: 7em; }

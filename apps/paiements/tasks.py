@@ -13,3 +13,9 @@ def reconcile_payments():
 def daily_payment_check():
     """Chaque nuit : paiements réussis rapprochés avec l'agrégateur, écarts en alerte."""
     return services.daily_check()
+
+
+@shared_task
+def expire_unpaid_orders():
+    """Toutes les 15 minutes : commandes non payées dans le délai → « Expirée » (RG-PAY-04)."""
+    return services.expire_unpaid_orders()

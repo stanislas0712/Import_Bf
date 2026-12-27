@@ -78,7 +78,9 @@ def _url(name, *args):
 
 
 @transaction.atomic
-def request_quote(*, client, lines, delivery_method, contact_name, contact_phone, address="", note=""):
+def request_quote(
+    *, client, lines, delivery_method, contact_name, contact_phone, address="", note="", delivery_zone=None
+):
     """Le client demande un devis pour tout son panier (RG-DEV-02, RG-DEV-05).
 
     Chaque variante à confirmer part au fournisseur ; l'équipe est prévenue par e-mail.
@@ -92,11 +94,15 @@ def request_quote(*, client, lines, delivery_method, contact_name, contact_phone
             raise QuotationError(
                 f"« {line.product.name} » : minimum {line.product.min_order_qty} pièces par commande."
             )
-    if delivery_method == Order.Delivery.HOME and not address.strip():
+    home = delivery_method == Order.Delivery.HOME
+    if home and not address.strip():
         raise QuotationError("Indiquez l’adresse de livraison.")
+    if home and (delivery_zone is None or not delivery_zone.is_active):
+        raise QuotationError("Choisissez votre zone de livraison.")
     quotation = Quotation.objects.create(
         client=client,
         delivery_method=delivery_method,
+        delivery_zone=delivery_zone if home else None,
         contact_name=contact_name,
         contact_phone=contact_phone,
         address=address,
@@ -145,7 +151,7 @@ def price_and_send(quotation, by, *, now=None):
     from apps.catalogue.models import Product
 
     from .cart import CartLine
-    from .services import delivery_fee, pricing_snapshot
+    from .services import OrderError, delivery_fee, pricing_snapshot
 
     quotation = _lock(quotation)
     if quotation.status != Q.REQUESTED:
@@ -176,7 +182,12 @@ def price_and_send(quotation, by, *, now=None):
         subtotal += unit * line.quantity
     QuotationLine.objects.bulk_update(lines, ["unit_price_xof", "pricing_detail"])
     now = now or timezone.now()
-    fee = delivery_fee(quotation.delivery_method)
+    try:  # frais de la zone figés à l'envoi, comme les prix (RG-DEV-03, RG-PRX-07)
+        fee = delivery_fee(quotation.delivery_method, quotation.delivery_zone)
+    except OrderError:
+        raise QuotationError(
+            "La zone de livraison de ce devis n'est plus proposée : annulez le devis avec ce motif."
+        ) from None
     quotation.subtotal_xof = subtotal
     quotation.delivery_fee_xof = fee
     quotation.total_xof = subtotal + fee
@@ -230,6 +241,8 @@ def accept(quotation, client, *, now=None):
     order = Order.objects.create(
         client=quotation.client,
         delivery_method=quotation.delivery_method,
+        delivery_zone=quotation.delivery_zone,
+        delivery_zone_name=quotation.delivery_zone.name if quotation.delivery_zone else "",
         contact_name=quotation.contact_name,
         contact_phone=quotation.contact_phone,
         address=quotation.address,

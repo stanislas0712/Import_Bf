@@ -24,6 +24,7 @@ ORDER_MESSAGES = {
     "refunding": "commande {number} : remboursement en cours. Détails : {url}",
     "refunded": "commande {number} remboursée. Votre facture d'avoir est dans votre espace : {url}",
     "cancelled": "commande {number} annulée. Détails : {url}",
+    "expired": "commande {number} expirée, faute de paiement dans le délai. Repassez-la depuis le catalogue.",
 }
 CANCELLED_AFTER_PAYMENT = "commande {number} annulée. Le montant payé vous est rendu. Détails : {url}"
 # Commande dédouanée et prête : envoyé avec le code de remise (voir send_handover_code).

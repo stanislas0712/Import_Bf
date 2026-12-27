@@ -40,20 +40,6 @@ def payment_settings(app_configs, **kwargs):
 
 
 @register()
-def single_payment_amounts(app_configs, **kwargs):
-    """Le total d'une commande doit être exactement le montant débité : multiple de 5 FCFA."""
-    if settings.DELIVERY_FEE_XOF % 5:
-        return [
-            Error(
-                f"DELIVERY_FEE_XOF ({settings.DELIVERY_FEE_XOF}) n’est pas un multiple de 5 FCFA.",
-                hint="Les agrégateurs n’acceptent que des multiples de 5 : le total payé serait différent.",
-                id="paiements.E008",
-            )
-        ]
-    return []
-
-
-@register()
 def invoice_seller(app_configs, **kwargs):
     if not getattr(settings, "IS_PRODUCTION", False):
         return []

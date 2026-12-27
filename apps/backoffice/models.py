@@ -12,6 +12,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models.functions import Mod
+from django.db.models.lookups import Exact
 from django.utils.translation import gettext_lazy as _
 
 RATE_VALIDATORS = [MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))]
@@ -202,6 +204,14 @@ class PricingSettings(VersionedSetting):
         validators=[MinValueValidator(1)],
         help_text=_("RG-DEV-03 et RG-DEV-06."),
     )
+    order_payment_hours = models.PositiveSmallIntegerField(
+        _("délai de paiement d’une commande (heures)"),
+        default=24,
+        validators=[MinValueValidator(1)],
+        help_text=_(
+            "Au-delà, la commande non payée expire ; un paiement reçu ensuite devient un avoir (RG-PAY-04)."
+        ),
+    )
     availability_days = models.PositiveSmallIntegerField(
         _("validité d’une confirmation de disponibilité (jours)"),
         default=7,
@@ -286,3 +296,33 @@ class DutyRate(VersionedSetting):
 
     def __str__(self):
         return f"{self.hs_code.code} : {self.rate} ({self.created_at:%d/%m/%Y})"
+
+
+class DeliveryZone(models.Model):
+    """Zone de livraison locale et ses frais (cahier v2, RG-PRX-07).
+
+    Le prix affiché s'entend retrait à l'agence compris ; la livraison s'ajoute avant le
+    paiement, selon la zone. Les frais sont copiés dans la commande (ou le devis envoyé) :
+    les changer ne modifie aucun montant déjà figé.
+    """
+
+    name = models.CharField(_("zone"), max_length=80, unique=True)
+    fee_xof = models.PositiveIntegerField(
+        _("frais de livraison (FCFA)"),
+        validators=[validate_multiple_of_5],
+        help_text=_("Multiple de 5 : le total payé est ainsi exactement le total affiché."),
+    )
+    is_active = models.BooleanField(_("proposée aux clients"), default=True)
+    position = models.PositiveSmallIntegerField(_("ordre d’affichage"), default=0)
+    updated_at = models.DateTimeField(_("modifiée le"), auto_now=True)
+
+    class Meta:
+        verbose_name = _("zone de livraison")
+        verbose_name_plural = _("zones de livraison")
+        ordering = ["position", "name"]
+        constraints = [
+            models.CheckConstraint(condition=Exact(Mod("fee_xof", 5), 0), name="zone_frais_multiple_de_5"),
+        ]
+
+    def __str__(self):
+        return self.name

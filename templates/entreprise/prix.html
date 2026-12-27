@@ -43,6 +43,36 @@
   </div>
 </section>
 
+<section class="card ent-bloc spaced">
+  <h2>Zones de livraison</h2>
+  <p class="muted">Le prix affiché comprend le retrait à l'agence ; la livraison s'ajoute avant le paiement, selon la zone. Les frais sont figés dans chaque commande.</p>
+  <div class="table-wrap">
+    <table class="table sc-table ent-table">
+      <thead><tr><th>Zone</th><th>Frais</th><th>Proposée</th>{% if perms.backoffice.change_deliveryzone %}<th>Modifier</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for z in zones %}
+          <tr>
+            <td class="name">{{ z.name }}</td>
+            <td data-label="Frais">{{ z.fee_xof|fcfa }}</td>
+            <td data-label="Proposée">{% if z.is_active %}Oui{% else %}<span class="muted">Non</span>{% endif %}</td>
+            {% if perms.backoffice.change_deliveryzone %}<td data-label="Modifier">
+              <form class="ent-zone" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="zone"><input type="hidden" name="zone_id" value="{{ z.pk }}">
+                <input type="hidden" name="zone-name" value="{{ z.name }}"><input type="hidden" name="zone-position" value="{{ z.position }}">
+                <label class="sr-only" for="fee-{{ z.pk }}">Frais de {{ z.name }}</label>
+                <input class="field" id="fee-{{ z.pk }}" name="zone-fee_xof" value="{{ z.fee_xof }}" inputmode="numeric" size="6">
+                <label><input type="checkbox" name="zone-is_active"{% if z.is_active %} checked{% endif %}> Proposée</label>
+                <button class="btn btn-sm" type="submit">Enregistrer</button>
+              </form>
+            </td>{% endif %}
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="vide-cellule">Aucune zone : la livraison à domicile n'est pas proposée aux clients. Ajoutez une zone ci-dessous.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
 {% if perms.backoffice.add_pricingsettings or perms.backoffice.add_exchangerate or perms.backoffice.add_dutyrate %}
 <h2 class="section-title spaced">Ajouter une version</h2>
 <div class="ent-grille">
@@ -62,6 +92,12 @@
   <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="code_sh">
     <h3>Nouveau code SH</h3>{% for field in forms.code_sh %}{% include "comptes/_champ.html" %}{% endfor %}
     <button class="btn btn-primary" type="submit">Ajouter le code SH</button>
+  </form>
+  {% endif %}
+  {% if perms.backoffice.add_deliveryzone %}
+  <form class="card ent-bloc ent-form" method="post" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="zone">
+    <h3>Nouvelle zone de livraison</h3>{% for field in forms.zone %}{% include "comptes/_champ.html" %}{% endfor %}
+    <button class="btn btn-primary" type="submit">Ajouter la zone</button>
   </form>
   {% endif %}
   {% if perms.backoffice.add_freightrate %}

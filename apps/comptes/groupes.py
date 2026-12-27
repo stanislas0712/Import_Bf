@@ -53,6 +53,7 @@ DOMAINS = {
         "backoffice.pricingsettings",
         "backoffice.hscode",
         "backoffice.dutyrate",
+        "backoffice.deliveryzone",
         "catalog.productpricetier",
         # Accepter un nouveau prix d'achat annoncé par le fournisseur : « prix » en écriture.
         "catalog.pricehistory",

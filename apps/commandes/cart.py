@@ -34,6 +34,13 @@ class CartLine:
         return effective_discount(self.product, self.tier) if self.tier else 0
 
     @property
+    def available_now(self):
+        """RG-DEV-01 : confirmé récemment par le fournisseur, donc payable tout de suite."""
+        from .devis import is_available_now
+
+        return is_available_now(self.product, self.variant)
+
+    @property
     def below_minimum(self):
         return self.quantity < self.product.min_order_qty
 

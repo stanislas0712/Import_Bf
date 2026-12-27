@@ -11,7 +11,7 @@
 
 {% block content %}
 <div id="content-main" style="max-width:560px">
-  <p><strong>{{ order.number }}</strong> — {{ order.get_delivery_method_display }}{% if order.address %} — {{ order.address }}{% endif %}<br>
+  <p><strong>{{ order.number }}</strong> — {{ order.get_delivery_method_display }}{% if order.delivery_zone_name %} — {{ order.delivery_zone_name }}{% endif %}{% if order.address %} — {{ order.address }}{% endif %}<br>
      Destinataire : {{ order.contact_name }}</p>
   <ul>{% for item in order.items.all %}<li>{{ item }}{% if item.variant_label %} ({{ item.variant_label }}){% endif %}</li>{% endfor %}</ul>
   <p>Demandez au client le code à 6 chiffres reçu par SMS. En livraison, le livreur le demande avant de donner le colis.</p>

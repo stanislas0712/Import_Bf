@@ -66,7 +66,8 @@ def _content(order: Order, number: str, issued_at) -> dict:
         "seller": _seller(),
         "client": {"name": client.get_full_name() or order.contact_name, "phone": client.phone},
         "delivery": {
-            "method": order.get_delivery_method_display(),
+            "method": order.get_delivery_method_display()
+            + (f" · {order.delivery_zone_name}" if order.delivery_zone_name else ""),
             "contact": f"{order.contact_name} · {order.contact_phone}",
             "address": order.address,
         },

@@ -57,6 +57,7 @@ ORDER_STATUS_ICONS = {
     "out_for_delivery": "truck",
     "completed": "circle-check",
     "cancelled": "ban",
+    "expired": "hourglass-half",
     "disputed": "comment-dots",
     "refunding": "money-bill-wave",
     "refunded": "receipt",

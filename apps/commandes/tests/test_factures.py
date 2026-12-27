@@ -1,7 +1,6 @@
 """Paiement unique : facture émise au paiement, numérotée sans trou, figée, réservée au client."""
 
 import pytest
-from django.core.checks import run_checks
 from django.utils import timezone
 
 from apps.commandes import factures, services
@@ -163,8 +162,14 @@ def test_every_status_has_an_icon():
     assert set(ORDER_STEP_ICONS) == set(services.TIMELINE)
 
 
-def test_delivery_fee_must_be_a_multiple_of_5(settings):
-    settings.DELIVERY_FEE_XOF = 1_502
-    assert "paiements.E008" in {message.id for message in run_checks()}
-    settings.DELIVERY_FEE_XOF = 1_500
-    assert "paiements.E008" not in {message.id for message in run_checks()}
+def test_delivery_fee_must_be_a_multiple_of_5(db):
+    """Les frais de livraison sont désormais réglés par zone (RG-PRX-07) et non plus par le
+    réglage DELIVERY_FEE_XOF : le contrôle de démarrage paiements.E008 est remplacé par une
+    contrainte en base. La règle est la même : multiple de 5, total payé = total affiché."""
+    from django.db import IntegrityError, transaction
+
+    from apps.backoffice.models import DeliveryZone
+
+    with pytest.raises(IntegrityError), transaction.atomic():
+        DeliveryZone.objects.create(name="Bobo-Dioulasso", fee_xof=1_502)
+    assert DeliveryZone.objects.create(name="Bobo-Dioulasso", fee_xof=1_500).fee_xof == 1_500

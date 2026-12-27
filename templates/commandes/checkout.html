@@ -25,16 +25,21 @@
       <div class="card form-grid">
         <h3 style="margin:0">1. Mode de remise</h3>
         <div class="radio-cards">
-          {% for value, label in delivery_choices %}
+          {% for value, label in delivery_choices %}{% if value != "home" or zones %}
             <label>
               <input type="radio" name="delivery_method" value="{{ value }}" {% if data.delivery_method == value %}checked{% endif %} data-delivery>
-              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{{ home_fee|fcfa }} · Ouagadougou{% else %}Gratuit · code de remise par SMS{% endif %}</span></span>
+              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{% if zones|length == 1 %}{{ zones.0.fee_xof|fcfa }} · {{ zones.0 }}{% else %}Selon la zone, à partir de {{ min_zone_fee|fcfa }}{% endif %}{% else %}Gratuit · code de remise par SMS{% endif %}</span></span>
             </label>
-          {% endfor %}
+          {% endif %}{% endfor %}
         </div>
-        <label id="addr" {% if data.delivery_method != "home" %}hidden{% endif %}>Adresse de livraison
-          <input class="field" name="address" value="{{ data.address }}" placeholder="Quartier, rue, repère…">
-        </label>
+        <div id="addr" class="form-grid" {% if data.delivery_method != "home" %}hidden{% endif %}>
+          {% if zones|length > 1 %}<label>Zone de livraison
+            <select class="field" name="delivery_zone" data-zone>{% for z in zones %}<option value="{{ z.pk }}"{% if z == data.delivery_zone %} selected{% endif %}>{{ z }} · {{ z.fee_xof|fcfa }}</option>{% endfor %}</select>
+          </label>{% elif zones %}<input type="hidden" name="delivery_zone" value="{{ zones.0.pk }}" data-zone>{% endif %}
+          <label>Adresse de livraison
+            <input class="field" name="address" value="{{ data.address }}" placeholder="Quartier, rue, repère…">
+          </label>
+        </div>
       </div>
       <div class="card form-grid" style="margin-top:14px">
         <h3 style="margin:0">2. Destinataire</h3>

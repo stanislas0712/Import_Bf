@@ -1,7 +1,6 @@
 import secrets
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
@@ -9,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.backoffice.models import DeliveryZone
 from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
 from apps.comptes.confidentialite import mask_phone
@@ -41,6 +41,8 @@ NEXT_STEP = {
     S.COMPLETED: "Commande terminée. Merci pour votre confiance !",
     S.DISPUTED: "Votre réclamation est en cours de traitement.",
     S.REFUNDING: "Le remboursement de votre commande est en cours.",
+    S.EXPIRED: "Commande expirée, faute de paiement dans le délai. Repassez-la depuis le catalogue : "
+    "les prix seront ceux du jour.",
     S.UNAVAILABLE: "Un produit n’est plus disponible chez notre partenaire : nous cherchons une solution "
     "ou nous vous remboursons.",
 }
@@ -146,6 +148,12 @@ def checkout(request):
     }
     if data["delivery_method"] not in Order.Delivery.values:
         data["delivery_method"] = Order.Delivery.PICKUP
+    # Zones proposées (RG-PRX-07) ; sans zone active, la livraison à domicile n'est pas proposée.
+    zones = list(DeliveryZone.objects.filter(is_active=True))
+    zone_id = request.POST.get("delivery_zone", "")
+    data["delivery_zone"] = next((z for z in zones if str(z.pk) == zone_id), zones[0] if zones else None)
+    if not zones:
+        data["delivery_method"] = Order.Delivery.PICKUP
     error = None
     # E-mail confirmé avant la première commande (cahier v2, § 2).
     email_to_verify = not user.email_verified
@@ -197,14 +205,13 @@ def checkout(request):
                     messages.info(request, "Les articles à confirmer sont restés dans votre panier.")
                 return redirect("orders:detail", number=order.number)
     subtotal = cart.subtotal(ready_lines if to_confirm and ready_lines else lines)
-    fee = services.delivery_fee(data["delivery_method"])
-    # Montants pour chaque mode de remise : le récapitulatif suit le choix sans recharger la page.
-    options = {}
-    for method in Order.Delivery.values:
-        options[method] = {
-            "fee": services.delivery_fee(method),
-            "total": subtotal + services.delivery_fee(method),
-        }
+    # Montants pour chaque mode de remise et chaque zone : le récapitulatif suit le choix
+    # sans recharger la page.
+    options = {"pickup": {"fee": 0, "total": subtotal}}
+    for zone in zones:
+        options[f"zone:{zone.pk}"] = {"fee": zone.fee_xof, "total": subtotal + zone.fee_xof}
+    home = data["delivery_method"] == Order.Delivery.HOME
+    current = f"zone:{data['delivery_zone'].pk}" if home else "pickup"
     return render(
         request,
         "commandes/checkout.html",
@@ -213,9 +220,10 @@ def checkout(request):
             "data": data,
             "error": error,
             "subtotal": subtotal,
-            "delivery_fee": fee,
-            "home_fee": settings.DELIVERY_FEE_XOF,
-            "amounts": options[data["delivery_method"]],
+            "delivery_fee": options[current]["fee"],
+            "zones": zones,
+            "min_zone_fee": min((z.fee_xof for z in zones), default=None),
+            "amounts": options[current],
             "amounts_by_method": options,
             "delivery_choices": Order.Delivery.choices,
             "email_to_verify": email_to_verify,
