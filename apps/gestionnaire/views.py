@@ -8,7 +8,6 @@ fixe le prix et publie : le gestionnaire ne voit ni les clients ni les prix de v
 from functools import wraps
 
 from django.contrib import messages
-from django.contrib.auth import views as auth_views
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count
@@ -18,6 +17,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
+from django.views.generic import RedirectView
 
 from apps.catalogue.images import to_webp
 from apps.catalogue.models import Product, ProductImage, ProductStatusLog
@@ -26,7 +26,7 @@ from apps.catalogue.templatetags.store import PRODUCT_STATUS_ICONS, icon
 from apps.comptes.models import User
 
 from . import excel
-from .forms import MAX_PHOTOS, ImportForm, ManagerLoginForm, ProductForm, VariantFormSet
+from .forms import MAX_PHOTOS, ImportForm, ProductForm, VariantFormSet
 
 S = Product.Status
 
@@ -47,29 +47,23 @@ def manager_required(view):
     def wrapper(request, *args, **kwargs):
         user = request.user
         if not user.is_authenticated:
-            return redirect(f"{reverse('manager:login')}?next={request.path}")
-        if user.role != User.Role.MANAGER:
-            return HttpResponse("Réservé aux gestionnaires.", status=403)
+            return redirect(f"{reverse('accounts:login')}?next={request.path}")
+        # Saisie des fiches : comptes « entreprise » de la fonction Catalogue (ou qui en ont le droit).
+        if user.role != User.Role.MANAGER or not user.has_perm("catalog.change_product"):
+            return HttpResponse("Réservé aux membres de l'entreprise chargés du catalogue.", status=403)
         return view(request, *args, **kwargs)
 
     return wrapper
 
 
-class ManagerLoginView(auth_views.LoginView):
-    """Connexion par téléphone + mot de passe ; blocage après 5 échecs par django-axes (réglages)."""
+class ManagerLoginView(RedirectView):
+    """Ancienne page de connexion (téléphone + mot de passe) : renvoie vers la connexion commune
+    par e-mail et mot de passe (cahier v2, § 2), puis vers l'espace gestionnaire."""
 
-    template_name = "gestionnaire/login.html"
-    authentication_form = ManagerLoginForm
+    permanent = False
 
-    def dispatch(self, request, *args, **kwargs):
-        # Seul un gestionnaire déjà connecté est renvoyé vers son tableau de bord ;
-        # un client connecté peut se connecter ici avec un compte gestionnaire.
-        if request.user.is_authenticated and request.user.role == User.Role.MANAGER:
-            return redirect("manager:dashboard")
-        return super().dispatch(request, *args, **kwargs)
-
-    def get_default_redirect_url(self):
-        return reverse("manager:dashboard")
+    def get_redirect_url(self, *args, **kwargs):
+        return f"{reverse('accounts:login')}?next={reverse('manager:dashboard')}"
 
 
 def _decorate(products):

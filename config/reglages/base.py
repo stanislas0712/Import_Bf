@@ -113,6 +113,9 @@ INVOICE_SELLER = {
 # Durée de validité du code de remise envoyé une fois le solde payé.
 HANDOVER_CODE_DAYS = env.int("HANDOVER_CODE_DAYS", default=30)
 LOGIN_URL = "accounts:login"
+# Lien de vérification de l'e-mail (avant la première commande) et lien « mot de passe oublié ».
+EMAIL_VERIFICATION_MAX_AGE = env.int("EMAIL_VERIFICATION_MAX_AGE", default=3 * 86400)
+PASSWORD_RESET_TIMEOUT = env.int("PASSWORD_RESET_TIMEOUT", default=2 * 3600)
 
 # Adresse de l'administration. En production, choisir un chemin difficile à deviner
 # (ex. « gestion-7f3k2/ ») : les robots qui essaient /admin/ tombent sur une 404.
@@ -173,13 +176,13 @@ STAFF_SESSION_SECONDS = env.int("STAFF_SESSION_SECONDS", default=4 * 3600)
 OTP_TOTP_ISSUER = env("SITE_NAME", default="ImportFaso")
 
 # ---------------------------------------------------------------------------
-# Connexions par mot de passe (administration, espace gestionnaire) : django-axes
+# Connexions par mot de passe (tous les comptes) : django-axes
 # ---------------------------------------------------------------------------
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",
-    "apps.comptes.backends.StaffEmailBackend",  # administration : e-mail + mot de passe
-    "django.contrib.auth.backends.ModelBackend",
-    "apps.comptes.roles.RolePermissionBackend",  # droits du gestionnaire
+    "apps.comptes.backends.EmailBackend",  # tous les comptes : e-mail + mot de passe
+    # Droits par groupes, réservés à l'entreprise et à l'administrateur (connexion SMS, tests).
+    "apps.comptes.backends.RoleModelBackend",
 ]
 # 5 échecs pour un même compte depuis une même adresse → 30 minutes de blocage.
 # Le couple compte + adresse évite qu'un inconnu bloque un gestionnaire à distance.

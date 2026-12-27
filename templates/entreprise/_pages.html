@@ -1,0 +1,7 @@
+{% load store %}{% if page.has_other_pages %}
+<nav class="ent-pages" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}">{% icon "chevron-left" "icon-sm" %}Précédente</a>{% endif %}
+  <span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-sm" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}">Suivante{% icon "chevron-right" "icon-sm" %}</a>{% endif %}
+</nav>
+{% endif %}

@@ -146,7 +146,14 @@ def checkout(request):
     if data["delivery_method"] not in Order.Delivery.values:
         data["delivery_method"] = Order.Delivery.PICKUP
     error = None
-    if request.method == "POST":
+    # E-mail confirmé avant la première commande (cahier v2, § 2).
+    email_to_verify = not user.email_verified
+    if request.method == "POST" and email_to_verify:
+        error = (
+            "Confirmez d'abord votre adresse e-mail : ouvrez le lien envoyé à "
+            f"{user.email or 'votre adresse'}, ou demandez-en un nouveau ci-dessous."
+        )
+    elif request.method == "POST":
         if not data["contact_name"] or not data["contact_phone"]:
             error = "Indiquez le nom et le téléphone du destinataire."
         else:
@@ -187,6 +194,7 @@ def checkout(request):
             "amounts": options[data["delivery_method"]],
             "amounts_by_method": options,
             "delivery_choices": Order.Delivery.choices,
+            "email_to_verify": email_to_verify,
         },
     )
 

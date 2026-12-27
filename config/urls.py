@@ -25,6 +25,8 @@ urlpatterns = [
     path(f"{settings.ADMIN_URL}tableau-de-bord/", admin.site.admin_view(dashboard), name="tableau_de_bord"),
     path(settings.ADMIN_URL, admin.site.urls),
     path("health/", healthcheck, name="healthcheck"),
+    path("entreprise/", include("apps.backoffice.urls")),
+    path("fournisseur/", include("apps.sourcing.urls")),
     path("gestionnaire/", include("apps.gestionnaire.urls")),
     # Ancienne adresse de l'espace (favoris, liens déjà envoyés) : renvoi vers le tableau de bord.
     re_path(r"^fournisseuse/", RedirectView.as_view(pattern_name="manager:dashboard", permanent=True)),

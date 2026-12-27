@@ -3,7 +3,7 @@
 import pytest
 from django.core.cache import cache
 
-from apps.comptes.models import PhoneOTP
+from apps.comptes.models import PhoneOTP, User
 from apps.comptes.telephone import PhoneError, normalize_phone
 
 
@@ -62,7 +62,7 @@ def test_allowed_countries_come_from_settings(settings):
 @pytest.mark.django_db
 def test_login_form_refuses_a_fake_number_without_sending_sms(client):
     cache.clear()
-    response = client.post("/connexion/", {"country": "BF", "phone": "10 12 34 56"})
+    response = client.post("/connexion/sms/", {"country": "BF", "phone": "10 12 34 56"})
     assert response.status_code == 200
     assert "existe pas" in response.content.decode()
     assert not PhoneOTP.objects.exists()
@@ -71,6 +71,7 @@ def test_login_form_refuses_a_fake_number_without_sending_sms(client):
 @pytest.mark.django_db
 def test_login_form_accepts_an_ivorian_number(client):
     cache.clear()
-    response = client.post("/connexion/", {"country": "CI", "phone": "07 12 34 56 78"})
+    User.objects.create_user(phone="+2250712345678")
+    response = client.post("/connexion/sms/", {"country": "CI", "phone": "07 12 34 56 78"})
     assert response.status_code == 302
     assert PhoneOTP.objects.filter(phone="+2250712345678").exists()

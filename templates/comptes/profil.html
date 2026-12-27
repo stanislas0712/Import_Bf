@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Mon profil – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth auth-large">
+    <h1>Mon profil</h1>
+    {% if not user.email_verified %}
+      <div class="alert alert-warning" role="status">
+        Adresse e-mail à confirmer : ouvrez le lien envoyé à <b>{{ user.email }}</b>. Sans cela, vous ne pourrez pas commander.
+        <form method="post" action="{% url 'accounts:resend_verification' %}" style="margin-top:8px">{% csrf_token %}<button class="btn btn-sm" type="submit">Renvoyer le lien</button></form>
+      </div>
+    {% else %}
+      <p class="muted" style="margin:0">{% icon "circle-check" %} E-mail confirmé.</p>
+    {% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="champs-2">
+        {% include "comptes/_champ.html" with field=form.first_name %}
+        {% include "comptes/_champ.html" with field=form.last_name %}
+      </div>
+      {% include "comptes/_champ.html" with field=form.email %}
+      {% include "comptes/_telephone.html" with field=form.phone countries=countries country=request.POST.country %}
+      <button class="btn btn-primary btn-block" type="submit">Enregistrer</button>
+    </form>
+    <div class="auth-autres">
+      <p><a class="link" href="{% url 'accounts:password_change' %}">Changer de mot de passe</a></p>
+      {% if user.role == "client" %}<p><a class="link" href="{% url 'orders:list' %}">{% icon "receipt" %} Mes commandes</a></p>{% endif %}
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link" type="submit">Se déconnecter</button></form>
+    </div>
+  </div>
+</div>
+{% endblock %}

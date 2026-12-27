@@ -15,6 +15,9 @@ Action = AuditLog.Action
 def _jsonable(value):
     if value is None or isinstance(value, str | int | float | bool):
         return value
+    if isinstance(value, list | tuple | set | frozenset):
+        items = [_jsonable(item) for item in value]
+        return sorted(items, key=str) if isinstance(value, set | frozenset) else items
     return DjangoJSONEncoder().default(value)
 
 

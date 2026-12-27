@@ -7,7 +7,9 @@ from openpyxl import Workbook
 from PIL import Image
 
 from apps.catalogue.models import Product
+from apps.comptes.groupes import CATALOGUE
 from apps.comptes.models import User
+from apps.comptes.tests.outils import entreprise
 from apps.gestionnaire import excel
 
 S = Product.Status
@@ -41,7 +43,7 @@ def _data(**extra):
 
 @pytest.fixture
 def supplier(db):
-    return User.objects.create_user(phone="+8613800000009", password="pw-12345678", role=User.Role.MANAGER)
+    return entreprise("+8613800000009", CATALOGUE, password="pw-12345678", email="catalogue@agence.test")
 
 
 @pytest.fixture
@@ -56,24 +58,25 @@ def test_client_role_is_refused(client, db):
 
 
 def test_anonymous_redirected_to_login(client, db):
-    assert client.get("/gestionnaire/").url.startswith("/gestionnaire/connexion/")
+    """Connexion commune par e-mail (cahier v2, § 2), puis retour à l'espace demandé."""
+    assert client.get("/gestionnaire/").url == "/connexion/?next=/gestionnaire/"
+    assert client.get("/gestionnaire/connexion/").url == "/connexion/?next=/gestionnaire/"
 
 
-def test_client_cannot_log_in_to_manager_space(client, db):
-    User.objects.create_user(phone="+22670000098", password="pw-12345678")
+def test_client_logged_in_by_email_cannot_open_the_manager_space(client, db):
+    User.objects.create_user(phone="+22670000098", password="pw-12345678", email="cliente@exemple.test")
     response = client.post(
-        "/gestionnaire/connexion/", {"username": "+22670000098", "password": "pw-12345678"}
+        "/connexion/",
+        {"username": "cliente@exemple.test", "password": "pw-12345678", "next": "/gestionnaire/"},
     )
-    assert response.status_code == 200
-    assert "_auth_user_id" not in client.session
+    assert "_auth_user_id" in client.session
+    assert client.get(response.url).status_code == 403
 
 
 def test_login_locked_after_failures(client, supplier):
     for _ in range(5):
-        client.post("/gestionnaire/connexion/", {"username": supplier.phone, "password": "wrong"})
-    response = client.post(
-        "/gestionnaire/connexion/", {"username": supplier.phone, "password": "pw-12345678"}
-    )
+        client.post("/connexion/", {"username": supplier.email, "password": "wrong"})
+    response = client.post("/connexion/", {"username": supplier.email, "password": "pw-12345678"})
     assert "_auth_user_id" not in client.session
     assert "Trop de tentatives" in response.content.decode()
 
@@ -118,7 +121,7 @@ def test_supplier_never_sees_sale_price(sclient, product):
 
 
 def test_cannot_touch_other_suppliers_product(client, product):
-    other = User.objects.create_user(phone="+8613800000010", password="x", role=User.Role.MANAGER)
+    other = entreprise("+8613800000010", CATALOGUE, password="x")
     client.force_login(other)
     assert client.get(f"/gestionnaire/produits/{product.pk}/").status_code == 404
     assert client.post(f"/gestionnaire/produits/{product.pk}/stock/", {"stock": 0}).status_code == 404

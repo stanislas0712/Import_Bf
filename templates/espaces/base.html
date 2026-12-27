@@ -1,0 +1,32 @@
+{% load static store %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}{% endblock %} – {% block espace %}{% endblock %} – {{ SITE_NAME }}</title>
+  <link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/dist/site.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dist/pages/entreprise.css' %}">
+  <script src="{% static 'js/dist/theme.js' %}"></script>
+  <script src="{% static 'js/dist/site.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="sc-header">
+    <div class="wrap">
+      <a class="logo" href="{% block home_url %}/{% endblock %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span>{% block espace_titre %}{% endblock %}<small>{{ SITE_NAME }}</small></span></a>
+      <nav class="sc-nav" aria-label="Menu de l'espace">{% block nav %}{% endblock %}</nav>
+      <div class="right">
+        <button class="sc-theme theme-toggle" type="button" hidden x-data="theme" x-on:click="toggle" :aria-pressed="dark" :aria-label="label" :title="label">{% icon "moon" "icon-dark" %}{% icon "sun" "icon-light" %}</button>
+        <a href="{% url 'accounts:profile' %}">{{ user.get_short_name }}</a>
+        <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Se déconnecter</button></form>
+      </div>
+    </div>
+  </header>
+  <div class="wrap">
+    {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+  </div>
+  <main class="wrap sc-main" id="contenu">{% block content %}{% endblock %}</main>
+</body>
+</html>

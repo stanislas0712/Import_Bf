@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Nouveau mot de passe – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    {% if validlink %}
+      <h1>Nouveau mot de passe</h1>
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% for field in form %}{% include "comptes/_champ.html" %}{% endfor %}
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Enregistrer</button>
+      </form>
+    {% else %}
+      <h1>Lien expiré</h1>
+      <p>Ce lien a déjà servi ou n'est plus valable. Demandez-en un nouveau.</p>
+      <a class="btn btn-primary btn-block" href="{% url 'accounts:password_reset' %}">Recevoir un nouveau lien</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

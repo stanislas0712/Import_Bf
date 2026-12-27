@@ -1,0 +1,43 @@
+/* Espaces entreprise et fournisseur : reprend la mise en page de l'espace gestionnaire. */
+@import "./gestionnaire.css";
+@import "./compte.css";
+
+.ent-grille { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: var(--sp-4); }
+.ent-deux { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: var(--sp-4); }
+.ent-bloc { padding: var(--sp-5); display: grid; gap: var(--sp-3); align-content: start; }
+.ent-bloc h2 { font-size: var(--fs-md); margin: 0; }
+.ent-bloc h2 a { color: inherit; }
+.ent-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+.ent-liste li { display: flex; flex-wrap: wrap; gap: 4px var(--sp-3); align-items: baseline; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.ent-liste li:last-child { border-bottom: 0; }
+.ent-liste li b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ent-chiffres { margin: 0; display: grid; }
+.ent-chiffres > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.ent-chiffres > div:last-child { border-bottom: 0; }
+.ent-chiffres dt { color: var(--text-2); }
+.ent-chiffres dd { margin: 0; font-weight: var(--fw-semibold); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.ent-alerte { margin: 0; color: var(--danger); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+.ent-filtres { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: var(--sp-4) 0 var(--sp-3); }
+.ent-filtres .field { height: 42px; width: auto; flex: 1 1 200px; max-width: 360px; }
+.ent-filtres .btn { height: 42px; display: inline-flex; align-items: center; gap: 6px; }
+.ent-table .vide-cellule { text-align: center; color: var(--text-2); padding: var(--sp-6); }
+.ent-diff { display: block; font-size: var(--fs-xs); color: var(--text-3); overflow-wrap: anywhere; }
+.ent-pages { display: flex; gap: var(--sp-3); align-items: center; justify-content: center; margin-top: var(--sp-3); }
+.ent-pages .btn { display: inline-flex; align-items: center; gap: 4px; }
+.ent-fonctions { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.ent-fonctions .card { padding: var(--sp-4); display: grid; gap: 4px; font-size: var(--fs-sm); }
+.ent-form { display: grid; gap: 14px; }
+.ent-cases { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ent-case, .form-grid .ent-case { display: flex; font-weight: var(--fw-regular); gap: 10px; align-items: flex-start; font-size: var(--fs-sm); cursor: pointer; min-height: var(--tap); }
+.ent-case input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+.vide { padding: var(--sp-6); margin-top: var(--sp-4); text-align: center; }
+.vide p { margin: 0 0 6px; }
+.sc-header .right a { color: var(--text-2); }
+
+@media (max-width: 640px) {
+  .ent-table tr { grid-template-columns: minmax(0, 1fr); }
+  .ent-table td[data-label] { grid-column: 1; }
+  .ent-table .vide-cellule { display: block; }
+  .ent-table td.ent-detail { display: block; }
+  .ent-table td.ent-detail::before { display: block; margin-bottom: 2px; }
+}

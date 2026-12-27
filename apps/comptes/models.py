@@ -35,16 +35,20 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    """Compte de la plateforme, identifié par son numéro de téléphone.
+    """Compte de la plateforme (cahier des charges v2, § 2).
 
+    Connexion par e-mail et mot de passe ; le numéro de téléphone, unique, sert au paiement
+    Mobile Money, aux SMS, à la remise et à la connexion de secours par code SMS (clients).
     Le visiteur n'a pas de compte : c'est un utilisateur anonyme.
     """
 
     class Role(models.TextChoices):
-        # Trois rôles ; les accès (is_staff, is_superuser) en découlent, voir save().
+        # Quatre rôles de compte ; les accès (is_staff, is_superuser) en découlent, voir save().
+        # Les fonctions internes de l'entreprise sont des groupes Django (apps/comptes/groupes.py).
         CLIENT = "client", _("Client")
-        MANAGER = "manager", _("Gestionnaire")  # fiches, photos, suivi des commandes
-        ADMIN = "admin", _("Administrateur")  # tout, paiements et régularisations compris
+        SUPPLIER = "supplier", _("Fournisseur")  # partenaire en Chine : propositions, missions, colis
+        MANAGER = "manager", _("Entreprise")  # équipe au Burkina, droits selon ses groupes
+        ADMIN = "admin", _("Administrateur")  # tous les droits : utilisateurs, paramètres, audit
 
     phone = models.CharField(
         _("téléphone"),
@@ -55,8 +59,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(
         _("e-mail"),
         blank=True,
-        help_text=_("Obligatoire pour l'équipe : identifiant de connexion à l'administration."),
+        help_text=_("Identifiant de connexion. Obligatoire pour tout nouveau compte."),
     )
+    email_verified_at = models.DateTimeField(_("e-mail vérifié le"), null=True, blank=True)
     first_name = models.CharField(_("prénom"), max_length=150, blank=True)
     last_name = models.CharField(_("nom"), max_length=150, blank=True)
     role = models.CharField(
@@ -65,9 +70,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         choices=Role.choices,
         default=Role.CLIENT,
         help_text=_(
-            "Client : achète sur le site. Gestionnaire : saisit les fiches et les photos (espace "
-            "/gestionnaire/) et fait avancer les commandes, sans accès aux paiements. "
-            "Administrateur : voit tout et régularise."
+            "Client : achète sur le site. Fournisseur : partenaire en Chine, ne voit ni les clients ni "
+            "les prix de vente. Entreprise : équipe au Burkina, droits donnés par ses groupes. "
+            "Administrateur : tous les droits."
         ),
     )
     preferred_language = models.CharField(_("langue"), max_length=10, default="fr")
@@ -123,6 +128,19 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_manager(self):
         return self.role == self.Role.MANAGER
+
+    @property
+    def is_supplier(self):
+        return self.role == self.Role.SUPPLIER
+
+    @property
+    def is_company(self):
+        """Membre de l'entreprise ou administrateur : seuls comptes à recevoir des droits internes."""
+        return self.role in (self.Role.MANAGER, self.Role.ADMIN)
+
+    @property
+    def email_verified(self):
+        return bool(self.email and self.email_verified_at)
 
     @property
     def is_agency_staff(self):

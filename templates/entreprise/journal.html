@@ -1,0 +1,33 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Journal d'audit{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">Journal d'audit</h1></div>
+<p class="muted note">Actions sensibles : prix, taux, droits, paiements, remboursements, changements d'état. Les entrées ne se modifient ni ne se suppriment.</p>
+<form class="ent-filtres" method="get">
+  <label class="sr-only" for="action">Type d'action</label>
+  <select class="field" id="action" name="action">
+    <option value="">Toutes les actions</option>
+    {% for value, label in actions %}<option value="{{ value }}"{% if value == action %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filtrer</button>
+</form>
+<div class="card table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Date</th><th>Action</th><th>Objet</th><th>Auteur</th><th>Détail</th></tr></thead>
+    <tbody>
+      {% for entry in page %}
+        <tr>
+          <td class="name">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Action">{{ entry.get_action_display }}</td>
+          <td data-label="Objet">{{ entry.object_repr|default:"—" }}</td>
+          <td data-label="Auteur">{{ entry.actor|default:"système" }}</td>
+          <td class="ent-detail" data-label="Détail">{{ entry.note|default:"" }}{% if entry.changes %}{% for key, pair in entry.changes.items %}<span class="ent-diff">{{ key }} : {{ pair.0|default:"—" }} → {{ pair.1|default:"—" }}</span>{% endfor %}{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Aucune entrée{% if action %} pour cette action. <a class="link" href="?">Voir toutes les actions</a>{% else %}.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "entreprise/_pages.html" %}
+{% endblock %}

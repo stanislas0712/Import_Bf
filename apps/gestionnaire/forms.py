@@ -5,30 +5,11 @@ de sa saisie (nom d'origine, prix d'achat en CNY, données physiques, stock) son
 """
 
 from django import forms
-from django.contrib.auth.forms import AuthenticationForm
 from django.forms import inlineformset_factory
 
 from apps.catalogue.models import Product, ProductVariant
-from apps.comptes.models import User
 
 MAX_PHOTOS = 8
-
-
-class ManagerLoginForm(AuthenticationForm):
-    username = forms.CharField(label="Téléphone", max_length=20)
-    password = forms.CharField(label="Mot de passe", strip=False, widget=forms.PasswordInput)
-
-    error_messages = {
-        "invalid_login": "Téléphone ou mot de passe incorrect.",
-        "inactive": "Ce compte est désactivé.",
-    }
-
-    def confirm_login_allowed(self, user):
-        super().confirm_login_allowed(user)
-        # Même message qu'un mauvais mot de passe : un message propre aux comptes non
-        # gestionnaire confirmerait à un attaquant que le mot de passe d'un admin est juste.
-        if user.role != User.Role.MANAGER:
-            raise forms.ValidationError(self.error_messages["invalid_login"], code="invalid_login")
 
 
 class ProductForm(forms.ModelForm):

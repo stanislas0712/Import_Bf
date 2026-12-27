@@ -14,3 +14,24 @@ def login_team(client, user):
     session[DEVICE_ID_SESSION_KEY] = device.persistent_id
     session.save()
     return client
+
+
+def client_verifie(phone, **extra):
+    """Client à l'e-mail confirmé : il peut commander (cahier v2, § 2)."""
+    from django.utils import timezone
+
+    from apps.comptes.models import User
+
+    extra.setdefault("email", f"client{phone.strip('+')}@exemple.test")
+    return User.objects.create_user(phone=phone, email_verified_at=timezone.now(), **extra)
+
+
+def entreprise(phone, *functions, **extra):
+    """Compte « entreprise » avec ses fonctions (groupes Django, apps/comptes/groupes.py)."""
+    from django.contrib.auth.models import Group
+
+    from apps.comptes.models import User
+
+    user = User.objects.create_user(phone=phone, role=User.Role.MANAGER, **extra)
+    user.groups.add(*Group.objects.filter(name__in=functions))
+    return user

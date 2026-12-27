@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Changer de mot de passe – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Changer de mot de passe</h1>
+    <p class="muted" style="margin:0">Vos autres appareils seront déconnectés.</p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}{% include "comptes/_champ.html" %}{% endfor %}
+      <button class="btn btn-primary btn-block" type="submit">Enregistrer</button>
+      <a class="link" href="{% url 'accounts:profile' %}">Retour au profil</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

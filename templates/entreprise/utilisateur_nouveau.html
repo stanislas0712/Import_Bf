@@ -1,0 +1,21 @@
+{% extends "entreprise/base.html" %}{% load static %}
+{% block title %}Nouveau compte{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">Nouveau compte</h1></div>
+<p class="muted note">Fournisseur ou membre de l'entreprise. La personne reçoit par e-mail un lien pour choisir son mot de passe ; vous ne le connaissez jamais.</p>
+<form class="card form-grid ent-form" method="post" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <div class="champs-2">
+    {% include "comptes/_champ.html" with field=form.first_name %}
+    {% include "comptes/_champ.html" with field=form.last_name %}
+  </div>
+  {% include "comptes/_champ.html" with field=form.email %}
+  {% include "comptes/_telephone.html" with field=form.phone countries=countries country=request.POST.country %}
+  {% include "entreprise/_droits.html" %}
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Créer le compte</button>
+    <a class="btn" href="{% url 'company:users' %}">Annuler</a>
+  </div>
+</form>
+{% endblock %}

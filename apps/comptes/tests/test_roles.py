@@ -1,12 +1,14 @@
-"""Trois rôles : client, gestionnaire, administrateur. Les accès découlent du rôle."""
+"""Quatre rôles (cahier v2, § 2) : client, fournisseur, entreprise, administrateur. Les accès
+découlent du rôle ; les droits de l'entreprise, de ses fonctions (groupes Django)."""
 
 import importlib
 
 import pytest
 from django.apps import apps as django_apps
 
+from apps.comptes.groupes import CATALOGUE, COMMANDES
 from apps.comptes.models import User
-from apps.comptes.tests.outils import login_team
+from apps.comptes.tests.outils import entreprise, login_team
 
 R = User.Role
 
@@ -14,7 +16,7 @@ R = User.Role
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("role", "staff", "superuser"),
-    [(R.CLIENT, False, False), (R.MANAGER, True, False), (R.ADMIN, True, True)],
+    [(R.CLIENT, False, False), (R.SUPPLIER, False, False), (R.MANAGER, True, False), (R.ADMIN, True, True)],
 )
 def test_access_follows_the_role(role, staff, superuser):
     user = User.objects.create_user(phone="+22670977001", role=role, is_staff=True, is_superuser=True)
@@ -33,7 +35,8 @@ def test_demoting_an_admin_removes_every_right():
 
 @pytest.mark.django_db
 def test_manager_rights():
-    manager = User.objects.create_user(phone="+22670977003", role=R.MANAGER)
+    """Fonction « Commandes » : suit les commandes, remet au client ; ni argent, ni journal, ni fiches."""
+    manager = entreprise("+22670977003", COMMANDES)
     assert manager.has_perm("orders.view_order") and manager.has_perm("orders.peut_remettre")
     for perm in (
         "payments.view_payment",
@@ -48,7 +51,7 @@ def test_manager_rights():
 
 @pytest.mark.django_db
 def test_manager_in_the_admin_sees_orders_not_money(client):
-    login_team(client, User.objects.create_user(phone="+22670977004", role=R.MANAGER))
+    login_team(client, entreprise("+22670977004", COMMANDES))
     assert client.get("/admin/orders/order/").status_code == 200
     actions = {
         name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
@@ -74,9 +77,10 @@ def test_admin_sees_payments_and_can_settle(client):
 
 @pytest.mark.django_db
 def test_manager_uses_the_product_space(client):
-    User.objects.create_user(phone="+8613800000077", password="pw-12345678", role=R.MANAGER)
+    """Fonction « Catalogue » : connexion par e-mail, puis l'espace de saisie des fiches."""
+    entreprise("+8613800000077", CATALOGUE, password="pw-12345678", email="fiches@agence.test")
     response = client.post(
-        "/gestionnaire/connexion/", {"username": "+8613800000077", "password": "pw-12345678"}
+        "/connexion/", {"username": "fiches@agence.test", "password": "pw-12345678", "next": "/gestionnaire/"}
     )
     assert response.status_code == 302 and client.get("/gestionnaire/").status_code == 200
 

@@ -8,8 +8,9 @@ from django.core.checks import run_checks
 
 from apps.commandes import factures, services
 from apps.commandes.models import CreditNote, Order, OrderLocked
+from apps.comptes.groupes import COMMANDES
 from apps.comptes.models import User
-from apps.comptes.tests.outils import login_team
+from apps.comptes.tests.outils import entreprise, login_team
 from apps.paiements import alerts, providers
 from apps.paiements import services as payments
 from apps.paiements.models import PaymentAlert
@@ -182,7 +183,7 @@ def team(db):
         phone="+22670912010", password="pw-solide-123", email="chef@agence.test"
     )
     # Gestionnaire : suit les commandes, prévenu aussi.
-    User.objects.create_user(phone="+22670912011", role=User.Role.MANAGER, email="suivi@agence.test")
+    entreprise("+22670912011", COMMANDES, email="suivi@agence.test")
     # Client avec une adresse e-mail, membre de l'équipe sans adresse : pas destinataires.
     User.objects.create_user(phone="+22670912013", email="client@exemple.test")
     User.objects.create_user(phone="+22670912014", role=User.Role.MANAGER)

@@ -8,8 +8,9 @@ from django.utils import timezone
 
 from apps.commandes import remise, services
 from apps.commandes.models import HandoverCode, Order
+from apps.comptes.groupes import LOGISTIQUE
 from apps.comptes.models import User
-from apps.comptes.tests.outils import login_team
+from apps.comptes.tests.outils import entreprise, login_team
 from apps.journal.models import AuditLog
 from apps.notifications import gateways
 from apps.notifications.models import SmsLog
@@ -143,7 +144,7 @@ def test_action_opens_the_screen_and_direct_delivery_is_gone(boss, order, code):
 
 
 def test_hand_over_is_for_managers_and_admins_only(client, order, code):
-    manager = User.objects.create_user(phone="+22670960010", role=User.Role.MANAGER)
+    manager = entreprise("+22670960010", LOGISTIQUE)
     login_team(client, manager)
     assert client.get(_url(order)).status_code == 200
     client.logout()

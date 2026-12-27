@@ -1,0 +1,7 @@
+{# Un champ de formulaire : libellé, saisie, aide et erreurs. #}
+<label class="champ{% if field.errors %} champ-erreur{% endif %}" for="{{ field.id_for_label }}">
+  <span class="champ-libelle">{{ field.label }}</span>
+  {{ field }}
+  {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+  {% if field.errors %}<span class="champ-message" role="alert">{{ field.errors|join:" " }}</span>{% endif %}
+</label>

@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.commandes.models import Order, OrderStatusLog
 from apps.comptes.models import User
+from apps.comptes.tests.outils import client_verifie
 from apps.journal.models import AuditLog
 from apps.paiements import providers, services
 from apps.paiements.models import Credit, Payment, PaymentAlert
@@ -25,7 +26,7 @@ def _clean_cache():
 
 @pytest.fixture
 def shopper(db):
-    return User.objects.create_user(phone="+22670900001")
+    return client_verifie("+22670900001")
 
 
 @pytest.fixture
@@ -304,7 +305,7 @@ def test_cinetpay_notification_alone_is_not_trusted(logged, order, cinetpay):
 def test_another_client_cannot_pay_or_see_the_payment(client, logged, order):
     _start(logged, order)
     payment = _pending(order)
-    client.force_login(User.objects.create_user(phone="+22670900002"))
+    client.force_login(client_verifie("+22670900002"))
     assert _start(client, order).status_code == 404
     assert client.get(f"/paiement/{payment.reference}/").status_code == 404
     assert client.get(f"/paiement/simulation/{payment.reference}/").status_code == 404

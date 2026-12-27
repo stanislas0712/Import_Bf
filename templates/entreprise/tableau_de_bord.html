@@ -1,0 +1,85 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">Tableau de bord</h1></div>
+<p class="muted note">Bonjour {{ user.get_short_name }}. Ce qui demande une action d'abord.</p>
+
+{% if nothing %}
+  <div class="card vide">
+    <p><b>Aucun bloc à afficher.</b></p>
+    <p class="muted">Votre compte n'a encore aucune fonction (catalogue, commandes, comptable…). Demandez à un administrateur de vous en attribuer une.</p>
+  </div>
+{% endif %}
+
+<div class="ent-grille">
+  {% if orders %}
+  <section class="card ent-bloc">
+    <h2><a href="{{ orders.to_handle_url }}">Commandes payées à traiter ({{ orders.to_handle_count }})</a></h2>
+    {% if orders.to_handle %}
+      <ul class="ent-liste">
+        {% for order in orders.to_handle %}<li><a class="link" href="{% url 'admin:orders_order_change' order.pk %}">{{ order.number }}</a><span class="muted">{{ order.get_status_display }} · {{ order.updated_at|date:"d/m H:i" }}</span><b>{{ order.total_xof|fcfa }}</b></li>{% endfor %}
+      </ul>
+    {% else %}<p class="muted">Aucune commande payée en attente.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if payments %}
+  <section class="card ent-bloc">
+    <h2><a href="{{ payments.alerts_url }}">Alertes de paiement ({{ payments.alerts_count }})</a></h2>
+    {% if payments.alerts %}
+      <ul class="ent-liste">{% for alert in payments.alerts %}<li><span>{{ alert.get_kind_display }}</span><span class="muted">{{ alert.message|truncatechars:80 }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Aucune alerte ouverte.</p>{% endif %}
+    <dl class="ent-chiffres">
+      <div><dt>Encaissé</dt><dd>{{ payments.collected|fcfa }}</dd></div>
+      <div><dt>Remboursé</dt><dd>{{ payments.refunded|fcfa }}</dd></div>
+      <div><dt>Rendu en avoirs</dt><dd>{{ payments.to_credit|fcfa }}</dd></div>
+      <div><dt>Paiements en attente</dt><dd>{{ payments.pending }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+
+  {% if backups %}
+  <section class="card ent-bloc">
+    <h2><a href="{{ backups.url }}">Sauvegardes</a></h2>
+    {% for problem in backups.problems %}<p class="ent-alerte" role="status">{{ problem }}</p>{% endfor %}
+    <dl class="ent-chiffres">
+      <div><dt>Dernière sauvegarde</dt><dd>{% if backups.database %}{{ backups.database.finished_at|date:"d/m/Y H:i" }}{% else %}aucune{% endif %}</dd></div>
+      <div><dt>Dernière restauration testée</dt><dd>{% if backups.verified %}{{ backups.verified.finished_at|date:"d/m/Y H:i" }}{% else %}aucune{% endif %}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+
+  {% if orders and money %}
+  <section class="card ent-bloc">
+    <h2>Encaissements</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Commandes payées</dt><dd>{{ orders.collected|fcfa }}</dd></div>
+      <div><dt>Dont pas encore livrées</dt><dd>{{ orders.in_progress|fcfa }}</dd></div>
+      <div><dt>En attente de paiement ({{ orders.awaiting_count }})</dt><dd>{{ orders.awaiting|fcfa }}</dd></div>
+    </dl>
+  </section>
+  {% endif %}
+
+  {% if catalog %}
+  <section class="card ent-bloc">
+    <h2>Catalogue</h2>
+    <dl class="ent-chiffres">
+      {% for row in catalog.to_review %}<div><dt><a class="link" href="{{ row.url }}">{{ row.label }}</a></dt><dd>{{ row.count }}</dd></div>{% endfor %}
+      <div><dt>Publiés</dt><dd>{{ catalog.published }}</dd></div>
+      <div><dt>Suspendus</dt><dd>{{ catalog.suspended }}</dd></div>
+      <div><dt><a class="link" href="{{ catalog.price_alerts_url }}">Alertes de prix</a></dt><dd>{{ catalog.price_alerts }}</dd></div>
+    </dl>
+    <p class="muted note">{% if catalog.rate %}1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}.{% else %}Aucun taux de change saisi : les prix ne peuvent pas être calculés.{% endif %}</p>
+  </section>
+  {% endif %}
+</div>
+
+{% if journal is not None %}
+<section class="card ent-bloc spaced">
+  <h2><a href="{% url 'company:audit' %}">Activité récente</a></h2>
+  {% if journal %}
+    <ul class="ent-liste">{% for entry in journal %}<li><span class="muted">{{ entry.created_at|date:"d/m H:i" }}</span><span>{{ entry.get_action_display }}</span><span class="muted">{{ entry.object_repr|truncatechars:40 }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Aucune activité enregistrée.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

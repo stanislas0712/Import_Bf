@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.commandes.models import Order, OrderItem, OrderLocked
 from apps.commandes.tests.test_storefront import product  # noqa: F401  (fixture)
+from apps.comptes.tests.outils import client_verifie
 from apps.paiements import providers, services
 from apps.paiements.models import Payment
 
@@ -141,9 +142,8 @@ def test_order_is_frozen_once_a_payment_exists(logged, order, product):  # noqa:
 
 def test_new_order_keeps_a_copy_of_the_pricing_settings(client, product):  # noqa: F811
     from apps.backoffice.models import ExchangeRate
-    from apps.comptes.models import User
 
-    user = User.objects.create_user(phone="+22670900077")
+    user = client_verifie("+22670900077")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": product.min_order_qty})
     client.post(

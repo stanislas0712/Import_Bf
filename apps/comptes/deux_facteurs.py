@@ -23,6 +23,8 @@ from django_otp import user_has_device
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 DEVICE_NAME = "Application d’authentification"
+# Espaces de l'équipe protégés par la double authentification, en plus de l'administration.
+TEAM_PREFIXES = ("/entreprise/", "/gestionnaire/")
 
 
 def enabled() -> bool:
@@ -123,7 +125,8 @@ def verify(request):
 
 
 class StaffTwoFactorMiddleware:
-    """Avec ADMIN_2FA, bloque l'administration tant que le membre de l'équipe n'a pas saisi son code."""
+    """Avec ADMIN_2FA, bloque l'administration, l'espace entreprise et l'espace gestionnaire tant
+    que le membre de l'équipe n'a pas saisi son code."""
 
     def __init__(self, get_response):
         self.get_response = get_response
@@ -135,7 +138,7 @@ class StaffTwoFactorMiddleware:
             enabled()
             and user is not None
             and is_team_member(user)
-            and path.startswith(admin_prefix())
+            and path.startswith((admin_prefix(), *TEAM_PREFIXES))
             and not path.startswith(self._exempt_prefixes())
             and not user.is_verified()
         ):

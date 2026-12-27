@@ -1,0 +1,45 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">Utilisateurs</h1>
+  {% if perms.accounts.add_user %}<div class="actions"><a class="btn btn-primary" href="{% url 'company:user_create' %}">+ Nouveau compte</a></div>{% endif %}
+</div>
+<p class="muted note">Comptes de l'équipe et des fournisseurs. Les clients s'inscrivent eux-mêmes ; ils n'apparaissent qu'avec le filtre « Client ».</p>
+
+<form class="ent-filtres" method="get" role="search">
+  <label class="sr-only" for="q">Rechercher</label>
+  <input class="field" id="q" name="q" value="{{ q }}" placeholder="Nom, e-mail ou téléphone">
+  <label class="sr-only" for="role">Rôle</label>
+  <select class="field" id="role" name="role">
+    <option value="">Équipe et fournisseurs</option>
+    {% for value, label in roles %}<option value="{{ value }}"{% if value == role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+</form>
+
+<div class="card table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Nom</th><th>E-mail</th><th>Rôle</th><th>Fonctions</th><th>État</th></tr></thead>
+    <tbody>
+      {% for account in page %}
+        <tr>
+          <td class="name"><a href="{% url 'company:user' account.pk %}">{{ account.get_full_name|default:account.email }}</a></td>
+          <td data-label="E-mail">{{ account.email|default:"—" }}</td>
+          <td data-label="Rôle">{{ account.get_role_display }}</td>
+          <td data-label="Fonctions">{% for group in account.groups.all %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+          <td data-label="État">{% if not account.is_active %}<span class="st st-rejected">Désactivé</span>{% elif not account.has_usable_password %}<span class="st st-in_review">Mot de passe à choisir</span>{% else %}<span class="st st-published">Actif</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Aucun compte ne correspond. {% if q or role %}<a class="link" href="?">Effacer les filtres</a>{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "entreprise/_pages.html" %}
+
+<h2 class="section-title spaced">Fonctions de l'entreprise</h2>
+<div class="ent-fonctions">
+  {% for f in functions %}<div class="card"><b>{{ f.name }}</b><span class="muted">{{ f.description }}</span><span class="note">{{ f.members }} membre{{ f.members|pluralize }}</span></div>{% endfor %}
+</div>
+{% endblock %}

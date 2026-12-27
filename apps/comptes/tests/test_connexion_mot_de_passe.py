@@ -40,11 +40,11 @@ def test_lockout_targets_account_and_address_not_the_account_everywhere(client, 
     assert client.session["_auth_user_id"] == str(admin_user.pk)
 
 
-def test_manager_login_does_not_reveal_a_correct_admin_password(client, admin_user):
+def test_old_manager_login_page_logs_nobody_in(client, admin_user):
+    """Cahier v2, § 2 : une seule page de connexion. L'ancienne page du gestionnaire (téléphone +
+    mot de passe) renvoie vers elle sans rien vérifier : elle ne révèle plus aucun mot de passe."""
     response = client.post("/gestionnaire/connexion/", {"username": admin_user.phone, "password": PASSWORD})
-    body = response.content.decode()
-    assert "Téléphone ou mot de passe incorrect" in body
-    assert "partner supplier only" not in body
+    assert response.status_code == 302 and response.url.startswith("/connexion/")
     assert "_auth_user_id" not in client.session
 
 

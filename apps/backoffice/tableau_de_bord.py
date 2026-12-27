@@ -137,13 +137,11 @@ def _backups_block():
     }
 
 
-def dashboard(request):
-    user = request.user
-    context = {
-        **admin.site.each_context(request),
-        "title": "Tableau de bord",
+def blocks(user) -> dict:
+    """Blocs du tableau de bord, chacun réservé à qui a le droit d'en voir les données."""
+    return {
         "orders": _orders_block() if user.has_perm("orders.view_order") else None,
-        # Montants encaissés : réservés à qui voit les paiements (pas le gestionnaire).
+        # Montants encaissés : réservés à qui voit les paiements.
         "money": user.has_perm("payments.view_payment"),
         "catalog": _catalog_block() if user.has_perm("catalog.view_product") else None,
         "payments": _payments_block() if user.has_perm("payments.view_paymentalert") else None,
@@ -152,4 +150,8 @@ def dashboard(request):
             AuditLog.objects.select_related("actor")[:10] if user.has_perm("audit.view_auditlog") else None
         ),
     }
+
+
+def dashboard(request):
+    context = {**admin.site.each_context(request), "title": "Tableau de bord", **blocks(request.user)}
     return TemplateResponse(request, "admin/tableau_de_bord.html", context)

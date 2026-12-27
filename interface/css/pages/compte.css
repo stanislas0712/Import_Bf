@@ -21,3 +21,18 @@
 }
 @keyframes chiffre { 50% { transform: scale(1.08); } }
 @keyframes curseur { 50% { opacity: 0; } }
+
+/* Connexion par e-mail, inscription, profil. */
+.champ { display: grid; gap: 6px; }
+.champ-libelle { font-weight: var(--fw-semibold); }
+.champ .field, .champ input:not([type=checkbox]):not([type=radio]), .champ select { height: 46px; font-size: var(--fs-md); }
+.champ .help { font-size: var(--fs-xs); color: var(--text-3); }
+.champ-message { color: var(--danger); font-size: var(--fs-sm); }
+.champ-erreur .field, .champ-erreur .phone-field { border-color: var(--danger); }
+.champs-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 420px) { .champs-2 { grid-template-columns: 1fr; } }
+.auth-large { max-width: 520px; }
+.auth-autres { margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); display: grid; gap: var(--sp-2); font-size: var(--fs-sm); }
+.auth-autres p { margin: 0; }
+.auth-autres .icon { width: 1em; height: 1em; vertical-align: -2px; }
+.auth-autres button.link { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }

@@ -119,6 +119,15 @@ def team_recipients(permission="orders.view_order") -> list[str]:
     return [user.email for user in team if user.has_perm(permission)]
 
 
+def email_user(address: str, subject: str, body: str):
+    """E-mail à une personne (lien de vérification, mot de passe oublié…), après validation de
+    la transaction, par Celery avec reprises."""
+    from .tasks import deliver_team_email
+
+    if address:
+        transaction.on_commit(lambda: deliver_team_email.delay(subject, body, [address]))
+
+
 def email_team(subject: str, body: str, *, permission="orders.view_order"):
     """Envoie un e-mail à l'équipe après validation de la transaction (Celery, avec reprises).
 

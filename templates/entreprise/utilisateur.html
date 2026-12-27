@@ -1,0 +1,46 @@
+{% extends "entreprise/base.html" %}
+{% block title %}{{ target.get_full_name|default:target.email }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1 class="page-title">{{ target.get_full_name|default:target.email }}</h1>
+  <div class="actions"><a class="btn" href="{% url 'company:users' %}">Retour à la liste</a></div>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Compte</h2>
+    <dl class="ent-chiffres">
+      <div><dt>E-mail</dt><dd>{{ target.email|default:"—" }}{% if target.email_verified %} · confirmé{% endif %}</dd></div>
+      <div><dt>Téléphone</dt><dd>{{ target.phone }}</dd></div>
+      <div><dt>Rôle</dt><dd>{{ target.get_role_display }}</dd></div>
+      <div><dt>Fonctions</dt><dd>{{ groups|join:", "|default:"—" }}</dd></div>
+      <div><dt>Mot de passe</dt><dd>{% if target.has_usable_password %}choisi{% else %}pas encore choisi{% endif %}</dd></div>
+      <div><dt>Dernière connexion</dt><dd>{{ target.last_login|date:"d/m/Y H:i"|default:"jamais" }}</dd></div>
+    </dl>
+    {% if form %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="lien"><button class="btn btn-sm" type="submit">Envoyer un lien pour choisir le mot de passe</button></form>
+    {% endif %}
+  </section>
+  {% if form %}
+  <section class="card ent-bloc">
+    <h2>Droits</h2>
+    {% if own %}
+    <p class="muted">C'est votre compte : vous ne pouvez pas modifier vos propres droits. Demandez à un autre administrateur.</p>
+    {% else %}
+    <form class="ent-form" method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      {% include "entreprise/_droits.html" %}
+      <label class="ent-case">{{ form.is_active }}<span>Compte actif (décocher pour bloquer la connexion)</span></label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Enregistrer les droits</button></div>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+<section class="card ent-bloc spaced">
+  <h2>Historique des droits</h2>
+  {% if history %}
+    <ul class="ent-liste">{% for entry in history %}<li><span class="muted">{{ entry.created_at|date:"d/m/Y H:i" }}</span><span>{{ entry.note|default:entry.get_action_display }}</span><span class="muted">par {{ entry.actor|default:"le système" }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Aucun changement enregistré.</p>{% endif %}
+</section>
+{% endblock %}

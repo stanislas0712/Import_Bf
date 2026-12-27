@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Créer un compte – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Créer un compte</h1>
+    <p class="muted" style="margin:0">Pour commander et suivre vos achats. Un lien de confirmation vous sera envoyé par e-mail.</p>
+    {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="champs-2">
+        {% include "comptes/_champ.html" with field=form.first_name %}
+        {% include "comptes/_champ.html" with field=form.last_name %}
+      </div>
+      {% include "comptes/_champ.html" with field=form.email %}
+      {% include "comptes/_telephone.html" with field=form.phone countries=form.countries country=request.POST.country %}
+      {% include "comptes/_champ.html" with field=form.password1 %}
+      {% include "comptes/_champ.html" with field=form.password2 %}
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Créer mon compte</button>
+      <p class="muted" style="margin:0;font-size:12px">Votre numéro sert au paiement Mobile Money, aux SMS de suivi et à la remise de vos commandes.</p>
+    </form>
+    <div class="auth-autres">
+      <p>Déjà un compte ? <a class="link" href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Se connecter</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

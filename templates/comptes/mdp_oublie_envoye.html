@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Lien envoyé – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Regardez vos e-mails</h1>
+    <p>Si un compte existe pour cette adresse, un lien vient d'y être envoyé. Il est valable {{ reset_hours }} heure{{ reset_hours|pluralize }} et ne sert qu'une fois.</p>
+    <p class="muted">Rien reçu après quelques minutes ? Regardez dans les courriers indésirables, ou <a class="link" href="{% url 'accounts:login_sms' %}">connectez-vous par SMS</a>.</p>
+    <a class="btn btn-block" href="{% url 'accounts:login' %}">Retour à la connexion</a>
+  </div>
+</div>
+{% endblock %}

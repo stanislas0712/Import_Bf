@@ -10,8 +10,10 @@ from apps.catalogue.storefront import tier_table, unit_price
 from apps.commandes import services
 from apps.commandes.cart import CartLine
 from apps.commandes.models import Order
+from apps.comptes.groupes import CATALOGUE
 from apps.comptes.models import PhoneOTP, User
 from apps.comptes.otp import OTPError, normalize_phone, request_otp, verify_otp
+from apps.comptes.tests.outils import client_verifie, entreprise
 
 
 @pytest.fixture
@@ -27,7 +29,7 @@ def product(db, settings):
     FreightRate.objects.create(
         mode=FreightMode.AIR, price_per_kg_xof=7500, transit_days_min=10, transit_days_max=18
     )
-    supplier = User.objects.create_user(phone="+8613800000001", role=User.Role.MANAGER)
+    supplier = entreprise("+8613800000001", CATALOGUE)
     cat = Category.objects.create(name="Écouteurs", slug="ecouteurs")
     p = Product.objects.create(
         supplier=supplier,
@@ -70,7 +72,7 @@ def test_unpublished_product_is_hidden(client, product):
 
 
 def test_checkout_creates_a_single_payment_order(client, product):
-    user = User.objects.create_user(phone="+22670000010")
+    user = client_verifie("+22670000010")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
     response = client.post(
@@ -85,7 +87,7 @@ def test_checkout_creates_a_single_payment_order(client, product):
 
 
 def test_order_below_minimum_is_refused(client, product):
-    user = User.objects.create_user(phone="+22670000011")
+    user = client_verifie("+22670000011")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 1})
     client.post(
@@ -95,14 +97,14 @@ def test_order_below_minimum_is_refused(client, product):
 
 
 def test_client_cannot_see_someone_elses_order(client, product):
-    owner = User.objects.create_user(phone="+22670000012")
+    owner = client_verifie("+22670000012")
     client.force_login(owner)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
     client.post(
         "/commande/", {"delivery_method": "pickup", "contact_name": "A", "contact_phone": "70 00 00 11"}
     )
     order = Order.objects.get()
-    client.force_login(User.objects.create_user(phone="+22670000013"))
+    client.force_login(client_verifie("+22670000013"))
     assert client.get(f"/compte/commandes/{order.number}/").status_code == 404
 
 
@@ -123,18 +125,21 @@ def test_otp_flow_and_limits():
 
 
 @pytest.mark.django_db
-def test_otp_login_creates_client(client, settings):
+def test_sms_login_reconnects_an_existing_client(client, settings):
+    """Cahier v2, § 2 : e-mail + mot de passe, le code SMS ne sert qu'en secours d'un compte existant."""
     settings.DEBUG = True
-    client.post("/connexion/", {"phone": "70999999"})
+    shopper = client_verifie("+22670999999")
+    client.post("/connexion/sms/", {"phone": "70999999"})
     otp_code = client.get("/connexion/code/").context["messages"]
     code = next(str(m) for m in otp_code).split()[-1].rstrip(".")
     response = client.post("/connexion/code/", {"code": code})
     assert response.status_code == 302
-    assert User.objects.get(phone="+22670999999").role == User.Role.CLIENT
+    assert client.session["_auth_user_id"] == str(shopper.pk)
+    assert User.objects.count() == 1
 
 
 def test_checkout_refuses_a_fake_recipient_phone(client, product):
-    user = User.objects.create_user(phone="+22670000015")
+    user = client_verifie("+22670000015")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 10})
     response = client.post(
@@ -180,7 +185,7 @@ def test_tier_grid_uses_the_price_of_the_selected_variant(client, product):
 
 
 def test_order_does_not_link_to_a_product_no_longer_on_sale(client, product):
-    user = User.objects.create_user(phone="+22670000016")
+    user = client_verifie("+22670000016")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": product.reference, "quantity": 2})
     client.post(

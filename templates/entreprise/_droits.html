@@ -1,0 +1,7 @@
+{# Rôle et fonctions (cases à cocher), communs à la création et à la modification. #}
+{% include "comptes/_champ.html" with field=form.role %}
+<fieldset class="ent-cases{% if form.functions.errors %} champ-erreur{% endif %}">
+  <legend class="champ-libelle">Fonctions <span class="help">(comptes « Entreprise » seulement, cumulables)</span></legend>
+  {% for box in form.functions %}<label class="ent-case">{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% empty %}<p class="muted">Aucune fonction à attribuer.</p>{% endfor %}
+  {% if form.functions.errors %}<span class="champ-message" role="alert">{{ form.functions.errors|join:" " }}</span>{% endif %}
+</fieldset>

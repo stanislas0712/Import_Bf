@@ -13,6 +13,12 @@
 <div class="wrap">
   <h1 class="page-title">Finaliser la commande</h1>
   {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  {% if email_to_verify %}
+    <div class="alert alert-warning" role="status">
+      {% if user.email %}Avant de commander, confirmez votre adresse e-mail avec le lien envoyé à <b>{{ user.email }}</b>.{% else %}Avant de commander, ajoutez et confirmez une adresse e-mail dans <a class="link" href="{% url 'accounts:profile' %}">votre profil</a>.{% endif %}
+      {% if user.email %}<form method="post" action="{% url 'accounts:resend_verification' %}" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm" type="submit">Renvoyer le lien</button></form>{% endif %}
+    </div>
+  {% endif %}
   <form method="post" class="two-col">
     {% csrf_token %}
     <div>

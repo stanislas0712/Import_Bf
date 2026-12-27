@@ -4,7 +4,9 @@ import pytest
 
 from apps.backoffice.models import ExchangeRate, FreightMode, FreightRate, PricingSettings
 from apps.catalogue.models import Category, Product
+from apps.comptes.groupes import CATALOGUE
 from apps.comptes.models import User
+from apps.comptes.tests.outils import entreprise
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +37,7 @@ def pricing_params(db):
 
 @pytest.fixture
 def supplier(db):
-    return User.objects.create_user(phone="+8613800000000", role=User.Role.MANAGER)
+    return entreprise("+8613800000000", CATALOGUE)
 
 
 @pytest.fixture

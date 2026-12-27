@@ -41,3 +41,6 @@ node_modules/
 # Couverture de tests
 .coverage
 htmlcov/
+
+# Cahier des charges : jamais publié (dépôt public)
+docs/Cahier_des_charges*

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Mot de passe enregistré – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Mot de passe enregistré</h1>
+    <p>Vous pouvez vous connecter avec votre nouveau mot de passe.</p>
+    <a class="btn btn-primary btn-block" href="{% url 'accounts:login' %}">Se connecter</a>
+  </div>
+</div>
+{% endblock %}

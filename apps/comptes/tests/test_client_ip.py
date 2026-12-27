@@ -2,6 +2,7 @@ import pytest
 from django.core.cache import cache
 from django.test import RequestFactory
 
+from apps.comptes.models import User
 from apps.comptes.net import client_ip
 
 
@@ -45,8 +46,9 @@ def test_otp_limit_is_per_visitor_behind_nginx(client, settings):
     """Avant la correction, le 4e visiteur derrière Nginx était bloqué (même REMOTE_ADDR pour tous)."""
     settings.NUM_PROXIES = 1
     for i in range(5):
+        User.objects.create_user(phone=f"+2267000000{i}")
         response = client.post(
-            "/connexion/",
+            "/connexion/sms/",
             {"phone": f"7000000{i}"},
             REMOTE_ADDR="172.18.0.5",  # le conteneur Nginx
             HTTP_X_FORWARDED_FOR=f"41.203.1.{i}",
@@ -57,9 +59,11 @@ def test_otp_limit_is_per_visitor_behind_nginx(client, settings):
 @pytest.mark.django_db
 def test_otp_limit_still_applies_to_one_visitor(client, settings):
     settings.NUM_PROXIES = 1
+    for i in range(4):
+        User.objects.create_user(phone=f"+2267100000{i}")
     statuses = [
         client.post(
-            "/connexion/",
+            "/connexion/sms/",
             {"phone": f"7100000{i}"},
             REMOTE_ADDR="172.18.0.5",
             HTTP_X_FORWARDED_FOR="41.203.1.99",

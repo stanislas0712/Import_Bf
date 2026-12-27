@@ -4,7 +4,9 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from apps.comptes.forms import TEAM_EMAIL_REQUIRED, UserChangeAdminForm
+from apps.comptes.groupes import COMMANDES
 from apps.comptes.models import User
+from apps.comptes.tests.outils import entreprise
 
 PASSWORD = "Mot-de-passe-solide-1"
 R = User.Role
@@ -48,9 +50,8 @@ def test_wrong_password_is_refused_with_a_neutral_message(client, admin_user):
 
 
 def test_manager_logs_in_with_email_and_sees_orders_only(client, db):
-    User.objects.create_user(
-        phone="+22670888002", email="gest@example.com", password=PASSWORD, role=R.MANAGER
-    )
+    """Fonction « Commandes » (cahier v2, § 2) : commandes oui, paiements non."""
+    entreprise("+22670888002", COMMANDES, email="gest@example.com", password=PASSWORD)
     assert _login(client, "gest@example.com").status_code == 302
     assert client.get("/admin/orders/order/").status_code == 200
     assert client.get("/admin/payments/payment/").status_code == 403

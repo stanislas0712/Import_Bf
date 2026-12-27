@@ -9,7 +9,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <h1 class="page-title">Mes commandes</h1>
     {% if has_invoices %}<a class="btn btn-outline" href="{% url 'orders:invoices' %}">{% icon "receipt" "icon-sm" %}Mes factures</a>{% endif %}
-    <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link-btn" type="submit">Se déconnecter ({{ user.phone }})</button></form>
+    <a class="btn btn-outline" href="{% url 'accounts:profile' %}">{% icon "user" "icon-sm" %}Mon profil</a>
   </div>
   <form method="post" action="{% url 'accounts:sms_preferences' %}" class="muted" style="margin:0 0 10px">
     {% csrf_token %}

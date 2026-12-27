@@ -1,0 +1,13 @@
+{# Téléphone avec son pays (liste fermée des pays acceptés). #}
+<div class="champ{% if field.errors %} champ-erreur{% endif %}">
+  <label class="champ-libelle" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <label class="sr-only" for="country">Pays</label>
+  <div class="phone-field">
+    <select id="country" name="country" autocomplete="tel-country-code">
+      {% for code, name, prefix in countries %}<option value="{{ code }}" {% if code == country|default:"BF" %}selected{% endif %}>{{ name }} ({{ prefix }})</option>{% endfor %}
+    </select>
+    <input id="{{ field.id_for_label }}" name="{{ field.html_name }}" value="{{ field.value|default:'' }}" placeholder="70 12 34 56" inputmode="tel" autocomplete="tel" maxlength="20" required>
+  </div>
+  {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+  {% if field.errors %}<span class="champ-message" role="alert">{{ field.errors|join:" " }}</span>{% endif %}
+</div>

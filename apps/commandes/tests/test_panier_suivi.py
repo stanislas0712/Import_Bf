@@ -7,7 +7,7 @@ from django.utils.formats import date_format
 
 from apps.commandes import services
 from apps.commandes.models import Order
-from apps.comptes.models import User
+from apps.comptes.tests.outils import client_verifie
 from apps.comptes.views import SESSION_PHONE
 
 from .test_storefront import product  # noqa: F401  (fixture)
@@ -49,7 +49,7 @@ def test_cart_page_still_redirects_without_javascript(client, product):  # noqa:
 
 
 def _order(client, item):
-    user = User.objects.create_user(phone="+22670000099")
+    user = client_verifie("+22670000099")
     client.force_login(user)
     client.post("/panier/ajouter/", {"product": item.reference, "quantity": 2})
     client.post(

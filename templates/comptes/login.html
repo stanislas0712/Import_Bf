@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/compte.css' %}">{% endblock %}
+
+{% block title %}Connexion – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap">
+  <div class="card auth">
+    <h1>Connexion</h1>
+    <p class="muted" style="margin:0">Avec votre e-mail et votre mot de passe.</p>
+    {% if form.non_field_errors %}<div class="alert alert-error" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "comptes/_champ.html" with field=form.username %}
+      {% include "comptes/_champ.html" with field=form.password %}
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Se connecter</button>
+      <a class="link" href="{% url 'accounts:password_reset' %}">Mot de passe oublié ?</a>
+    </form>
+    <div class="auth-autres">
+      <p>Pas encore de compte ? <a class="link" href="{% url 'accounts:signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Créer un compte</a></p>
+      <p>Plus accès à votre e-mail ? <a class="link" href="{% url 'accounts:login_sms' %}{% if next %}?next={{ next|urlencode }}{% endif %}">{% icon "mobile-screen-button" %} Recevoir un code par SMS</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

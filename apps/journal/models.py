@@ -3,10 +3,15 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 
+class AuditLogLocked(Exception):
+    """Le journal d'audit ne se modifie ni ne se supprime (cahier v2, § 10)."""
+
+
 class AuditLog(models.Model):
     """Trace d'une action sensible : qui, quoi, quand, avant / après.
 
-    Jamais modifiable ni supprimable depuis l'administration.
+    Jamais modifiable ni supprimable : save() refuse une mise à jour, delete() refuse toujours.
+    Seule exception : l'auteur d'une entrée devient vide si son compte est supprimé (SET_NULL).
     """
 
     class Action(models.TextChoices):
@@ -16,6 +21,7 @@ class AuditLog(models.Model):
         PRODUCT_EDIT = "product_edit", _("Modification d’un produit")
         ORDER_STATUS = "order_status", _("Statut d’une commande")
         USER_RIGHTS = "user_rights", _("Rôle ou droits d’un compte")
+        GROUP_RIGHTS = "group_rights", _("Droits d’une fonction (groupe)")
         STAFF_LOGIN = "staff_login", _("Connexion de l’équipe")
         LOCKOUT = "lockout", _("Blocage après échecs de connexion")
         TWO_FACTOR = "two_factor", _("Double authentification")
@@ -47,3 +53,11 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f"{self.created_at:%d/%m/%Y %H:%M} · {self.get_action_display()} · {self.object_repr}"
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise AuditLogLocked("Une entrée du journal d'audit ne se modifie pas.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AuditLogLocked("Une entrée du journal d'audit ne se supprime pas.")
