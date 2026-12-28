@@ -93,3 +93,16 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default=f"{SITE_NAME} <ne-pas-repondre@localhost>")
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# Suivi des erreurs (Sentry) : actif si SENTRY_DSN est renseigné, sans données personnelles
+# (config/suivi.py). Sans lui, `check --deploy` le signale (suivi.W001).
+from config import suivi  # noqa: E402
+
+SENTRY_DSN = env("SENTRY_DSN", default="")
+suivi.setup(
+    SENTRY_DSN,
+    environment=env("SENTRY_ENVIRONMENT", default="production"),
+    release=env("SENTRY_RELEASE", default=""),
+    # Part des requêtes mesurées (performances) : 0 par défaut, par exemple 0.05 pour 5 %.
+    traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=0.0),
+)

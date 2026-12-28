@@ -179,6 +179,12 @@ réussis avec CinetPay chaque nuit (écarts en alerte au tableau de bord), purge
 chaque nuit, sauvegardes (voir plus haut). Le serveur doit avoir `pg_dump`, `pg_restore` et `psql`
 en version supérieure ou égale à celle de PostgreSQL : sans eux, le site refuse de démarrer.
 
+Suivi des erreurs : Sentry, actif si `SENTRY_DSN` est renseigné (sinon `check --deploy` le
+signale). Rien de personnel n'est envoyé : ni identité, ni adresse IP, ni cookies, ni corps ou
+paramètres de requête, ni variables locales ; téléphones et codes à 6 chiffres sont masqués dans
+les messages (`config/suivi.py`). `SENTRY_RELEASE` (par exemple le commit déployé) relie une erreur
+à sa version ; `SENTRY_TRACES_SAMPLE_RATE` (0 par défaut) mesure une part des requêtes.
+
 ### Paiements : réglages et rotation des clés
 
 Variables : `CINETPAY_API_KEY`, `CINETPAY_SITE_ID`, `CINETPAY_SECRET_KEY`, `CINETPAY_MODE=live`,

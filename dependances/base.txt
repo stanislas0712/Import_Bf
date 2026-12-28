@@ -17,3 +17,4 @@ django-otp>=1.5
 qrcode>=8.0
 fpdf2>=2.8,<3  # factures PDF (LGPL)
 cryptography>=44  # chiffrement des sauvegardes (AES-256-GCM)
+sentry-sdk>=3.1,<4  # suivi des erreurs en production (config/suivi.py)
