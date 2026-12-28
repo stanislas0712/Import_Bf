@@ -31,6 +31,7 @@ urlpatterns = [
     # Ancienne adresse de l'espace (favoris, liens déjà envoyés) : renvoi vers le tableau de bord.
     re_path(r"^fournisseuse/", RedirectView.as_view(pattern_name="manager:dashboard", permanent=True)),
     path("paiement/", include("apps.paiements.urls")),
+    path("api/v1/", include("apps.api.urls")),
     path("", include("apps.comptes.urls")),
     path("", include("apps.commandes.urls")),
     path("", include("apps.reclamations.urls")),

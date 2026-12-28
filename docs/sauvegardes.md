@@ -6,7 +6,7 @@ Le code se trouve dans `apps/sauvegardes`. Les réglages `BACKUP_*` sont dans `c
 
 | Quoi | Quand | Comment | Conservation |
 |---|---|---|---|
-| Base PostgreSQL (commandes, paiements, registre, factures, avoirs, journal, comptes) | chaque nuit, 2 h | `pg_dump --format=custom`, chiffré | 14 quotidiennes, 8 hebdomadaires, 12 mensuelles (soit environ un an) |
+| Base PostgreSQL (commandes, paiements, registre, factures, avoirs, journal, comptes) | chaque nuit, 2 h | `pg_dump --format=custom`, chiffré | 30 quotidiennes (cahier v2, § 10), 8 hebdomadaires, 12 mensuelles (soit environ un an) |
 | Documents (photos produits ; factures et documents de douane du bucket privé) | chaque nuit, après la base | copie des fichiers nouveaux ou modifiés, chiffrés un par un | sans limite : rien n'est effacé de la destination |
 | Test de restauration | chaque dimanche, 5 h | voir « Restauration testée » plus bas | trace dans l'historique |
 | Contrôle de fraîcheur | chaque jour, 9 h | e-mail si la dernière copie réussie a plus de 26 h, ou le dernier test réussi plus de 8 jours | — |

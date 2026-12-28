@@ -54,6 +54,7 @@ LOCAL_APPS = [
     "apps.journal",
     "apps.notifications",
     "apps.sauvegardes",
+    "apps.api",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
@@ -273,6 +274,13 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 24,
+    # Limites par adresse (visiteurs) et par compte : paramètres, à ajuster selon la charge réelle.
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": env("API_RATE_ANON", default="60/minute"),
+        "user": env("API_RATE_USER", default="120/minute"),
+    },
+    # Pas de page HTML navigable en production : JSON seulement.
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 
 # ---------------------------------------------------------------------------
@@ -351,7 +359,7 @@ BACKUP_PG_BIN_DIR = env("BACKUP_PG_BIN_DIR", default="")
 # Serveur où la restauration est testée (défaut : celui de l'application, base temporaire).
 BACKUP_VERIFY_DATABASE_URL = env("BACKUP_VERIFY_DATABASE_URL", default="")
 BACKUP_DOCUMENT_STORAGES = env.list("BACKUP_DOCUMENT_STORAGES", default=["default", "private"])
-BACKUP_KEEP_DAILY = env.int("BACKUP_KEEP_DAILY", default=14)
+BACKUP_KEEP_DAILY = env.int("BACKUP_KEEP_DAILY", default=30)  # cahier v2, § 10 : 30 jours
 BACKUP_KEEP_WEEKLY = env.int("BACKUP_KEEP_WEEKLY", default=8)
 BACKUP_KEEP_MONTHLY = env.int("BACKUP_KEEP_MONTHLY", default=12)
 BACKUP_MAX_AGE_HOURS = env.int("BACKUP_MAX_AGE_HOURS", default=26)

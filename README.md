@@ -130,7 +130,7 @@ Droit nécessaire : « Peut remettre une commande au client » (`orders.peut_rem
 ## Sauvegardes
 
 Chaque nuit à 2 h, Celery sauvegarde la base (`pg_dump`), copie les documents nouveaux ou modifiés
-et fait la rotation (14 copies quotidiennes, 8 hebdomadaires, 12 mensuelles). Tout est chiffré
+et fait la rotation (30 copies quotidiennes, 8 hebdomadaires, 12 mensuelles). Tout est chiffré
 (AES-256-GCM) avant de quitter le serveur. Chaque dimanche, la dernière copie est restaurée dans une
 base temporaire et contrôlée. Chaque matin, une alerte part si la dernière copie ou le dernier test
 de restauration sont trop anciens. Historique : Admin › Sauvegardes, plus un bloc au tableau de bord.
@@ -146,6 +146,22 @@ python manage.py restaurer_sauvegarde <copie> --base <base neuve>
 En développement, les copies vont dans `sauvegardes/` (ignoré par git). Si les outils PostgreSQL ne
 sont pas dans le PATH : `BACKUP_PG_BIN_DIR`. Politique, procédure de restauration pas à pas et garde
 de la clé : [docs/sauvegardes.md](docs/sauvegardes.md).
+
+## API (v1, lecture)
+
+Base de l'application mobile de la phase 2, sous `/api/v1/`, en JSON seulement :
+
+| Adresse | Accès | Contenu |
+| --- | --- | --- |
+| `categories/` | public | catégories actives |
+| `produits/` (`?q=`, `?categorie=`) | public | produits publiés, prix en FCFA, paliers dans le détail |
+| `produits/<slug>/` | public | fiche : photos, variantes en vente, prix par quantité |
+| `commandes/`, `commandes/<numéro>/` | connecté | ses commandes seulement (404 pour celle d'un autre) |
+| `messages/`, `messages/<id>/lu/` (POST) | connecté | ses messages, marquer comme lu |
+
+Jamais exposés : prix d'achat, fournisseur, coût, détail du calcul, marges, code de remise.
+Authentification par la session du site (jeton CSRF pour les écritures) ; celle de l'application
+mobile viendra avec elle. Limites : `API_RATE_ANON` (60/minute) et `API_RATE_USER` (120/minute).
 
 ## Production
 
