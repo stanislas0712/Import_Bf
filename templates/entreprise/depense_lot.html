@@ -1,0 +1,182 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Dépenses {{ lot.number }}{% endblock %}
+{% block content %}
+{% with closed=report.closure %}
+<div class="page-head ra-entete">
+  <div>
+    <a class="link" href="{% url 'company:finance_expenses' %}">Dépenses</a>
+    <h1 class="page-title">{% if lot_kind == "mission" %}Mission{% else %}Expédition{% endif %} {{ lot.number }}
+      {% if closed %}<span class="ra-etat ra-ok">Clôturé</span>{% else %}<span class="ra-etat ra-neutre">Ouvert</span>{% endif %}</h1>
+  </div>
+  {% if not closed and perms.finance.peut_cloturer %}
+  <div class="actions">
+    <form method="post" action="{% url 'company:finance_close' lot_kind lot.pk %}">{% csrf_token %}
+      <button class="btn btn-primary" type="submit"{% if not report.expenses or report.to_allocate %} disabled{% endif %}>Clôturer le lot</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<p class="ra-meta">
+  <span>Statut <b>{{ lot.get_status_display }}</b></span>
+  <span>Lignes servies <b>{{ lines|length }}</b></span>
+  {% if lot_kind == "mission" %}<span><a class="link" href="{% url 'company:mission' lot.pk %}">Voir la mission</a></span>{% else %}<span><a class="link" href="{% url 'company:shipment' lot.pk %}">Voir l’expédition</a></span>{% endif %}
+</p>
+
+{% if closed %}
+  <div class="ra-bandeau" role="status"><b>Lot clôturé</b> le {{ closed.closed_at|date:"d/m/Y H:i" }} par {{ closed.closed_by.get_short_name }} : ses dépenses et sa marge réelle ne changent plus.</div>
+{% elif not lines %}
+  <div class="ra-bandeau" role="status"><b>Rien à répartir pour l’instant :</b> {% if lot_kind == "mission" %}la mission doit d’abord être achetée{% else %}l’expédition doit d’abord être réceptionnée{% endif %}. Les dépenses saisies attendent et se répartiront ensuite.</div>
+{% elif report.to_allocate %}
+  <div class="ra-bandeau" role="status"><b>{{ report.to_allocate|length }} dépense{{ report.to_allocate|length|pluriel }} à répartir</b> avant de pouvoir clôturer.</div>
+{% endif %}
+
+<div class="ra-mission">
+  <div class="ra-principal">
+    <section>
+      <h2 class="ra-titre">Prévu et réel, poste par poste</h2>
+      <div class="card ra-carte">
+      <table class="table ra-table">
+        <thead><tr><th>Poste</th><th class="num">Prévu</th><th class="num">Réel</th><th class="num">Écart</th></tr></thead>
+        <tbody>
+          {% for row in report.rows %}
+          <tr>
+            <td><b>{{ row.label }}</b></td>
+            <td class="num" data-label="Prévu">{{ row.forecast|fcfa }}</td>
+            <td class="num" data-label="Réel">{% if row.real is not None %}{{ row.real|fcfa }}{% else %}<span class="muted">pas de dépense</span>{% endif %}</td>
+            <td class="num" data-label="Écart">{% if row.gap is not None %}<span class="{% if row.gap > 0 %}ra-hausse{% endif %}">{% if row.gap > 0 %}+{% endif %}{{ row.gap|fcfa }}</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="help">Le prévu vient du détail figé de chaque ligne de commande. Un poste sans dépense garde son montant prévu.</p>
+    </section>
+
+    <section>
+      <h2 class="ra-titre">Dépenses</h2>
+      {% if report.expenses %}
+      <div class="card ra-carte">
+      <table class="table ra-table">
+        <thead><tr><th>Dépense</th><th>Nature</th><th>Payée le</th><th class="num">Montant</th><th>Clé</th><th>État</th></tr></thead>
+        <tbody>
+          {% for e in report.expenses %}
+          <tr>
+            <td><b>{{ e.label }}</b><br><a class="link" href="{% url 'company:finance_proof' e.pk %}">{{ e.number }} · justificatif</a></td>
+            <td data-label="Nature">{{ e.get_kind_display }}</td>
+            <td class="ra-date" data-label="Payée le">{{ e.paid_on|date:"d/m/Y" }}</td>
+            <td class="num" data-label="Montant"><b>{{ e.amount_xof|fcfa }}</b></td>
+            <td data-label="Clé">{{ e.get_key_display }}</td>
+            <td data-label="État">
+              {% if e.allocated_at %}<span class="ra-etat ra-ok">Répartie</span>{% else %}<span class="ra-etat ra-attention">À répartir</span>{% endif %}
+              {% if not closed and perms.finance.change_expense and lines %}
+              <details class="ra-modifier"><summary>Répartir{% if e.allocated_at %} autrement{% endif %}</summary>
+                <form class="ra-prix" method="post" action="{% url 'company:finance_expense_action' e.pk %}">{% csrf_token %}
+                  <input type="hidden" name="action" value="repartir">
+                  <label class="field-label" for="key-{{ e.pk }}">Clé</label>
+                  <select class="field" id="key-{{ e.pk }}" name="key">{% for value, label in keys %}{% if value != "manual" %}<option value="{{ value }}"{% if value == e.key %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>
+                  <small class="help">Pour des parts saisies à la main, utilisez « Parts manuelles » sous le tableau « Répartition ».</small>
+                  <button class="btn btn-sm" type="submit">Répartir</button>
+                </form>
+              </details>
+              {% endif %}
+              {% if not closed and perms.finance.delete_expense %}
+              <details class="ra-modifier"><summary>Supprimer</summary>
+                <form class="ra-prix" method="post" action="{% url 'company:finance_expense_action' e.pk %}">{% csrf_token %}
+                  <input type="hidden" name="action" value="supprimer">
+                  <label class="field-label" for="reason-{{ e.pk }}">Motif</label>
+                  <input class="field" id="reason-{{ e.pk }}" name="reason" maxlength="200" required>
+                  <button class="btn btn-sm" type="submit">Supprimer la dépense</button>
+                </form>
+              </details>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}<div class="card vide"><p class="muted">Aucune dépense saisie sur ce lot. Ajoutez chaque facture réelle avec son justificatif.</p></div>{% endif %}
+    </section>
+
+    {% if lines and report.expenses %}
+    <section>
+      <h2 class="ra-titre">Répartition</h2>
+      <p class="muted">Chaque colonne est une dépense ; sa somme est égale à la dépense, au franc près.</p>
+      <div class="card ra-carte">
+      <table class="table ra-table">
+        <thead><tr><th>Ligne de commande</th><th class="num">Qté servie</th>{% for e in report.expenses %}<th class="num">{{ e.number }}</th>{% endfor %}<th class="num">Total</th></tr></thead>
+        <tbody>
+          {% for line in lines %}
+          <tr>
+            <td><b>{{ line.item.order.number }}</b> · {{ line.item.product_name }}{% if line.item.variant_label %}, {{ line.item.variant_label }}{% endif %}</td>
+            <td class="num" data-label="Qté servie">{{ line.quantity }}</td>
+            {% for share in line.shares %}
+            <td class="num" data-label="Part">{% if share is not None %}{{ share|fcfa }}{% else %}—{% endif %}</td>
+            {% endfor %}
+            <td class="num" data-label="Total"><b>{{ line.total|fcfa }}</b></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% if not closed and perms.finance.change_expense %}
+      {% for e in report.expenses %}
+      <form id="parts-{{ e.pk }}" method="post" action="{% url 'company:finance_expense_action' e.pk %}" class="ra-parts">{% csrf_token %}
+        <input type="hidden" name="action" value="repartir"><input type="hidden" name="key" value="manual">
+        <details class="ra-modifier"><summary>Parts manuelles de {{ e.number }} ({{ e.amount_xof|fcfa }})</summary>
+          <div class="ra-grille-parts">
+            {% for line in lines %}<label class="field-label" for="part-{{ e.pk }}-{{ line.item.pk }}">{{ line.item.order.number }} · {{ line.item.product_name|truncatechars:30 }}</label>
+            <input class="field ra-qte" id="part-{{ e.pk }}-{{ line.item.pk }}" name="part-{{ line.item.pk }}" inputmode="numeric" placeholder="0">{% endfor %}
+          </div>
+          <button class="btn btn-sm" type="submit">Répartir à la main</button>
+        </details>
+      </form>
+      {% endfor %}
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <aside class="ra-cote">
+    <section class="ra-encart">
+      <h2>Résultat du lot</h2>
+      {% if closed %}
+        <dl class="ra-chiffres">
+          <div><dt>Dépenses</dt><dd>{{ closed.result.expenses_xof|fcfa }}</dd></div>
+          <div><dt>Coût prévu</dt><dd>{{ closed.result.forecast_xof|fcfa }}</dd></div>
+          <div><dt>Écart</dt><dd>{{ closed.result.gap_xof|fcfa }}</dd></div>
+          <div><dt>Marge prévue</dt><dd>{{ closed.result.margin_forecast_xof|fcfa }}</dd></div>
+          <div><dt>Marge réelle</dt><dd>{{ closed.result.margin_real_xof|fcfa }}</dd></div>
+        </dl>
+      {% else %}
+        <p class="ra-gros">{{ report.margin_real|fcfa }}</p>
+        <p class="muted">de marge réelle sur les lignes servies (provisoire)</p>
+        <dl class="ra-chiffres">
+          <div><dt>Dépenses</dt><dd>{{ report.real|fcfa }}</dd></div>
+          <div><dt>Coût prévu</dt><dd>{{ report.forecast|fcfa }}</dd></div>
+          <div><dt>Écart</dt><dd>{{ report.gap|fcfa }}</dd></div>
+          <div><dt>Marge prévue</dt><dd>{{ report.margin_forecast|fcfa }}</dd></div>
+        </dl>
+      {% endif %}
+      <p class="help">Marge réelle = marge prévue − écart (coût réel − coût prévu sur les postes qui ont des dépenses).</p>
+    </section>
+
+    {% if not closed and perms.finance.add_expense %}
+    <section class="ra-encart">
+      <h2>Saisir une dépense</h2>
+      <form class="ent-form" method="post" enctype="multipart/form-data">{% csrf_token %}
+        {% for field in form %}
+          <label class="field-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<small class="help ent-alerte">{{ error }}</small>{% endfor %}
+        {% endfor %}
+        <small class="help">Répartition manuelle : la dépense est saisie, puis vous indiquez les parts dans « Répartition ».</small>
+        <button class="btn btn-primary" type="submit">Enregistrer la dépense</button>
+      </form>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endwith %}
+{% endblock %}

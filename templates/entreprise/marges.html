@@ -1,0 +1,73 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Marges{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Marges</h1>
+  <p class="muted note">Marge réelle = marge prévue − écart. L’écart compare les dépenses réelles réparties au coût prévu, sur les postes qui ont des dépenses. Tant qu’un lot n’est pas clôturé, le résultat reste provisoire.</p></div>
+  <div class="actions"><a class="btn" href="?vue={{ view }}{% if q %}&q={{ q|urlencode }}{% endif %}&format=csv">{% icon "download" "icon-sm" %} Exporter (CSV)</a></div>
+</div>
+
+<nav class="ra-onglets" aria-label="Vues">
+  {% for key, label in views.items %}<a href="?vue={{ key }}"{% if key == view %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+
+{% if view != "lots" %}
+<form class="ent-filtres" method="get">
+  <input type="hidden" name="vue" value="{{ view }}">
+  <label class="sr-only" for="q">Rechercher</label>
+  <input class="field" id="q" name="q" value="{{ q }}" placeholder="Numéro de commande ou produit">
+  <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %} Rechercher</button>
+</form>
+{% endif %}
+
+{% if totals %}
+<dl class="ra-totaux">
+  <div><dt>Chiffre d’affaires</dt><dd>{{ totals.revenue|fcfa }}</dd></div>
+  <div><dt>Coût prévu</dt><dd>{{ totals.cost_forecast|fcfa }}</dd></div>
+  <div><dt>Coût réel</dt><dd>{{ totals.cost_real|fcfa }}</dd></div>
+  <div><dt>Écart</dt><dd>{% if totals.gap > 0 %}+{% endif %}{{ totals.gap|fcfa }}</dd></div>
+  <div><dt>Marge réelle</dt><dd><b>{{ totals.margin_real|fcfa }}</b></dd></div>
+</dl>
+{% endif %}
+
+{% if rows %}
+<div class="card ra-carte">
+<table class="table ra-table">
+  {% if view == "lots" %}
+  <thead><tr><th>Lot</th><th class="num">Coût prévu</th><th class="num">Dépenses</th><th class="num">Écart</th><th class="num">Marge prévue</th><th class="num">Marge réelle</th><th>État</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="ra-tache"><a href="{% url 'company:finance_lot' r.lot_kind r.lot.pk %}">{{ r.label }}</a><br><span class="muted">{{ r.type }}</span></td>
+      <td class="num" data-label="Coût prévu">{{ r.forecast|fcfa }}</td>
+      <td class="num" data-label="Dépenses">{{ r.real|fcfa }}</td>
+      <td class="num" data-label="Écart"><span class="{% if r.gap > 0 %}ra-hausse{% endif %}">{% if r.gap > 0 %}+{% endif %}{{ r.gap|fcfa }}</span></td>
+      <td class="num" data-label="Marge prévue">{{ r.margin_forecast|fcfa }}</td>
+      <td class="num" data-label="Marge réelle"><b>{{ r.margin_real|fcfa }}</b></td>
+      <td data-label="État">{% if r.closed %}<span class="ra-etat ra-ok">Clôturé</span>{% elif r.pending %}<span class="ra-etat ra-attention">{{ r.pending }} à répartir</span>{% else %}<span class="ra-etat ra-neutre">Provisoire</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% else %}
+  <thead><tr><th>{% if view == "commandes" %}Commande{% else %}Produit{% endif %}</th>{% if view == "produits" %}<th class="num">Qté</th>{% endif %}<th class="num">Chiffre d’affaires</th><th class="num">Coût prévu</th><th class="num">Coût réel</th><th class="num">Écart</th><th class="num">Marge réelle</th>{% if view == "commandes" %}<th>État</th>{% endif %}</tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td class="ra-tache">{% if view == "commandes" %}<a href="{% url 'admin:orders_order_change' r.order.pk %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
+      {% if view == "produits" %}<td class="num" data-label="Qté">{{ r.quantity }}</td>{% endif %}
+      <td class="num" data-label="Chiffre d’affaires">{{ r.revenue|fcfa }}</td>
+      <td class="num" data-label="Coût prévu">{{ r.cost_forecast|fcfa }}</td>
+      <td class="num" data-label="Coût réel">{{ r.cost_real|fcfa }}</td>
+      <td class="num" data-label="Écart"><span class="{% if r.gap > 0 %}ra-hausse{% endif %}">{% if r.gap > 0 %}+{% endif %}{{ r.gap|fcfa }}</span></td>
+      <td class="num" data-label="Marge réelle"><b>{{ r.margin_real|fcfa }}</b></td>
+      {% if view == "commandes" %}<td data-label="État">{% if r.final %}<span class="ra-etat ra-ok">Définitif</span>{% else %}<span class="ra-etat ra-neutre">Provisoire</span>{% endif %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endif %}
+</table>
+</div>
+{% else %}
+<div class="card vide"><p class="muted">{% if view == "lots" %}Aucun lot n’a encore de dépense. Saisissez les dépenses réelles depuis « Dépenses ».{% elif q %}Aucune commande payée ne correspond à « {{ q }} ».{% else %}Aucune commande payée pour l’instant : les marges apparaîtront avec les premières ventes.{% endif %}</p></div>
+{% endif %}
+{% endblock %}

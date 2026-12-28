@@ -34,6 +34,7 @@
   <span>Date limite <b>{{ mission.deadline|date:"d/m/Y"|default:"—" }}</b></span>
   {% if mission.batch %}<span>Lot <b>{{ mission.batch.name }}</b></span>{% endif %}
   {% if st != "draft" %}<span>Consignes {% if mission.instructions %}« {{ mission.instructions }} »{% else %}<span class="muted">aucune</span>{% endif %}</span>{% endif %}
+  {% if perms.finance.view_expense and st != "draft" and st != "sent" and st != "accepted" and st != "refused" and st != "cancelled" %}<span><a class="link" href="{% url 'company:finance_lot' 'mission' mission.pk %}">Dépenses et marge de la mission</a></span>{% endif %}
 </p>
 
 {% if st == "refused" or st == "cancelled" %}

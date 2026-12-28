@@ -215,3 +215,14 @@
   .ra-entete .actions, .ra-entete .actions .btn, .ra-entete .actions form { width: 100%; }
   .ra-annuler[open] form { position: static; width: 100%; margin-top: var(--sp-2); }
 }
+
+/* --- Lot 7 : dépenses et marges --- */
+.ra-onglets { display: flex; gap: var(--sp-1); flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: var(--sp-4) 0; }
+.ra-onglets a { padding: var(--sp-2) var(--sp-3); min-height: var(--tap); display: inline-flex; align-items: center; color: var(--text-2); font-weight: var(--fw-semibold); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.ra-onglets a[aria-current="page"] { color: var(--brand-text); border-color: var(--brand); }
+.ra-totaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); margin: 0 0 var(--sp-4); }
+.ra-totaux div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--sp-3); }
+.ra-totaux dt { color: var(--text-2); font-size: var(--fs-sm); }
+.ra-totaux dd { margin: 4px 0 0; font-size: var(--fs-lg); font-weight: var(--fw-semibold); white-space: nowrap; }
+.ra-parts { margin-top: var(--sp-2); }
+.ra-grille-parts { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-3); align-items: center; margin: var(--sp-2) 0; max-width: 520px; }

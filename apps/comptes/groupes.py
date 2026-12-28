@@ -96,6 +96,8 @@ DOMAINS = {
     ],
     "remboursements": ["payments.manualoperation"],
     "utilisateurs": ["accounts.user", "auth.group", "audit.auditlog", "backups.backuprun"],
+    # Dépenses réelles, répartition, clôture des lots (lot 7).
+    "finance": ["finance.expense", "finance.expenseallocation", "finance.lotclosure"],
 }
 
 # Droits propres, rattachés à un domaine : (app_label.codename, niveau minimal requis).
@@ -109,6 +111,8 @@ EXTRA = {
 VALIDATION = {
     # Accepter un prix d'achat réel au-delà de la tolérance (RG-MIS-02).
     "missions": ["purchase_missions.peut_valider_prix"],
+    # Clôturer un lot : dépenses et marge réelle figées.
+    "finance": ["finance.peut_cloturer"],
 }
 
 L, E, EV = "L", "E", "EV"
@@ -119,7 +123,7 @@ DROITS = {
     # « Demande » de remboursement : ajoutée au lot 8, quand la demande sera séparée de la
     # validation (RG-ACC-04). D'ici là, demander exige le droit de rembourser.
     COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": L},
-    LOGISTIQUE: {"fiches": L, "commandes": L, "missions": E, "logistique": E},
+    LOGISTIQUE: {"fiches": L, "commandes": L, "missions": E, "logistique": E, "finance": L},
     COMPTABLE: {
         "prix": L,
         "commandes": L,
@@ -127,6 +131,7 @@ DROITS = {
         "logistique": L,
         "paiements": E,
         "remboursements": E,
+        "finance": E,
     },
     COMMERCIAL: {
         "fiches": EV,
@@ -136,6 +141,7 @@ DROITS = {
         "logistique": L,
         "paiements": L,
         "remboursements": L,
+        "finance": L,
     },
     ADMINISTRATION: {
         "fiches": EV,
@@ -145,6 +151,7 @@ DROITS = {
         "logistique": EV,
         "paiements": EV,
         "remboursements": EV,
+        "finance": EV,
         "utilisateurs": EV,
     },
 }

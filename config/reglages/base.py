@@ -47,6 +47,7 @@ LOCAL_APPS = [
     "apps.sourcing",
     "apps.achats",
     "apps.expeditions",
+    "apps.finance",
     "apps.gestionnaire",
     "apps.backoffice",
     "apps.journal",

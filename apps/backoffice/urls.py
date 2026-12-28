@@ -2,6 +2,7 @@ from django.urls import path
 
 from apps.achats import entreprise as achats
 from apps.expeditions import entreprise as expeditions
+from apps.finance import entreprise as finance
 
 from . import devis, espace, fiches, parametres
 
@@ -47,4 +48,10 @@ urlpatterns = [
         fiches.supplier_price,
         name="supplier_price",
     ),
+    path("depenses/", finance.expenses, name="finance_expenses"),
+    path("depenses/<str:kind>/<int:pk>/", finance.lot_detail, name="finance_lot"),
+    path("depenses/<str:kind>/<int:pk>/cloture/", finance.lot_close, name="finance_close"),
+    path("depenses/depense/<int:pk>/action/", finance.expense_action, name="finance_expense_action"),
+    path("depenses/depense/<int:pk>/justificatif/", finance.expense_proof, name="finance_proof"),
+    path("marges/", finance.margins, name="finance_margins"),
 ]

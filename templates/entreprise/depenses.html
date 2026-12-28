@@ -1,0 +1,82 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Dépenses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Dépenses réelles</h1>
+  <p class="muted note">Chaque facture réelle se saisit sur son lot : une mission pour l’achat en Chine, une expédition pour le fret, l’assurance, la douane et le transit. Elle se répartit ensuite sur les commandes servies, au franc près.</p></div>
+  <div class="actions"><a class="btn" href="{% url 'company:finance_margins' %}">Voir les marges</a></div>
+</div>
+
+{% if to_allocate %}<div class="ra-bandeau" role="status"><b>{{ to_allocate }} dépense{{ to_allocate|pluriel }} à répartir.</b> Ouvrez leur lot : elles se répartissent dès que la mission est achetée ou l’expédition réceptionnée.</div>{% endif %}
+
+<div class="ra-deux">
+  <section class="ra-etape">
+    <h2>Missions achetées</h2>
+    {% if missions %}
+    <div class="card ra-carte">
+    <table class="table ra-table">
+      <thead><tr><th>Mission</th><th class="num">Dépenses</th><th>État</th></tr></thead>
+      <tbody>
+        {% for m in missions %}
+        <tr>
+          <td class="ra-tache"><a href="{% url 'company:finance_lot' 'mission' m.pk %}">{{ m.number }}</a><br><span class="muted">{{ m.supplier.get_full_name|default:m.supplier.phone }}</span></td>
+          <td class="num" data-label="Dépenses">{% if m.n %}{{ m.total|fcfa }} <span class="muted">({{ m.n }})</span>{% else %}<span class="muted">aucune</span>{% endif %}</td>
+          <td data-label="État">{% if m.closure %}<span class="ra-etat ra-ok">Clôturé</span>{% elif m.n %}<span class="ra-etat ra-neutre">Ouvert</span>{% else %}<span class="ra-etat ra-attention">À saisir</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<div class="card vide"><p class="muted">Aucune mission achetée pour l’instant : le paiement du fournisseur se saisit une fois l’achat confirmé.</p></div>{% endif %}
+  </section>
+
+  <section class="ra-etape">
+    <h2>Expéditions</h2>
+    {% if shipments %}
+    <div class="card ra-carte">
+    <table class="table ra-table">
+      <thead><tr><th>Expédition</th><th class="num">Dépenses</th><th>État</th></tr></thead>
+      <tbody>
+        {% for s in shipments %}
+        <tr>
+          <td class="ra-tache"><a href="{% url 'company:finance_lot' 'expedition' s.pk %}">{{ s.number }}</a><br><span class="muted">{{ s.get_mode_display }} · {{ s.get_status_display }}</span></td>
+          <td class="num" data-label="Dépenses">{% if s.n %}{{ s.total|fcfa }} <span class="muted">({{ s.n }})</span>{% else %}<span class="muted">aucune</span>{% endif %}</td>
+          <td data-label="État">{% if s.closure %}<span class="ra-etat ra-ok">Clôturé</span>{% elif s.n %}<span class="ra-etat ra-neutre">Ouvert</span>{% else %}<span class="ra-etat ra-attention">À saisir</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<div class="card vide"><p class="muted">Aucune expédition partie pour l’instant.</p></div>{% endif %}
+  </section>
+</div>
+
+<section class="ra-etape">
+  <h2>Toutes les dépenses</h2>
+  <form class="ent-filtres" method="get">
+    <label class="sr-only" for="nature">Nature</label>
+    <select class="field" id="nature" name="nature"><option value="">Toutes les natures</option>{% for value, label in kinds %}<option value="{{ value }}"{% if value == kind %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="btn" type="submit">Filtrer</button>
+  </form>
+  {% if page.object_list %}
+  <div class="card ra-carte">
+  <table class="table ra-table">
+    <thead><tr><th>Dépense</th><th>Lot</th><th>Nature</th><th>Payée le</th><th class="num">Montant</th><th>État</th></tr></thead>
+    <tbody>
+      {% for e in page %}
+      <tr>
+        <td><b>{{ e.label }}</b><br><span class="muted">{{ e.number }}</span></td>
+        <td data-label="Lot">{% if e.mission %}<a class="link" href="{% url 'company:finance_lot' 'mission' e.mission_id %}">{{ e.mission.number }}</a>{% else %}<a class="link" href="{% url 'company:finance_lot' 'expedition' e.shipment_id %}">{{ e.shipment.number }}</a>{% endif %}</td>
+        <td data-label="Nature">{{ e.get_kind_display }}</td>
+        <td class="ra-date" data-label="Payée le">{{ e.paid_on|date:"d/m/Y" }}</td>
+        <td class="num" data-label="Montant"><b>{{ e.amount_xof|fcfa }}</b></td>
+        <td data-label="État">{% if e.allocated_at %}<span class="ra-etat ra-ok">Répartie</span>{% else %}<span class="ra-etat ra-attention">À répartir</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.has_other_pages %}<nav class="ent-pages" aria-label="Pages">{% if page.has_previous %}<a class="btn btn-sm" href="?nature={{ kind }}&page={{ page.previous_page_number }}">Précédente</a>{% endif %}<span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-sm" href="?nature={{ kind }}&page={{ page.next_page_number }}">Suivante</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="card vide"><p class="muted">{% if kind %}Aucune dépense de cette nature.{% else %}Aucune dépense saisie. Ouvrez une mission achetée ou une expédition ci-dessus pour saisir la première.{% endif %}</p></div>{% endif %}
+</section>
+{% endblock %}

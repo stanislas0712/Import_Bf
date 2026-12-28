@@ -33,6 +33,10 @@ def _company(user) -> dict:
             + missions.overdue_missions().count()
             + MissionLine.objects.filter(price_review=MissionLine.PriceReview.PENDING).count()
         )
+    if user.has_perm("finance.view_expense"):
+        from apps.finance.models import Expense
+
+        badges["expenses"] = Expense.objects.filter(allocated_at__isnull=True).count()
     return badges
 
 

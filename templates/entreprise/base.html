@@ -11,6 +11,8 @@
   {% if perms.purchase_missions.view_purchasemission %}<a href="{% url 'company:missions' %}"{% if here == "missions" or here == "mission" %} aria-current="page"{% endif %}>{% icon "cart-shopping" %}<span>Missions d’achat</span>{% pastille badges.missions %}</a>{% endif %}
   {% if perms.shipments.view_shipment %}<a href="{% url 'company:shipments' %}"{% if here == "shipments" or here == "shipment" %} aria-current="page"{% endif %}>{% icon "plane" %}<span>Expéditions</span></a>{% endif %}
   {% if perms.shipments.view_delivery %}<a href="{% url 'company:deliveries' %}"{% if here == "deliveries" or here == "order_deliveries" %} aria-current="page"{% endif %}>{% icon "truck" %}<span>Livraisons</span></a>{% endif %}
+  {% if perms.finance.view_expense %}<a href="{% url 'company:finance_expenses' %}"{% if here == "finance_expenses" or here == "finance_lot" %} aria-current="page"{% endif %}>{% icon "money-bill-wave" %}<span>Dépenses</span>{% pastille badges.expenses %}</a>
+  <a href="{% url 'company:finance_margins' %}"{% if here == "finance_margins" %} aria-current="page"{% endif %}>{% icon "wallet" %}<span>Marges</span></a>{% endif %}
   {% if perms.backoffice.view_pricingsettings %}<a href="{% url 'company:pricing' %}"{% if here == "pricing" or here == "simulation" %} aria-current="page"{% endif %}>{% icon "percent" %}<span>Prix et paramètres</span></a>{% endif %}
   {# Saisie directe par l'équipe : même condition que apps/gestionnaire (manager_required). #}
   {% if user.role == "manager" and perms.catalog.change_product %}<a href="{% url 'manager:dashboard' %}">{% icon "tags" %}<span>Mes saisies</span></a>{% endif %}

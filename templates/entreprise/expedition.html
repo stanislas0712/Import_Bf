@@ -4,6 +4,7 @@
 <p><a class="link" href="{% url 'company:shipments' %}">← Expéditions</a></p>
 <div class="page-head">
   <h1 class="page-title">Expédition {{ shipment.number }} <span class="st st-exp-{{ shipment.status }}">{{ shipment.get_status_display }}</span></h1>
+  {% if perms.finance.view_expense and shipment.status != "building" %}<div class="actions"><a class="btn" href="{% url 'company:finance_lot' 'expedition' shipment.pk %}">Dépenses et marge</a></div>{% endif %}
 </div>
 <div class="ent-deux">
   <section class="card ent-bloc">
