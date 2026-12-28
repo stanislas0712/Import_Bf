@@ -14,6 +14,7 @@ from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
 from apps.comptes.confidentialite import mask_phone
 from apps.comptes.telephone import PhoneError, normalize_phone
+from apps.expeditions import services as shipments
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
 
@@ -28,16 +29,10 @@ NEXT_STEP = {
     S.TO_CONFIRM: "Nous vérifions la disponibilité de vos produits en Chine avant le paiement.",
     S.PENDING_PAYMENT: "Payez votre commande en une fois pour lancer l’achat en Chine.",
     S.PAID: "Paiement reçu : nous transmettons votre commande à notre partenaire en Chine.",
-    S.PURCHASE_PENDING: "Notre partenaire en Chine achète vos produits.",
-    S.PURCHASE_CONFIRMED: "Vos produits sont achetés et seront bientôt expédiés vers Ouagadougou.",
-    S.PREPARING: "Vos produits sont emballés pour l’expédition.",
-    S.SHIPPED: "Vos produits sont partis de Chine vers Ouagadougou.",
-    S.IN_TRANSIT: "Vos produits sont en route vers Ouagadougou.",
-    S.ARRIVED: "Votre commande est arrivée au Burkina : le dédouanement va commencer.",
-    S.IN_CUSTOMS: "Votre commande est en cours de dédouanement.",
-    S.CLEARED: "Votre commande est dédouanée : nous la préparons pour la remise.",
-    S.AWAITING_DELIVERY: "Votre commande est prête : présentez votre code de remise pour la recevoir.",
-    S.OUT_FOR_DELIVERY: "Le livreur arrive : donnez-lui votre code de remise contre le colis.",
+    S.PROCESSING: "Votre commande est en cours : achat en Chine, colis, transport puis dédouanement. "
+    "Le détail de chaque colis est ci-dessous.",
+    S.AWAITING_DELIVERY: "Votre commande est prête : présentez le code de remise reçu par SMS "
+    "pour la recevoir.",
     S.DELIVERED: "Commande livrée. Merci pour votre confiance !",
     S.COMPLETED: "Commande terminée. Merci pour votre confiance !",
     S.DISPUTED: "Votre réclamation est en cours de traitement.",
@@ -259,37 +254,39 @@ def order_list(request):
     )
 
 
+def _step(status):
+    """Étape de la frise d'un statut, y compris ceux d'avant le lot 6 (historique, E3)."""
+    if status in services.LEGACY_TIMELINE_STEP:
+        return services.LEGACY_TIMELINE_STEP[status]
+    return services.TIMELINE_STEP.get(S(status))
+
+
 def _timeline(order):
-    """Frise de suivi en six étapes ; chaque statut détaillé s'affiche sur son étape."""
+    """Frise simplifiée en cinq étapes ; le détail est donné par colis et par livraison."""
     steps = services.TIMELINE
     logs = list(order.status_logs.all())
     # Une commande annulée, en litige ou en remboursement reste sur la dernière étape atteinte.
-    reached = [
-        services.TIMELINE_STEP[S(log.to_status)] for log in logs if S(log.to_status) in services.TIMELINE_STEP
-    ]
+    reached = [step for log in logs if (step := _step(log.to_status)) is not None]
     current = services.TIMELINE_STEP.get(S(order.status)) or (reached[-1] if reached else steps[0])
     position = steps.index(current)
     dates = {}
     for log in logs:
-        step = services.TIMELINE_STEP.get(S(log.to_status))
+        step = _step(log.to_status)
         if step is not None:
             dates.setdefault(step, log.created_at)
     # Arrivée prévue : date du paiement + délai maximal annoncé à la commande.
     expected = None
-    if order.estimated_days_max and S.PAID in dates and position < steps.index(S.ARRIVED):
+    if order.estimated_days_max and S.PAID in dates and position < steps.index(S.AWAITING_DELIVERY):
         expected = timezone.localtime(dates[S.PAID]).date() + timedelta(days=order.estimated_days_max)
     timeline = [
         {
             "status": step,
-            # Étape en cours : on affiche le statut détaillé (« En transit », « Achat en attente »…).
-            "label": S(order.status).label
-            if i == position and order.status in services.TIMELINE_STEP
-            else step.label,
+            "label": step.label,
             "icon": ORDER_STEP_ICONS[step],
             "done": i <= position,
             "current": i == position,
             "date": dates.get(step),
-            "expected": expected if step == S.ARRIVED else None,
+            "expected": expected if step == S.AWAITING_DELIVERY else None,
         }
         for i, step in enumerate(steps)
     ]
@@ -328,6 +325,9 @@ def order_detail(request, number):
             "credit_notes": CreditNote.objects.filter(invoice__order=order).order_by("issued_at"),
             # RG-MIS-04 : articles que le fournisseur n'a pas pu acheter.
             "stockouts": StockoutCase.objects.filter(order_item__order=order).select_related("order_item"),
+            # Lot 6 : détail par colis et par livraison, sous la frise simplifiée.
+            "parcels": shipments.client_parcels(order),
+            "deliveries": order.deliveries.prefetch_related("items__order_item"),
         },
     )
 

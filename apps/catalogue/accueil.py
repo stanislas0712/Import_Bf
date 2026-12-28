@@ -52,6 +52,8 @@ def _average_delay_days():
     from apps.commandes.models import Order, OrderStatusLog
 
     S = Order.Status
+    # Marchandise au Burkina : « En attente de livraison », ou « Arrivée » avant le lot 6 (E3).
+    READY = (S.AWAITING_DELIVERY, "arrived")
     delivered = (
         Order.objects.filter(status__in=(S.DELIVERED, S.COMPLETED))
         .order_by("-updated_at")
@@ -59,16 +61,17 @@ def _average_delay_days():
     )
     logs = (
         OrderStatusLog.objects.filter(order_id__in=list(delivered[:DELAY_SAMPLE]))
-        .filter(to_status__in=(S.PAID, S.ARRIVED))
+        .filter(to_status__in=(S.PAID, *READY))
         .values_list("order_id", "to_status", "created_at")
     )
     moments = {}
-    for order_id, status, at in logs:
-        moments.setdefault(order_id, {}).setdefault(status, at)
+    for order_id, status, at in sorted(logs, key=lambda log: log[2]):
+        key = S.PAID if status == S.PAID else "ready"
+        moments.setdefault(order_id, {}).setdefault(key, at)
     delays = [
-        (m[S.ARRIVED] - m[S.PAID]).total_seconds() / 86400
+        (m["ready"] - m[S.PAID]).total_seconds() / 86400
         for m in moments.values()
-        if S.PAID in m and S.ARRIVED in m and m[S.ARRIVED] > m[S.PAID]
+        if S.PAID in m and "ready" in m and m["ready"] > m[S.PAID]
     ]
     return round(mean(delays)) if len(delays) >= MIN_DELIVERED else None
 

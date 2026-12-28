@@ -24,17 +24,9 @@ PS = Product.Status
 # Paiement unique encaissé : tout statut après « payée », hors annulation et remboursement.
 COLLECTED = [
     OS.PAID,
-    OS.PURCHASE_PENDING,
+    OS.PROCESSING,
     OS.UNAVAILABLE,
-    OS.PURCHASE_CONFIRMED,
-    OS.PREPARING,
-    OS.SHIPPED,
-    OS.IN_TRANSIT,
-    OS.ARRIVED,
-    OS.IN_CUSTOMS,
-    OS.CLEARED,
     OS.AWAITING_DELIVERY,
-    OS.OUT_FOR_DELIVERY,
     OS.DELIVERED,
     OS.COMPLETED,
     OS.DISPUTED,

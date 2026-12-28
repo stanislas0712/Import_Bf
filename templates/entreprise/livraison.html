@@ -1,0 +1,83 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Livraisons de {{ order.number }}{% endblock %}
+{% block content %}
+<p><a class="link" href="{% url 'company:deliveries' %}">← Livraisons</a></p>
+<div class="page-head">
+  <h1 class="page-title">Commande {{ order.number }} <span class="st st-{{ order.status }}">{{ order.get_status_display }}</span></h1>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Remise</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Destinataire</dt><dd>{{ order.contact_name }}</dd></div>
+      <div><dt>Mode</dt><dd>{{ order.get_delivery_method_display }}{% if order.delivery_zone_name %} · {{ order.delivery_zone_name }}{% endif %}</dd></div>
+      {% if order.address %}<div><dt>Adresse</dt><dd>{{ order.address }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Colis</h2>
+    <ul class="ent-liste">{% for p in parcels %}<li><span>{{ p.number }}{% if p.shipment %} · {{ p.shipment.number }}{% endif %}</span><span class="muted">{{ p.stage }}</span></li>{% empty %}<li class="muted">Aucun colis pour l’instant.</li>{% endfor %}</ul>
+  </section>
+</div>
+
+<section class="card ent-bloc spaced">
+  <h2>Articles</h2>
+  {% if can_create and perms.shipments.add_delivery %}<form id="livraison" method="post" action="{% url 'company:delivery_create' order.number %}">{% csrf_token %}</form>{% endif %}
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Article</th><th>Attendues</th><th>Reçues</th><th>Livrées</th><th>À livrer maintenant</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="name">{{ r.item.product_name }}{% if r.item.variant_label %} – {{ r.item.variant_label }}{% endif %}</td>
+          <td data-label="Attendues">{{ r.expected }}{% if r.expected < r.item.quantity %} <span class="muted">sur {{ r.item.quantity }}</span>{% endif %}</td>
+          <td data-label="Reçues">{{ r.received }}</td>
+          <td data-label="Livrées">{{ r.delivered }}</td>
+          <td data-label="À livrer maintenant">{% if can_create and perms.shipments.add_delivery and r.deliverable %}<label class="sr-only" for="qty-{{ r.item.pk }}">Pièces à livrer</label><input class="field" form="livraison" id="qty-{{ r.item.pk }}" name="qty-{{ r.item.pk }}" type="number" min="0" max="{{ r.deliverable }}" value="{{ r.deliverable }}" size="4">{% else %}{{ r.deliverable }}{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if can_create and perms.shipments.add_delivery %}
+    <label class="field-label spaced" for="note" form="livraison">Commentaire (facultatif)</label>
+    <input class="field" id="note" name="note" form="livraison" maxlength="255">
+    <button class="btn btn-primary spaced" form="livraison" type="submit">Préparer la livraison et envoyer le code</button>
+  {% elif order.status == "processing" or order.status == "awaiting_delivery" %}<p class="muted spaced">Rien de plus à livrer pour l’instant : les articles arrivent avec la prochaine réception.</p>{% endif %}
+</section>
+
+<section class="card ent-bloc spaced">
+  <h2>Livraisons</h2>
+  {% for d in deliveries %}
+    <div class="ent-livraison{% if not forloop.first %} spaced{% endif %}">
+      <p><b>{{ d.number }}</b> <span class="st st-liv-{{ d.status }}">{{ d.get_status_display }}</span> <span class="muted">préparée le {{ d.created_at|date:"d/m/Y H:i" }}{% if d.delivered_at %} · remise le {{ d.delivered_at|date:"d/m/Y H:i" }}{% endif %}</span></p>
+      <p class="muted">{% for i in d.items.all %}{{ i.quantity }} × {{ i.order_item.product_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if d.note %} · {{ d.note }}{% endif %}</p>
+      {% if d.status == "pending" or d.status == "in_progress" %}
+        {% if perms.orders.peut_remettre %}
+        <form class="ent-zone" method="post" action="{% url 'company:delivery_action' d.pk %}" data-submit-once>{% csrf_token %}
+          <label class="sr-only" for="code-{{ d.pk }}">Code de remise donné par le client</label>
+          <input class="field" id="code-{{ d.pk }}" name="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="Code à 6 chiffres" required>
+          <button class="btn btn-primary btn-sm" name="action" value="remettre">Remettre</button>
+        </form>
+        {% endif %}
+        {% if perms.shipments.change_delivery %}
+        <form class="ent-zone spaced" method="post" action="{% url 'company:delivery_action' d.pk %}">{% csrf_token %}
+          {% if d.status == "pending" and order.delivery_method == "home" %}<button class="btn btn-sm" name="action" value="partir">Le livreur part</button>{% endif %}
+          <button class="btn btn-sm" name="action" value="code">Renvoyer un code</button>
+        </form>
+        {% if d.status == "in_progress" %}
+        <form class="ent-zone spaced" method="post" action="{% url 'company:delivery_action' d.pk %}">{% csrf_token %}
+          <label class="sr-only" for="echec-{{ d.pk }}">Motif de l’échec</label>
+          <input class="field" id="echec-{{ d.pk }}" name="note" maxlength="255" placeholder="Motif : client absent, adresse introuvable…" required>
+          <button class="btn btn-sm" name="action" value="echec">Échec</button>
+        </form>
+        {% endif %}{% endif %}
+      {% elif d.status == "failed" and perms.shipments.change_delivery %}
+        <form method="post" action="{% url 'company:delivery_action' d.pk %}">{% csrf_token %}<button class="btn btn-sm" name="action" value="replanifier">Replanifier</button></form>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="muted">Aucune livraison préparée pour cette commande.</p>
+  {% endfor %}
+</section>
+{% endblock %}

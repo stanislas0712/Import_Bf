@@ -61,10 +61,10 @@ def _order(client, item):
 def test_timeline_marks_the_current_step_and_explains_it(client, product):  # noqa: F811
     order = _order(client, product)
     html = client.get(f"/compte/commandes/{order.number}/").content.decode()
-    assert html.count('<li class="step') == 6
+    assert html.count('<li class="step') == 5  # E3 : frise simplifiée
     assert html.count('aria-current="step"') == 1
     assert (
-        "Étape 1 sur 6" in html and "Payez votre commande en une fois pour lancer l’achat en Chine." in html
+        "Étape 1 sur 5" in html and "Payez votre commande en une fois pour lancer l’achat en Chine." in html
     )
     assert "--progress: 0.000" in html
 
@@ -76,19 +76,19 @@ def test_timeline_shows_dates_and_the_expected_arrival(client, product):  # noqa
     services.change_status(order, S.PAID)
     html = client.get(f"/compte/commandes/{order.number}/").content.decode()
     expected = timezone.localdate() + timedelta(days=20)
-    assert "Étape 2 sur 6" in html and "<time datetime=" in html
+    assert "Étape 2 sur 5" in html and "<time datetime=" in html
     assert f"prévue vers le {date_format(expected, 'j F')}" in html
-    assert "--progress: 0.200" in html
+    assert "--progress: 0.250" in html  # 1 étape franchie sur 4
 
 
-def test_detailed_status_is_shown_on_its_timeline_step(client, product):  # noqa: F811
+def test_processing_is_the_third_step_of_the_simplified_timeline(client, product):  # noqa: F811
+    """E3 : frise en cinq étapes ; le détail de l'achat et du transport est donné par colis."""
     order = _order(client, product)
-    for status in (S.PAID, S.PURCHASE_PENDING, S.PURCHASE_CONFIRMED, S.SHIPPED, S.IN_TRANSIT):
+    for status in (S.PAID, S.PROCESSING):
         services.change_status(order, status)
     html = client.get(f"/compte/commandes/{order.number}/").content.decode()
-    # « En transit » s'affiche sur l'étape « Expédiée », la quatrième.
-    assert "Étape 4 sur 6" in html and "En transit" in html
-    assert "Vos produits sont en route vers Ouagadougou." in html
+    assert "Étape 3 sur 5" in html and "En traitement" in html
+    assert "Le détail de chaque colis est ci-dessous." in html
 
 
 def test_cancelled_order_has_no_timeline(client, product):  # noqa: F811

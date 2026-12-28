@@ -212,10 +212,14 @@ def line_action(request, pk, line_id):
     return redirect("company:mission", pk=pk)
 
 
+def serve_file(field_file):
+    """Documents privés (preuves, photos de colis, douane) : servis par une vue qui a vérifié les droits."""
+    name = field_file.name.rsplit("/", 1)[-1]
+    return FileResponse(field_file.open("rb"), as_attachment=False, filename=name)
+
+
 def serve_proof(proof):
-    """Les preuves ne sont jamais publiques : lues par une vue qui a vérifié les droits."""
-    name = proof.file.name.rsplit("/", 1)[-1]
-    return FileResponse(proof.file.open("rb"), as_attachment=False, filename=name)
+    return serve_file(proof.file)
 
 
 @company_required("purchase_missions.view_purchaseproof")

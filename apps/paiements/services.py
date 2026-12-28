@@ -39,8 +39,9 @@ L = LedgerEntry.Kind
 # n'est plus créé, et un ancien paiement confirmé tardivement n'avance pas la commande.
 EXPECTED_STATUS = {K.ORDER: OS.PENDING_PAYMENT}
 PAID_STATUS = {K.ORDER: OS.PAID}
-# Statuts où la commande est payée et encore annulable (avant la confirmation d'achat en Chine).
-REFUNDABLE_STATUSES = (OS.PAID, OS.PURCHASE_PENDING, OS.UNAVAILABLE)
+# Statuts où la commande est payée et encore annulable ; « En traitement » seulement tant
+# qu'aucune mission n'a confirmé l'achat (voir _bought).
+REFUNDABLE_STATUSES = (OS.PAID, OS.PROCESSING, OS.UNAVAILABLE)
 
 # Transitions autorisées. Un statut final ne change plus, sauf :
 # - « réussi » vers « remboursé » (en partie ou en totalité) ;
@@ -470,6 +471,16 @@ def cancel_unpaid(order: Order, *, by=None) -> Order:
     return order
 
 
+def _bought(order) -> bool:
+    """« En traitement » couvre l'achat en Chine (E3) : un achat confirmé ferme l'annulation simple."""
+    from apps.achats.models import MissionAllocation
+    from apps.achats.services import BOUGHT
+
+    return MissionAllocation.objects.filter(
+        order_item__order=order, mission_line__mission__status__in=BOUGHT
+    ).exists()
+
+
 @transaction.atomic
 def give_back(order: Order, amount: int, *, mode: str, reason: str, proof: str = "", by=None):
     """Rend `amount` au client (avoir ou Mobile Money hors plateforme), sous verrou de la
@@ -526,7 +537,7 @@ def cancel_and_refund(order: Order, *, by, mode: str, reason: str, proof: str = 
         raise PaymentError("Indiquez la référence du remboursement Mobile Money (preuve).")
     with transaction.atomic():
         order = Order.objects.select_for_update().get(pk=order.pk)
-        if order.status not in REFUNDABLE_STATUSES:
+        if order.status not in REFUNDABLE_STATUSES or _bought(order):
             raise PaymentError("Remboursement possible seulement avant l’achat en Chine.")
         amount = operations.refundable(order)
         orders.change_status(order, OS.REFUNDING, by=by, note=f"Annulée, à rembourser : {reason}"[:255])

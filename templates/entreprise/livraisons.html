@@ -1,0 +1,49 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Livraisons{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Livraisons</h1><p class="muted note">Une commande peut être remise en plusieurs fois. Chaque livraison a son propre code à 6 chiffres, envoyé par SMS au client : il le donne au moment de recevoir ses articles.</p></div>
+</div>
+<section class="card esp-liste" aria-labelledby="titre-a-livrer">
+  <div class="esp-liste-tete"><h2 id="titre-a-livrer">Articles reçus à livrer</h2></div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Commande</th><th>Destinataire</th><th>Remise</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for o in to_deliver %}
+        <tr>
+          <td class="name"><a href="{% url 'company:order_deliveries' o.number %}">{{ o.number }}</a></td>
+          <td data-label="Destinataire">{{ o.contact_name }}</td>
+          <td data-label="Remise">{{ o.get_delivery_method_display }}{% if o.delivery_zone_name %} · {{ o.delivery_zone_name }}{% endif %}</td>
+          <td data-label="Statut"><span class="st st-{{ o.status }}">{{ o.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:order_deliveries' o.number %}" aria-label="Préparer la livraison de {{ o.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Rien à livrer : les articles apparaissent ici après la réception d’une expédition.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<section class="card esp-liste spaced" aria-labelledby="titre-en-cours">
+  <div class="esp-liste-tete"><h2 id="titre-en-cours">Livraisons en cours</h2></div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Livraison</th><th>Commande</th><th>Préparée le</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for d in open_deliveries %}
+        <tr>
+          <td class="name">{{ d.number }}</td>
+          <td data-label="Commande">{{ d.order.number }}</td>
+          <td data-label="Préparée le">{{ d.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Statut"><span class="st st-liv-{{ d.status }}">{{ d.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:order_deliveries' d.order.number %}" aria-label="Ouvrir la livraison {{ d.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Aucune livraison en attente de remise.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

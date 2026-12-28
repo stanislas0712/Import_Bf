@@ -14,21 +14,12 @@ ALLOWED_TRANSITIONS = {
     S.TO_CONFIRM: {S.PENDING_PAYMENT, S.CANCELLED},
     S.PENDING_PAYMENT: {S.PAID, S.CANCELLED, S.EXPIRED},
     # Une commande payée n'est plus « annulée » : elle est remboursée (avoir ou Mobile Money).
-    S.PAID: {S.PURCHASE_PENDING, S.REFUNDING},
+    S.PAID: {S.PROCESSING, S.REFUNDING},
     # Retour à « Payée » : la mission qui l'achetait a été annulée (une autre la reprendra).
-    S.PURCHASE_PENDING: {S.PURCHASE_CONFIRMED, S.UNAVAILABLE, S.REFUNDING, S.PAID},
+    S.PROCESSING: {S.AWAITING_DELIVERY, S.UNAVAILABLE, S.REFUNDING, S.PAID},
     # Produit introuvable chez le fournisseur : nouvel essai d'achat ou remboursement.
-    S.UNAVAILABLE: {S.PURCHASE_PENDING, S.REFUNDING},
-    S.PURCHASE_CONFIRMED: {S.PREPARING, S.SHIPPED},
-    S.PREPARING: {S.SHIPPED},
-    S.SHIPPED: {S.IN_TRANSIT, S.ARRIVED},
-    S.IN_TRANSIT: {S.ARRIVED},
-    S.ARRIVED: {S.IN_CUSTOMS},
-    S.IN_CUSTOMS: {S.CLEARED},
-    S.CLEARED: {S.AWAITING_DELIVERY},
-    S.AWAITING_DELIVERY: {S.OUT_FOR_DELIVERY, S.DELIVERED},
-    # Livraison manquée : le colis revient à l'agence, le code reste valable.
-    S.OUT_FOR_DELIVERY: {S.DELIVERED, S.AWAITING_DELIVERY},
+    S.UNAVAILABLE: {S.PROCESSING, S.REFUNDING},
+    S.AWAITING_DELIVERY: {S.DELIVERED},
     S.DELIVERED: {S.COMPLETED, S.DISPUTED},
     S.DISPUTED: {S.COMPLETED, S.REFUNDING},
     S.REFUNDING: {S.REFUNDED, S.COMPLETED},
@@ -38,33 +29,40 @@ ALLOWED_TRANSITIONS = {
     S.REFUNDED: set(),
 }
 
-# Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée »), la remise
-# contre le code du client (« Livrée »), la fin d'un remboursement (« Remboursée »), qui
-# suit l'exécution du dernier remboursement, et l'expiration (tâche planifiée, RG-PAY-04).
-AUTOMATIC_STATUSES = {S.PAID, S.DELIVERED, S.REFUNDED, S.EXPIRED}
+# Statuts qu'aucune action manuelle ne peut atteindre : le paiement (« Payée »), le
+# traitement et l'attente de livraison, qui suivent les missions, les colis et la réception
+# (lot 6), la remise contre le code du client (« Livrée »), la fin d'un remboursement
+# (« Remboursée ») et l'expiration (tâche planifiée, RG-PAY-04).
+AUTOMATIC_STATUSES = {S.PAID, S.PROCESSING, S.AWAITING_DELIVERY, S.DELIVERED, S.REFUNDED, S.EXPIRED}
 
-# Marchandise prête : le code de remise est envoyé au client en arrivant dans ce statut.
-READY_STATUS = S.AWAITING_DELIVERY
-
-# Frise de suivi montrée au client : six grandes étapes ; chaque statut détaillé s'y rattache.
-TIMELINE = [S.PENDING_PAYMENT, S.PAID, S.PURCHASE_CONFIRMED, S.SHIPPED, S.ARRIVED, S.DELIVERED]
+# Frise de suivi montrée au client : cinq grandes étapes ; le détail est donné par colis.
+TIMELINE = [S.PENDING_PAYMENT, S.PAID, S.PROCESSING, S.AWAITING_DELIVERY, S.DELIVERED]
 TIMELINE_STEP = {
     S.DRAFT: S.PENDING_PAYMENT,
     S.TO_CONFIRM: S.PENDING_PAYMENT,
     S.PENDING_PAYMENT: S.PENDING_PAYMENT,
     S.PAID: S.PAID,
-    S.PURCHASE_PENDING: S.PAID,
-    S.PURCHASE_CONFIRMED: S.PURCHASE_CONFIRMED,
-    S.PREPARING: S.PURCHASE_CONFIRMED,
-    S.SHIPPED: S.SHIPPED,
-    S.IN_TRANSIT: S.SHIPPED,
-    S.ARRIVED: S.ARRIVED,
-    S.IN_CUSTOMS: S.ARRIVED,
-    S.CLEARED: S.ARRIVED,
-    S.AWAITING_DELIVERY: S.ARRIVED,
-    S.OUT_FOR_DELIVERY: S.ARRIVED,
+    S.PROCESSING: S.PROCESSING,
+    S.AWAITING_DELIVERY: S.AWAITING_DELIVERY,
     S.DELIVERED: S.DELIVERED,
     S.COMPLETED: S.DELIVERED,
+}
+# Historique d'avant le lot 6 (E3) : étape de la frise de chaque ancien statut.
+LEGACY_TIMELINE_STEP = {
+    **dict.fromkeys(
+        (
+            "purchase_pending",
+            "purchase_confirmed",
+            "preparing",
+            "shipped",
+            "in_transit",
+            "arrived",
+            "in_customs",
+            "cleared",
+        ),
+        S.PROCESSING,
+    ),
+    "out_for_delivery": S.AWAITING_DELIVERY,
 }
 
 
@@ -173,7 +171,8 @@ def create_order(
 
 @transaction.atomic
 def change_status(order: Order, to_status, *, by=None, note="", code_verified=False):
-    """Fait avancer la commande. « Remise au client » passe obligatoirement par remise.confirm."""
+    """Fait avancer la commande (RG-CMD-06). « Livrée » passe obligatoirement par le code de
+    remise de la dernière livraison (apps.expeditions.livraisons.confirm)."""
     # Verrou sur la ligne : deux changements simultanés ne peuvent pas partir du même statut.
     order.status = Order.objects.select_for_update().values_list("status", flat=True).get(pk=order.pk)
     if to_status not in ALLOWED_TRANSITIONS[S(order.status)]:
@@ -199,11 +198,8 @@ def change_status(order: Order, to_status, *, by=None, note="", code_verified=Fa
 
         factures.issue(order)
         notifications.order_paid_to_team(order)
-    if to_status == READY_STATUS:
-        from . import remise
-
-        remise.send_code(order, by=by)  # un seul SMS : commande prête + code de remise
-    else:
+    # « En attente de livraison » : le SMS part avec le code de chaque livraison (expeditions).
+    if to_status != S.AWAITING_DELIVERY:
         notifications.order_status_changed(order, to_status)
     journal.record(
         journal.Action.ORDER_STATUS,

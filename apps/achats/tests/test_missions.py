@@ -78,8 +78,8 @@ def test_partial_purchase_opens_a_stockout_case(team, supplier, product, tomorro
     assert case.amount_xof == 6_000
     first.refresh_from_db()
     last.refresh_from_db()
-    assert first.status == OS.PURCHASE_CONFIRMED  # payée la première, servie d'abord
-    assert last.status == OS.PURCHASE_CONFIRMED  # le reste de sa commande suit son cours
+    assert first.status == OS.PROCESSING  # E3 : l'achat fait ne change plus le statut de commande
+    assert last.status == OS.PROCESSING  # le reste de sa commande suit son cours
 
 
 # --- RG-CMD-02 : seulement des lignes payées -----------------------------------------------
@@ -153,12 +153,12 @@ def test_sent_mission_is_no_longer_editable(team, product, tomorrow):
     assert AuditLog.objects.filter(action="mission", object_id=str(mission.pk)).exists()
 
 
-def test_acceptance_moves_orders_to_purchase_pending(team, supplier, product, tomorrow):
+def test_acceptance_moves_orders_to_processing(team, supplier, product, tomorrow):
     order = paid_order(product, 2)
     mission = _sent(team, tomorrow)
     services.accept_mission(mission, supplier)
     order.refresh_from_db()
-    assert order.status == OS.PURCHASE_PENDING
+    assert order.status == OS.PROCESSING  # E3 : « En traitement »
 
 
 def test_supplier_can_only_act_on_his_missions(team, other_supplier, product, tomorrow):
@@ -287,7 +287,7 @@ def test_nothing_bought_makes_the_order_unavailable(team, supplier, product, tom
     services.confirm_purchase(mission, supplier, {mission.lines.get().pk: 0})
     order.refresh_from_db()
     other.refresh_from_db()
-    assert order.status == OS.PURCHASE_CONFIRMED and other.status == OS.UNAVAILABLE
+    assert order.status == OS.PROCESSING and other.status == OS.UNAVAILABLE
     assert StockoutCase.objects.get().quantity == 2
 
 
@@ -327,7 +327,7 @@ def test_order_split_over_two_missions_waits_for_both(
     _proofs(first, supplier)
     services.confirm_purchase(first, supplier, {first.lines.get().pk: 1})
     order.refresh_from_db()
-    assert order.status == OS.PURCHASE_PENDING  # l'autre mission n'a pas encore acheté
+    assert order.status == OS.PROCESSING  # l'autre mission n'a pas encore acheté
 
 
 def test_mission_goes_to_the_carrier_then_closes(team, supplier, product, tomorrow):

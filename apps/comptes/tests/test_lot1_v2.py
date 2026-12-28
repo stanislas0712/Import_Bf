@@ -166,12 +166,23 @@ def test_functions_follow_the_matrix():
             {"catalog.change_product", "backoffice.view_pricingsettings"},
             {"payments.view_payment", "orders.view_order"},
         ),
+        # Lot 6 (matrice du cahier v2) : Commandes lit la logistique (L) mais ne remet plus.
         COMMANDES: (
-            {"orders.change_order", "orders.peut_remettre", "catalog.view_product"},
-            {"payments.view_payment", "catalog.change_product"},
+            {"orders.change_order", "catalog.view_product", "shipments.view_delivery"},
+            {
+                "payments.view_payment",
+                "catalog.change_product",
+                "orders.peut_remettre",
+                "shipments.change_delivery",
+            },
         ),
         LOGISTIQUE: (
-            {"orders.peut_remettre", "orders.view_order"},
+            {
+                "orders.peut_remettre",
+                "orders.view_order",
+                "shipments.change_shipment",
+                "shipments.change_delivery",
+            },
             {"orders.change_order", "payments.view_payment"},
         ),
         COMPTABLE: (

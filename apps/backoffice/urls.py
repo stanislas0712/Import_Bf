@@ -1,6 +1,7 @@
 from django.urls import path
 
 from apps.achats import entreprise as achats
+from apps.expeditions import entreprise as expeditions
 
 from . import devis, espace, fiches, parametres
 
@@ -22,6 +23,16 @@ urlpatterns = [
     path("missions/<int:pk>/action/", achats.mission_action, name="mission_action"),
     path("missions/<int:pk>/lignes/<int:line_id>/", achats.line_action, name="mission_line"),
     path("missions/<int:pk>/preuves/<int:proof_id>/", achats.proof, name="mission_proof"),
+    path("expeditions/", expeditions.shipments, name="shipments"),
+    path("expeditions/nouvelle/", expeditions.shipment_create, name="shipment_create"),
+    path("expeditions/<int:pk>/", expeditions.shipment_detail, name="shipment"),
+    path("expeditions/<int:pk>/action/", expeditions.shipment_action, name="shipment_action"),
+    path("expeditions/<int:pk>/douane/", expeditions.customs_document, name="customs_document"),
+    path("colis/<int:pk>/photos/<int:photo_id>/", expeditions.parcel_photo, name="parcel_photo"),
+    path("livraisons/", expeditions.deliveries, name="deliveries"),
+    path("livraisons/commande/<str:number>/", expeditions.order_deliveries, name="order_deliveries"),
+    path("livraisons/commande/<str:number>/nouvelle/", expeditions.delivery_create, name="delivery_create"),
+    path("livraisons/<int:pk>/action/", expeditions.delivery_action, name="delivery_action"),
     path("prix/", parametres.settings_page, name="pricing"),
     path("prix/simulation/", parametres.simulation, name="simulation"),
     path("propositions/", fiches.proposals, name="proposals"),

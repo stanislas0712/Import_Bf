@@ -80,7 +80,7 @@ def test_single_payment_flow_with_simulated_provider(logged, order):
     assert order.invoice.total_xof == 12_001  # facture émise au paiement
 
 
-@pytest.mark.parametrize("status", [OS.PAID, OS.SHIPPED, OS.ARRIVED, OS.DELIVERED])
+@pytest.mark.parametrize("status", [OS.PAID, OS.PROCESSING, OS.AWAITING_DELIVERY, OS.DELIVERED])
 def test_nothing_left_to_pay_once_the_order_is_paid(logged, order, status):
     """Paiement unique : aucun solde n'est demandé, même à l'arrivée au Burkina."""
     order.status = status
@@ -414,8 +414,38 @@ def test_manual_refund_requires_a_proof(paid_order):
     assert refund.amount_xof == 12_005 and refund.provider_reference == "OM-REF-778899"
 
 
-def test_no_refund_after_purchase_in_china(paid_order):
-    Order.objects.filter(pk=paid_order.pk).update(status=OS.PURCHASE_CONFIRMED)
+def test_no_refund_after_purchase_in_china(logged, order):
+    """E3 : « En traitement » couvre l'achat ; une mission achetée ferme l'annulation simple."""
+    from datetime import date
+
+    from apps.achats.models import MissionAllocation, MissionLine, PurchaseMission
+    from apps.achats.tests.conftest import make_product
+    from apps.commandes.models import OrderItem
+    from apps.comptes.models import User
+
+    supplier = User.objects.create_user(phone="+8613800777001", role=User.Role.SUPPLIER)
+    product = make_product(supplier)
+    item = OrderItem.objects.create(
+        order=order, product=product, product_name=product.name, unit_price_xof=3_000, quantity=2
+    )
+    _start(logged, order)  # les lignes sont figées dès le paiement : l'article est ajouté avant
+    payment = _pending(order)
+    providers.SimulatedProvider.set_outcome(payment, providers.ACCEPTED)
+    _notify(logged, payment)
+    Order.objects.filter(pk=order.pk).update(status=OS.PROCESSING)
+    paid_order = Order.objects.get(pk=order.pk)
+    mission = PurchaseMission.objects.create(
+        supplier=supplier, created_by=supplier, status="purchased", deadline=date.today()
+    )
+    line = MissionLine.objects.create(
+        mission=mission,
+        product=item.product,
+        product_label="x",
+        quantity=item.quantity,
+        reference_price_cny=1,
+        quantity_purchased=item.quantity,
+    )
+    MissionAllocation.objects.create(mission_line=line, order_item=item, quantity=item.quantity)
     with pytest.raises(services.PaymentError, match="avant l’achat"):
         services.cancel_and_refund(paid_order, by=_refunder(), mode="credit", reason="Changement d'avis")
 

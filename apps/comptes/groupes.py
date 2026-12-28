@@ -76,6 +76,18 @@ DOMAINS = {
         "purchase_missions.stockoutcase",
         "orders.salesbatch",
     ],
+    # Colis, expéditions, douane, réception et livraisons (lot 6).
+    "logistique": [
+        "shipments.shipment",
+        "shipments.shipmentevent",
+        "shipments.customsdeclaration",
+        "shipments.parcel",
+        "shipments.parcelphoto",
+        "shipments.parcelitem",
+        "shipments.receivedallocation",
+        "shipments.delivery",
+        "shipments.deliveryitem",
+    ],
     "paiements": [
         "payments.payment",
         "payments.paymentalert",
@@ -106,9 +118,16 @@ DROITS = {
     CATALOGUE: {"fiches": E, "prix": L},
     # « Demande » de remboursement : ajoutée au lot 8, quand la demande sera séparée de la
     # validation (RG-ACC-04). D'ici là, demander exige le droit de rembourser.
-    COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": E},
+    COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": L},
     LOGISTIQUE: {"fiches": L, "commandes": L, "missions": E, "logistique": E},
-    COMPTABLE: {"prix": L, "commandes": L, "missions": L, "paiements": E, "remboursements": E},
+    COMPTABLE: {
+        "prix": L,
+        "commandes": L,
+        "missions": L,
+        "logistique": L,
+        "paiements": E,
+        "remboursements": E,
+    },
     COMMERCIAL: {
         "fiches": EV,
         "prix": E,

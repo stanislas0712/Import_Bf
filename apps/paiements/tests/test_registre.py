@@ -34,7 +34,7 @@ def test_single_payment_writes_the_ledger_once(logged, order):  # noqa: F811
     assert services.held(order) == payment.amount_xof
     assert payment.confirmed_amount_xof == payment.amount_xof and payment.check_count == 1
     # Arrivée au Burkina : rien d'autre à encaisser.
-    Order.objects.filter(pk=order.pk).update(status=OS.ARRIVED)
+    Order.objects.filter(pk=order.pk).update(status=OS.AWAITING_DELIVERY)
     order.refresh_from_db()
     assert services.kind_for(order) is None
 

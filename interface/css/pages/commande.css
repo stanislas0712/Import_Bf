@@ -95,3 +95,11 @@
   .doc-table td:nth-child(4) { grid-row: 3; text-align: left; font-weight: 600; }
   .doc-table td:nth-child(5) { grid-row: 2 / 4; grid-column: 2; align-self: center; }
 }
+
+/* Lot 6 : détail par colis et par livraison sous la frise */
+.tracking-detail { margin-top: var(--sp-5); border-top: 1px solid var(--line); padding-top: var(--sp-4); }
+.tracking-detail h3 { margin: 0 0 var(--sp-2); font-size: 1rem; }
+.tracking-detail h3 + .tracking-list { margin-bottom: var(--sp-4); }
+.tracking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.tracking-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+.tracking-list li > span { min-width: 0; overflow-wrap: anywhere; }

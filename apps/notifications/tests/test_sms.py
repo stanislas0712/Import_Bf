@@ -59,12 +59,13 @@ def test_login_code_is_sent_but_never_stored(db, sent, django_capture_on_commit_
 
 def test_each_key_step_of_an_order_sends_an_sms(order, sent, django_capture_on_commit_callbacks):
     with django_capture_on_commit_callbacks(execute=True):
-        for status in (OS.PAID, OS.PURCHASE_PENDING, OS.PURCHASE_CONFIRMED, OS.SHIPPED, OS.ARRIVED):
+        for status in (OS.PAID, OS.PROCESSING, OS.AWAITING_DELIVERY):
             order_services.change_status(order, status)
     texts = [message for _, message in sent]
-    assert len(texts) == 4  # rien pour « achat en attente »
+    # E3 : « En attente de livraison » ne part qu'avec le code de chaque livraison (lot 6).
+    assert len(texts) == 2
     assert "paiement de 20 000 FCFA reçu" in texts[0]
-    assert "arrivée" in texts[-1] and "dédouanement" in texts[-1]  # le code part une fois prête
+    assert "achète vos produits" in texts[-1]
     assert all("solde" not in text for text in texts)
     assert {phone for phone, _ in sent} == {"+22670950001"}  # numéro du compte, vérifié par code
 

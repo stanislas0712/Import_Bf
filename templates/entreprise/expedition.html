@@ -1,0 +1,107 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Expédition {{ shipment.number }}{% endblock %}
+{% block content %}
+<p><a class="link" href="{% url 'company:shipments' %}">← Expéditions</a></p>
+<div class="page-head">
+  <h1 class="page-title">Expédition {{ shipment.number }} <span class="st st-exp-{{ shipment.status }}">{{ shipment.get_status_display }}</span></h1>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Expédition</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Transport</dt><dd>{{ shipment.get_mode_display }}</dd></div>
+      {% if shipment.carrier %}<div><dt>Transporteur</dt><dd>{{ shipment.carrier }}</dd></div>{% endif %}
+      {% if shipment.tracking %}<div><dt>Suivi</dt><dd>{{ shipment.tracking }}</dd></div>{% endif %}
+      <div><dt>Créée le</dt><dd>{{ shipment.created_at|date:"d/m/Y" }}</dd></div>
+      {% if shipment.shipped_at %}<div><dt>Expédiée le</dt><dd>{{ shipment.shipped_at|date:"d/m/Y" }}</dd></div>{% endif %}
+      {% if shipment.received_at %}<div><dt>Réceptionnée le</dt><dd>{{ shipment.received_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Étape suivante</h2>
+    {% if perms.shipments.change_shipment %}
+      {% for value, label in next_statuses %}
+        <form class="ent-form{% if not forloop.first %} spaced{% endif %}" method="post" action="{% url 'company:shipment_action' shipment.pk %}">{% csrf_token %}
+          <input type="hidden" name="action" value="avancer"><input type="hidden" name="to_status" value="{{ value }}">
+          {% if value == "blocked" %}<label class="field-label" for="note-{{ value }}">Motif du blocage</label><input class="field" id="note-{{ value }}" name="note" maxlength="255" required>{% endif %}
+          <button class="btn{% if forloop.first %} btn-primary{% endif %}" type="submit">Passer à « {{ label }} »</button>
+        </form>
+      {% empty %}
+        {% if shipment.status == "cleared" %}<p class="muted">Dédouanée : comptez les colis ci-dessous pour réceptionner l’expédition.</p>{% else %}<p class="muted">Expédition réceptionnée : la suite se passe dans « Livraisons ».</p>{% endif %}
+      {% endfor %}
+    {% else %}<p class="muted">Vous pouvez consulter cette expédition, sans la modifier.</p>{% endif %}
+  </section>
+</div>
+
+<section class="card ent-bloc spaced">
+  <h2>Colis</h2>
+  {% if shipment.status == "cleared" and perms.shipments.change_shipment %}
+  <form id="reception" method="post" action="{% url 'company:shipment_action' shipment.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reception"></form>
+  <p class="help">Cochez chaque colis reçu. Un colis non coché est déclaré manquant. Le contenu reçu sert d’abord les commandes payées les premières.</p>
+  {% endif %}
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Colis</th><th>Fournisseur</th><th>Contenu</th><th>Poids et dimensions</th><th>État</th></tr></thead>
+    <tbody>
+      {% for p in parcels %}
+        <tr>
+          <td class="name">{% if shipment.status == "cleared" and perms.shipments.change_shipment %}<label><input type="checkbox" form="reception" name="received" value="{{ p.pk }}" checked> {{ p.number }}</label>{% else %}{{ p.number }}{% endif %}
+            {% for photo in p.photos.all %}{% if perms.shipments.view_parcel %} <a class="link" href="{% url 'company:parcel_photo' p.pk photo.pk %}">photo {{ forloop.counter }}</a>{% endif %}{% endfor %}</td>
+          <td data-label="Fournisseur">{{ p.supplier.get_full_name|default:p.supplier.phone }}</td>
+          <td class="ent-detail" data-label="Contenu">{% for item in p.items.all %}{{ item.quantity }} × {{ item.mission_line.product_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+          <td data-label="Poids et dimensions">{{ p.weight_kg }} kg · {{ p.length_cm }}×{{ p.width_cm }}×{{ p.height_cm }} cm</td>
+          <td data-label="État"><span class="st st-colis-{{ p.status }}">{{ p.get_status_display }}</span>
+            {% if shipment.status == "building" and perms.shipments.change_shipment %}
+              <form method="post" action="{% url 'company:shipment_action' shipment.pk %}">{% csrf_token %}<input type="hidden" name="parcel" value="{{ p.pk }}"><button class="btn btn-sm" name="action" value="retirer">Retirer</button></form>
+            {% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="vide-cellule">Aucun colis : ajoutez les colis prêts ci-dessous.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if shipment.status == "cleared" and perms.shipments.change_shipment %}<button class="btn btn-primary spaced" form="reception" type="submit">Enregistrer la réception</button>{% endif %}
+  {% if free_parcels and perms.shipments.change_shipment %}
+  <form class="ent-form spaced" method="post" action="{% url 'company:shipment_action' shipment.pk %}">{% csrf_token %}
+    <input type="hidden" name="action" value="ajouter">
+    <fieldset class="ent-cases"><legend class="field-label">Colis prêts à ajouter</legend>
+      {% for p in free_parcels %}<label><input type="checkbox" name="parcels" value="{{ p.pk }}"> {{ p.number }} · {{ p.supplier.get_full_name|default:p.supplier.phone }} · {{ p.weight_kg }} kg</label>{% endfor %}
+    </fieldset>
+    <button class="btn" type="submit">Ajouter à l’expédition</button>
+  </form>
+  {% elif shipment.status == "building" %}<p class="muted spaced">Aucun autre colis prêt pour l’instant.</p>{% endif %}
+</section>
+
+<div class="ent-deux spaced">
+  <section class="card ent-bloc">
+    <h2>Douane</h2>
+    {% if customs %}
+      <dl class="ent-chiffres">
+        <div><dt>Déclaration</dt><dd>{{ customs.reference }}</dd></div>
+        <div><dt>Droits et taxes payés</dt><dd>{{ customs.duties_xof|fcfa }}</dd></div>
+        <div><dt>Déclarée le</dt><dd>{{ customs.declared_at|date:"d/m/Y" }}</dd></div>
+      </dl>
+      {% if customs.document and perms.shipments.view_customsdeclaration %}<p><a class="link" href="{% url 'company:customs_document' shipment.pk %}">Voir le justificatif</a></p>{% endif %}
+    {% elif shipment.status == "arrived" or shipment.status == "in_customs" or shipment.status == "blocked" %}
+      <p class="muted">Enregistrez la déclaration avant de passer à « Dédouanée ».</p>
+    {% else %}<p class="muted">La déclaration se fait à l’arrivée au Burkina.</p>{% endif %}
+    {% if perms.shipments.change_shipment %}{% if shipment.status == "arrived" or shipment.status == "in_customs" or shipment.status == "blocked" %}
+      <form class="ent-form spaced" method="post" enctype="multipart/form-data" action="{% url 'company:shipment_action' shipment.pk %}">{% csrf_token %}
+        <input type="hidden" name="action" value="douane">
+        <label class="field-label" for="reference">Référence de la déclaration</label>
+        <input class="field" id="reference" name="reference" maxlength="80" value="{{ customs.reference|default:'' }}" required>
+        <label class="field-label" for="duties_xof">Droits et taxes payés (FCFA)</label>
+        <input class="field" id="duties_xof" name="duties_xof" inputmode="numeric" value="{{ customs.duties_xof|default_if_none:'' }}" required>
+        <label class="field-label" for="document">Justificatif (PDF ou photo, facultatif)</label>
+        <input class="field" id="document" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp">
+        <button class="btn" type="submit">Enregistrer la déclaration</button>
+      </form>
+    {% endif %}{% endif %}
+  </section>
+  <section class="card ent-bloc">
+    <h2>Historique</h2>
+    <ol class="ent-liste">{% for e in events %}<li><span>{{ e.get_to_status_display }}{% if e.note %} · {{ e.note }}{% endif %}</span><span class="muted">{{ e.created_at|date:"d/m/Y H:i" }}{% if e.by %} · {{ e.by.get_short_name }}{% endif %}</span></li>{% empty %}<li class="muted">Aucun changement.</li>{% endfor %}</ol>
+  </section>
+</div>
+{% endblock %}

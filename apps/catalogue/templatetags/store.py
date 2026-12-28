@@ -38,23 +38,15 @@ FALLBACK_ICON = "tag"
 ORDER_STEP_ICONS = {
     "pending_payment": "hourglass-half",
     "paid": "wallet",
-    "purchase_confirmed": "cart-shopping",
-    "shipped": "plane",
-    "arrived": "warehouse",
+    "processing": "plane",
+    "awaiting_delivery": "store",
     "delivered": "handshake",
 }
-# Pastilles de statut d'une commande : les étapes de la frise, plus les statuts détaillés.
+# Pastilles de statut d'une commande : les étapes de la frise, plus les autres statuts.
 ORDER_STATUS_ICONS = {
     **ORDER_STEP_ICONS,
     "draft": "receipt",
     "to_confirm": "clock",
-    "purchase_pending": "paper-plane",
-    "preparing": "box-open",
-    "in_transit": "plane",
-    "in_customs": "shield-halved",
-    "cleared": "check",
-    "awaiting_delivery": "store",
-    "out_for_delivery": "truck",
     "completed": "circle-check",
     "cancelled": "ban",
     "expired": "hourglass-half",

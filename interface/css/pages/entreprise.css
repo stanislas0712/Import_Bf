@@ -75,3 +75,14 @@
 .st-mis-refused, .st-mis-cancelled, .st-prix-refused { background: var(--surface-3); color: var(--text-3); }
 .ent-etapes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); }
 .ent-detail .st { margin-top: var(--sp-1); max-width: 100%; white-space: normal; }
+
+/* Lot 6 : expéditions, colis, livraisons */
+.st-exp-building, .st-liv-pending { background: var(--warning-soft); color: var(--warning); }
+.st-exp-shipped, .st-exp-in_transit, .st-exp-arrived, .st-exp-in_customs, .st-liv-in_progress { background: var(--brand-soft); color: var(--brand-text); }
+.st-exp-cleared, .st-exp-received, .st-colis-received, .st-liv-delivered { background: var(--success-soft); color: var(--success); }
+.st-exp-blocked, .st-colis-missing, .st-liv-failed { background: var(--danger-soft); color: var(--danger); }
+.st-colis-packed { background: var(--surface-3); color: var(--text-2); }
+.ent-cases { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ent-cases label { display: flex; gap: var(--sp-2); align-items: center; }
+.ent-option-dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+.ent-livraison + .ent-livraison { border-top: 1px solid var(--line); padding-top: var(--sp-3); }

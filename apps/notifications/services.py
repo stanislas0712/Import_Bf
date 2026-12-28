@@ -12,13 +12,7 @@ from .models import SmsLog
 # SMS envoyé au client à chaque étape clé de sa commande (paiement unique, § 9 du cahier).
 ORDER_MESSAGES = {
     "paid": "paiement de {total} reçu pour la commande {number}. Nous lançons l'achat en Chine.",
-    "purchase_confirmed": "commande {number} achetée en Chine. Nous vous prévenons dès l'expédition.",
-    "shipped": "commande {number} expédiée vers le Burkina.",
-    "in_transit": "commande {number} en transit vers le Burkina.",
-    "arrived": (
-        "commande {number} arrivée au Burkina, en dédouanement. Nous vous prévenons quand elle est prête."
-    ),
-    "out_for_delivery": "commande {number} en cours de livraison. Code de remise à donner au livreur.",
+    "processing": "commande {number} : notre partenaire en Chine achète vos produits.",
     "delivered": "commande {number} livrée. Merci pour votre confiance !",
     "unavailable": "commande {number} : un produit n'est plus disponible en Chine. Nous vous appelons. {url}",
     "refunding": "commande {number} : remboursement en cours. Détails : {url}",
@@ -27,7 +21,7 @@ ORDER_MESSAGES = {
     "expired": "commande {number} expirée, faute de paiement dans le délai. Repassez-la depuis le catalogue.",
 }
 CANCELLED_AFTER_PAYMENT = "commande {number} annulée. Le montant payé vous est rendu. Détails : {url}"
-# Commande dédouanée et prête : envoyé avec le code de remise (voir send_handover_code).
+# Commande dédouanée et prête : envoyé avec le code de remise (voir send_delivery_code).
 READY = {
     "pickup": "commande {number} prête au retrait à l'agence de Ouagadougou.",
     "home": "commande {number} prête, nous vous la livrons bientôt.",
@@ -76,11 +70,16 @@ def order_message(order, status) -> str | None:
     return f"{settings.SITE_NAME} : {text}"
 
 
-def send_handover_code(order, code: str) -> SmsLog:
-    """Commande arrivée + code de remise. Toujours envoyé, même si le client a coupé les SMS."""
-    message = (
-        f"{order_message(order, 'awaiting_delivery')} Code de remise : {code}, à donner contre votre colis."
-    )
+def send_delivery_code(delivery, code: str) -> SmsLog:
+    """Livraison prête + son code de remise. Toujours envoyé, même si le client a coupé les SMS.
+
+    Une commande remise en plusieurs fois reçoit un code par livraison (RG-LIV-01).
+    """
+    order = delivery.order
+    # Remise en plusieurs fois : le SMS dit de quelle livraison il s'agit.
+    part = "" if order.deliveries.count() == 1 else f" en partie (livraison {delivery.number})"
+    ready = order_message(order, "awaiting_delivery").rstrip(".")
+    message = f"{ready}{part}. Code de remise : {code}, à donner contre vos articles."
     return queue_sms(
         order.client.phone,
         message,

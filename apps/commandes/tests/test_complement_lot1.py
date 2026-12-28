@@ -43,17 +43,16 @@ def _at(order, status):
 # --- Statuts et transitions -----------------------------------------------------------------
 
 
-def test_customs_steps_come_before_the_handover_code(paid_order, monkeypatch):  # noqa: F811
+def test_no_handover_code_is_sent_at_order_level(paid_order, monkeypatch):  # noqa: F811
+    """E3 / RG-LIV-01 : le dédouanement suit l'expédition (apps/expeditions) ; le code de remise
+    part avec chaque livraison, plus avec le statut de la commande."""
     sent = []
-    monkeypatch.setattr("apps.commandes.remise.send_code", lambda order, by=None: sent.append(order.status))
-    current = _at(paid_order, S.SHIPPED)
-    with pytest.raises(services.OrderError, match="Passage impossible"):
-        services.change_status(current, S.OUT_FOR_DELIVERY)
-    for status in (S.ARRIVED, S.IN_CUSTOMS, S.CLEARED):
-        services.change_status(current, status)
-        assert sent == []  # pas de code tant que la marchandise n'est pas dédouanée et prête
+    monkeypatch.setattr(
+        "apps.notifications.services.send_delivery_code", lambda delivery, code: sent.append(code)
+    )
+    current = _at(paid_order, S.PROCESSING)
     services.change_status(current, S.AWAITING_DELIVERY)
-    assert sent == [S.AWAITING_DELIVERY]
+    assert sent == []
 
 
 @pytest.mark.parametrize(
@@ -61,7 +60,7 @@ def test_customs_steps_come_before_the_handover_code(paid_order, monkeypatch):  
     [
         (S.PAID, S.COMPLETED),  # pas de raccourci jusqu'à « Terminée »
         (S.PAID, S.CANCELLED),  # une commande payée se rembourse, elle ne s'annule pas
-        (S.ARRIVED, S.AWAITING_DELIVERY),  # le dédouanement ne se saute pas
+        (S.PAID, S.AWAITING_DELIVERY),  # pas de livraison sans achat ni réception
         (S.REFUNDED, S.PAID),
     ],
 )
@@ -71,18 +70,12 @@ def test_forbidden_transitions(paid_order, start, target):  # noqa: F811
 
 
 def test_unavailable_product_can_be_retried_or_refunded(paid_order):  # noqa: F811
-    current = _at(paid_order, S.PURCHASE_PENDING)
+    current = _at(paid_order, S.PROCESSING)
     services.change_status(current, S.UNAVAILABLE)
-    services.change_status(current, S.PURCHASE_PENDING)  # autre fournisseur trouvé
+    services.change_status(current, S.PROCESSING)  # autre fournisseur trouvé
     services.change_status(current, S.UNAVAILABLE)
     services.change_status(current, S.REFUNDING)
     assert current.status == S.REFUNDING
-
-
-def test_failed_delivery_goes_back_to_the_agency(paid_order):  # noqa: F811
-    current = _at(paid_order, S.OUT_FOR_DELIVERY)
-    services.change_status(current, S.AWAITING_DELIVERY)
-    assert current.status == S.AWAITING_DELIVERY
 
 
 def test_refunded_cannot_be_set_by_hand_in_admin(client, paid_order):  # noqa: F811
@@ -90,7 +83,9 @@ def test_refunded_cannot_be_set_by_hand_in_admin(client, paid_order):  # noqa: F
     actions = {
         name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
     }
-    assert "to_refunded" not in actions and "to_in_customs" in actions and "to_awaiting_delivery" in actions
+    # E3 : traitement, attente de livraison et remise suivent les missions, colis et codes.
+    assert {"to_refunded", "to_processing", "to_awaiting_delivery", "to_delivered"}.isdisjoint(actions)
+    assert "to_completed" in actions
 
 
 # --- Remboursements et avoirs ----------------------------------------------------------------

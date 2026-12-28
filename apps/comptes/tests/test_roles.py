@@ -35,10 +35,15 @@ def test_demoting_an_admin_removes_every_right():
 
 @pytest.mark.django_db
 def test_manager_rights():
-    """Fonction « Commandes » : suit les commandes, remet au client ; ni argent, ni journal, ni fiches."""
+    """Fonction « Commandes » : suit les commandes et voit les livraisons ; ni argent, ni journal, ni fiches.
+
+    Lot 6 (matrice du cahier v2, logistique en lecture) : la remise au client revient à la Logistique.
+    """
     manager = entreprise("+22670977003", COMMANDES)
-    assert manager.has_perm("orders.view_order") and manager.has_perm("orders.peut_remettre")
+    assert manager.has_perm("orders.view_order") and manager.has_perm("shipments.view_delivery")
     for perm in (
+        "orders.peut_remettre",
+        "shipments.change_delivery",
         "payments.view_payment",
         "payments.peut_rembourser",
         "audit.view_auditlog",
@@ -56,7 +61,8 @@ def test_manager_in_the_admin_sees_orders_not_money(client):
     actions = {
         name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
     }
-    assert "to_shipped" in actions and "cancel_and_refund" not in actions
+    # E3 (lot 6) : les étapes logistiques passent par les expéditions ; il reste « Terminée ».
+    assert "to_completed" in actions and "cancel_and_refund" not in actions
     assert client.get("/admin/payments/payment/").status_code == 403
     assert client.get("/admin/payments/manualoperation/").status_code == 403
     assert client.get("/admin/accounts/user/").status_code == 403

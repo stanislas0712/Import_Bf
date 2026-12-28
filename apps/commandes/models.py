@@ -76,16 +76,10 @@ class Order(models.Model):
         TO_CONFIRM = "to_confirm", _("En attente de confirmation")
         PENDING_PAYMENT = "pending_payment", _("En attente de paiement")
         PAID = "paid", _("Payée")
-        PURCHASE_PENDING = "purchase_pending", _("Achat en attente")
-        PURCHASE_CONFIRMED = "purchase_confirmed", _("Achat confirmé")
-        PREPARING = "preparing", _("En préparation")
-        SHIPPED = "shipped", _("Expédiée")
-        IN_TRANSIT = "in_transit", _("En transit")
-        ARRIVED = "arrived", _("Arrivée au Burkina Faso")
-        IN_CUSTOMS = "in_customs", _("En cours de dédouanement")
-        CLEARED = "cleared", _("Dédouanée")
+        # Achat, colis, expédition et douane : suivis par la mission et l'expédition (§ 6, E3).
+        PROCESSING = "processing", _("En traitement")
+        # Tous les articles non annulés sont réceptionnés (RG-CMD-04).
         AWAITING_DELIVERY = "awaiting_delivery", _("En attente de livraison")
-        OUT_FOR_DELIVERY = "out_for_delivery", _("En cours de livraison")
         DELIVERED = "delivered", _("Livrée")
         COMPLETED = "completed", _("Terminée")
         CANCELLED = "cancelled", _("Annulée")
@@ -95,6 +89,19 @@ class Order(models.Model):
         REFUNDING = "refunding", _("En remboursement")
         REFUNDED = "refunded", _("Remboursée")
         UNAVAILABLE = "unavailable", _("Produit indisponible")
+
+    # Statuts d'avant le lot 6 (cahier v2, E3) : gardés pour lire l'historique, jamais réutilisés.
+    LEGACY_STATUSES = [
+        ("purchase_pending", _("Achat en attente")),
+        ("purchase_confirmed", _("Achat confirmé")),
+        ("preparing", _("En préparation")),
+        ("shipped", _("Expédiée")),
+        ("in_transit", _("En transit")),
+        ("arrived", _("Arrivée au Burkina Faso")),
+        ("in_customs", _("En cours de dédouanement")),
+        ("cleared", _("Dédouanée")),
+        ("out_for_delivery", _("En cours de livraison")),
+    ]
 
     class Delivery(models.TextChoices):
         PICKUP = "pickup", _("Retrait à l’agence (Ouagadougou)")
@@ -224,8 +231,10 @@ class OrderItem(models.Model):
 
 class OrderStatusLog(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="status_logs")
-    from_status = models.CharField(max_length=20, choices=Order.Status.choices, blank=True)
-    to_status = models.CharField(max_length=20, choices=Order.Status.choices)
+    from_status = models.CharField(
+        max_length=20, choices=Order.Status.choices + Order.LEGACY_STATUSES, blank=True
+    )
+    to_status = models.CharField(max_length=20, choices=Order.Status.choices + Order.LEGACY_STATUSES)
     changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
@@ -239,35 +248,6 @@ class OrderStatusLog(models.Model):
 
     def __str__(self):
         return f"{self.order} : {self.from_status or '—'} → {self.to_status}"
-
-
-class HandoverCode(models.Model):
-    """Code de remise d'une commande (voir remise.py). Seul le haché est stocké."""
-
-    order = models.OneToOneField(
-        Order, verbose_name=_("commande"), on_delete=models.CASCADE, related_name="handover_code"
-    )
-    code_hash = models.CharField(max_length=128)
-    expires_at = models.DateTimeField(_("expire le"))
-    attempts = models.PositiveSmallIntegerField(_("essais"), default=0)
-    created_at = models.DateTimeField(_("créé le"), auto_now_add=True)
-
-    class Meta:
-        verbose_name = _("code de remise")
-        verbose_name_plural = _("codes de remise")
-
-    def __str__(self):
-        return f"Code de remise {self.order}"
-
-    @property
-    def is_expired(self):
-        return self.expires_at <= timezone.now()
-
-    @property
-    def is_blocked(self):
-        from .remise import MAX_ATTEMPTS
-
-        return self.attempts >= MAX_ATTEMPTS
 
 
 class InvoiceCounter(models.Model):

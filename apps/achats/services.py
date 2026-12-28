@@ -47,7 +47,7 @@ INACTIVE = (S.REFUSED, S.CANCELLED)
 # Achat fait : la ligne de commande est couverte (achetée ou en rupture).
 BOUGHT = (S.PURCHASED, S.PREPARING, S.HANDED_OVER, S.CLOSED)
 # Commandes payées, seules à pouvoir entrer dans une mission (RG-CMD-02).
-PAID_ORDER_STATUSES = (OS.PAID, OS.PURCHASE_PENDING)
+PAID_ORDER_STATUSES = (OS.PAID, OS.PROCESSING)
 DEFAULT_TOLERANCE = Decimal("0.03")
 MAX_PROOF_BYTES = {PurchaseProof.Kind.VIDEO: 50 * 1024 * 1024}
 MAX_PROOF_BYTES_DEFAULT = 10 * 1024 * 1024
@@ -260,7 +260,7 @@ def accept_mission(mission, supplier):
     _own(mission, supplier)
     _set_status(mission, S.ACCEPTED, supplier)
     for order in _orders_of(mission).select_for_update().filter(status=OS.PAID):
-        orders.change_status(order, OS.PURCHASE_PENDING, note=f"Mission {mission.number} acceptée")
+        orders.change_status(order, OS.PROCESSING, note=f"Mission {mission.number} acceptée")
     return mission
 
 
@@ -293,9 +293,9 @@ def cancel_mission(mission, by, reason):
     _set_status(mission, S.CANCELLED, by, mission.reason)
     if was_accepted:
         # Les commandes qui n'ont plus d'autre mission en cours redeviennent « Payée ».
-        for order in _orders_of(mission).select_for_update().filter(status=OS.PURCHASE_PENDING):
+        for order in _orders_of(mission).select_for_update().filter(status=OS.PROCESSING):
             other = MissionAllocation.objects.filter(
-                order_item__order=order, mission_line__mission__status=S.ACCEPTED
+                order_item__order=order, mission_line__mission__status__in=(S.ACCEPTED, *BOUGHT)
             ).exclude(mission_line__mission=mission)
             if not other.exists():
                 orders.change_status(order, OS.PAID, by=by, note=f"Mission {mission.number} annulée")
@@ -445,13 +445,12 @@ def _covered(order) -> bool:
 
 def _refresh_order(order, mission):
     order = Order.objects.select_for_update().get(pk=order.pk)
-    if order.status != OS.PURCHASE_PENDING or not _covered(order):
+    if order.status != OS.PROCESSING or not _covered(order):
         return
+    # Achat fait en partie : la commande reste « En traitement » ; la suite passe par les colis.
     missing = sum(case.quantity for case in StockoutCase.objects.filter(order_item__order=order))
     if missing >= sum(item.quantity for item in order.items.all()):
         orders.change_status(order, OS.UNAVAILABLE, note=f"Mission {mission.number} : aucun article acheté")
-    else:
-        orders.change_status(order, OS.PURCHASE_CONFIRMED, note=f"Mission {mission.number}")
 
 
 def _tell_client_about_stockouts(cases):

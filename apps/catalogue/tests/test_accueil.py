@@ -39,7 +39,7 @@ def _delivered_order(client_user, days):
     paid = timezone.now() - timedelta(days=days + 5)
     for status, at in (
         (Order.Status.PAID, paid),
-        (Order.Status.ARRIVED, paid + timedelta(days=days)),
+        (Order.Status.AWAITING_DELIVERY, paid + timedelta(days=days)),
     ):
         log = OrderStatusLog.objects.create(order=order, to_status=status)
         OrderStatusLog.objects.filter(pk=log.pk).update(created_at=at)

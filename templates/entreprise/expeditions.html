@@ -1,0 +1,60 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Expéditions{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Expéditions</h1><p class="muted note">Une expédition regroupe des colis de plusieurs fournisseurs et commandes, par avion ou par bateau. Elle avance jusqu’à la réception à Ouagadougou, où chaque colis est compté.</p></div>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Colis prêts</h2>
+    <ul class="ent-liste">{% for p in free_parcels %}<li><span>{{ p.number }} · {{ p.supplier.get_full_name|default:p.supplier.phone }}</span><span class="muted">{{ p.weight_kg }} kg</span></li>{% empty %}<li class="muted">Aucun colis en attente d’expédition. Les fournisseurs les préparent depuis leurs missions achetées.</li>{% endfor %}</ul>
+  </section>
+  {% if perms.shipments.add_shipment %}
+  <section class="card ent-bloc">
+    <h2>Nouvelle expédition</h2>
+    <form class="ent-form" method="post" action="{% url 'company:shipment_create' %}">{% csrf_token %}
+      <label class="field-label" for="mode">Transport</label>
+      <select class="field" id="mode" name="mode">{% for value, label in modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label class="field-label" for="carrier">Transporteur (facultatif)</label>
+      <input class="field" id="carrier" name="carrier" maxlength="120">
+      <label class="field-label" for="tracking">Référence de suivi (facultatif)</label>
+      <input class="field" id="tracking" name="tracking" maxlength="120">
+      <button class="btn btn-primary" type="submit">Créer l’expédition</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+<section class="card esp-liste spaced" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Expéditions</h2>
+    <form class="ent-filtres" method="get">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value=""{% if not status %} selected{% endif %}>Tous les statuts</option>
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Expédition</th><th>Transport</th><th>Colis</th><th>Expédiée le</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for s in page %}
+        <tr>
+          <td class="name"><a href="{% url 'company:shipment' s.pk %}">{{ s.number }}</a>{% if s.tracking %}<div class="muted">{{ s.tracking }}</div>{% endif %}</td>
+          <td data-label="Transport">{{ s.get_mode_display }}{% if s.carrier %} · {{ s.carrier }}{% endif %}</td>
+          <td data-label="Colis">{{ s.parcels.all|length }}</td>
+          <td data-label="Expédiée le">{{ s.shipped_at|date:"d/m/Y"|default:"—" }}</td>
+          <td data-label="Statut"><span class="st st-exp-{{ s.status }}">{{ s.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:shipment' s.pk %}" aria-label="Ouvrir l’expédition {{ s.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="vide-cellule">{% if status %}Aucune expédition ne correspond. <a class="link" href="?">Effacer le filtre</a>{% else %}Aucune expédition pour l’instant. Créez-en une quand des colis sont prêts.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% include "entreprise/_pages.html" %}
+  </div>
+</section>
+{% endblock %}

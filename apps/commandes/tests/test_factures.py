@@ -120,21 +120,10 @@ def test_invoices_are_read_only_in_admin(client, paid_order):  # noqa: F811
 
 def test_lifecycle_follows_the_specification(shopper):  # noqa: F811
     current = _new_order(shopper)
-    for status in (
-        S.PAID,
-        S.PURCHASE_PENDING,
-        S.PURCHASE_CONFIRMED,
-        S.PREPARING,
-        S.SHIPPED,
-        S.IN_TRANSIT,
-        S.ARRIVED,
-        S.IN_CUSTOMS,
-        S.CLEARED,
-        S.AWAITING_DELIVERY,
-        S.OUT_FOR_DELIVERY,
-    ):
+    # E3 (cahier v2, § 6) : le détail achat, transport et douane suit la mission et l'expédition.
+    for status in (S.PAID, S.PROCESSING, S.AWAITING_DELIVERY):
         services.change_status(current, status)
-    assert current.status == S.OUT_FOR_DELIVERY
+    assert current.status == S.AWAITING_DELIVERY
     with pytest.raises(services.OrderError, match="code de remise"):
         services.change_status(current, S.DELIVERED)
 
@@ -142,9 +131,9 @@ def test_lifecycle_follows_the_specification(shopper):  # noqa: F811
 @pytest.mark.parametrize(
     ("start", "target"),
     [
-        (S.PENDING_PAYMENT, S.SHIPPED),  # pas d'expédition sans paiement
-        (S.PURCHASE_CONFIRMED, S.CANCELLED),  # achat fait : remboursement, pas d'annulation simple
-        (S.SHIPPED, S.PAID),  # pas de retour en arrière
+        (S.PENDING_PAYMENT, S.PROCESSING),  # pas d'achat sans paiement
+        (S.PROCESSING, S.CANCELLED),  # achat lancé : remboursement, pas d'annulation simple
+        (S.AWAITING_DELIVERY, S.PAID),  # pas de retour en arrière
         (S.CANCELLED, S.PENDING_PAYMENT),
     ],
 )

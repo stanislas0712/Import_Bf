@@ -9,6 +9,8 @@
   {% if perms.catalog.view_product %}<a href="{% url 'company:products' %}"{% if here == "products" or here == "product" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>Fiches</span></a>{% endif %}
   {% if perms.orders.view_quotation %}<a href="{% url 'company:quotations' %}"{% if here == "quotations" or here == "quotation" %} aria-current="page"{% endif %}>{% icon "receipt" %}<span>Devis</span></a>{% endif %}
   {% if perms.purchase_missions.view_purchasemission %}<a href="{% url 'company:missions' %}"{% if here == "missions" or here == "mission" %} aria-current="page"{% endif %}>{% icon "cart-shopping" %}<span>Missions d’achat</span></a>{% endif %}
+  {% if perms.shipments.view_shipment %}<a href="{% url 'company:shipments' %}"{% if here == "shipments" or here == "shipment" %} aria-current="page"{% endif %}>{% icon "plane" %}<span>Expéditions</span></a>{% endif %}
+  {% if perms.shipments.view_delivery %}<a href="{% url 'company:deliveries' %}"{% if here == "deliveries" or here == "order_deliveries" %} aria-current="page"{% endif %}>{% icon "truck" %}<span>Livraisons</span></a>{% endif %}
   {% if perms.backoffice.view_pricingsettings %}<a href="{% url 'company:pricing' %}"{% if here == "pricing" or here == "simulation" %} aria-current="page"{% endif %}>{% icon "percent" %}<span>Prix et paramètres</span></a>{% endif %}
   {# Saisie directe par l'équipe : même condition que apps/gestionnaire (manager_required). #}
   {% if user.role == "manager" and perms.catalog.change_product %}<a href="{% url 'manager:dashboard' %}">{% icon "tags" %}<span>Mes saisies</span></a>{% endif %}

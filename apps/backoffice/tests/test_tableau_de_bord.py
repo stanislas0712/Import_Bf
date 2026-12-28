@@ -28,8 +28,8 @@ def _order(client_user, status, total):
 def orders(db):
     shopper = User.objects.create_user(phone="+22670888001")
     _order(shopper, Order.Status.PENDING_PAYMENT, 10_000)  # en attente de paiement
-    _order(shopper, Order.Status.SHIPPED, 20_000)  # payée, pas encore livrée
-    _order(shopper, Order.Status.ARRIVED, 30_000)  # payée, pas encore livrée
+    _order(shopper, Order.Status.PROCESSING, 20_000)  # payée, pas encore livrée
+    _order(shopper, Order.Status.AWAITING_DELIVERY, 30_000)  # payée, pas encore livrée
     _order(shopper, Order.Status.DELIVERED, 40_000)  # payée et livrée
     _order(shopper, Order.Status.CANCELLED, 50_000)  # exclue
 
