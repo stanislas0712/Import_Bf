@@ -86,3 +86,132 @@
 .ent-cases label { display: flex; gap: var(--sp-2); align-items: center; }
 .ent-option-dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
 .ent-livraison + .ent-livraison { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+
+/* --- Refonte A : accueil fournisseur, mission, tableau de bord (maquettes A1 à A4) --- */
+.esp-nav a, .ra-aller { position: relative; } /* le texte sr-only reste dans le menu défilant */
+.esp-pastille { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--text); color: var(--surface); font-size: var(--fs-xs); font-weight: var(--fw-bold); display: inline-grid; place-items: center; }
+.esp-nav a[aria-current="page"] .esp-pastille { background: var(--brand-text); }
+
+.ra-titre { font-size: var(--fs-lg); margin: var(--sp-6) 0 var(--sp-3); }
+.ra-entete { align-items: flex-start; }
+.ra-entete .page-title { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-1); }
+.ra-entete .actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: flex-start; }
+.ra-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-4) 0; color: var(--text-2); }
+.ra-meta b { color: var(--text); }
+
+/* Pastilles d'état : couleur ET libellé, jamais la couleur seule. */
+.ra-etat { display: inline-block; padding: 3px 10px; border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: var(--fw-semibold); line-height: 1.4; white-space: nowrap; }
+.ra-ok { background: var(--success-soft); color: var(--success); }
+.ra-attention { background: var(--warning-soft); color: var(--warning); }
+.ra-info { background: var(--info-soft); color: var(--info); }
+.ra-alerte { background: var(--danger-soft); color: var(--danger); }
+.ra-neutre { background: var(--surface-3); color: var(--text-2); }
+.ra-commandes { display: block; white-space: nowrap; }
+.ra-entete .btn-primary:disabled, .ra-pied .btn-primary:disabled { background: var(--surface-3); color: var(--text-3); border-color: transparent; opacity: 1; cursor: not-allowed; }
+.ra-hausse { color: var(--warning); font-weight: var(--fw-semibold); font-size: var(--fs-sm); }
+
+.ra-carte { padding: 0; overflow: hidden; }
+.ra-table { width: 100%; border-collapse: collapse; }
+.ra-table td { padding: var(--sp-4) var(--sp-3); }
+.ra-table th.num, .ra-table td.num { text-align: right; }
+.ra-table tr:last-child td { border-bottom: 0; }
+.ra-table .ra-tache a { color: var(--text); font-weight: var(--fw-semibold); }
+.ra-table .ra-action { text-align: right; }
+.ra-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ra-a-valider td { background: var(--warning-soft); }
+.ra-article { display: flex; align-items: center; gap: var(--sp-3); }
+.ra-article img, .ra-vignette { width: 44px; height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line); object-fit: cover; flex: none; }
+.ra-vignette { display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); }
+.ra-prix { display: grid; gap: 4px; }
+.ra-ligne { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+.ra-prix .field { width: 8em; }
+.ra-qte { width: 6em; text-align: right; }
+.ra-modifier summary { cursor: pointer; color: var(--brand-text); font-size: var(--fs-sm); margin-top: 4px; }
+.ra-fichier { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); }
+.ra-fichier { min-width: 0; }
+.ra-fichier input[type="file"] { max-width: min(220px, 100%); min-width: 0; font-size: var(--fs-sm); }
+.ra-fichier select { width: auto; }
+
+.ra-stats { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); list-style: none; padding: var(--sp-5) 0 0; margin: var(--sp-6) 0 0; border-top: 1px solid var(--line); color: var(--text-2); }
+.ra-stats b { font-size: var(--fs-xl); color: var(--text); margin-right: 6px; }
+
+/* Frise des étapes : barre pleine pour une étape franchie, libellé gras pour l'étape en cours. */
+.ra-frise { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--sp-3); list-style: none; padding: 0; margin: var(--sp-4) 0 var(--sp-5); }
+.ra-frise li { border-top: 4px solid var(--line); padding-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-3); }
+.ra-frise li.fait { border-color: var(--success); color: var(--text-2); }
+.ra-frise li.actuelle { color: var(--text); font-weight: var(--fw-bold); }
+
+.ra-bandeau { background: var(--warning-soft); color: var(--text); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-5); }
+.ra-bandeau b { color: var(--warning); }
+.ra-bandeau.ra-alerte b { color: var(--danger); }
+
+.ra-etape { margin-top: var(--sp-6); min-width: 0; }
+.ra-etape h2 { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--fs-lg); margin: 0 0 var(--sp-1); }
+.ra-etape > .muted { margin: 0 0 var(--sp-3); }
+.ra-num { width: 30px; height: 30px; border-radius: 50%; background: var(--text); color: var(--surface); display: inline-grid; place-items: center; font-size: var(--fs-sm); flex: none; }
+.ra-compteur { font-size: var(--fs-sm); font-weight: var(--fw-semibold); padding: 3px 10px; border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning); }
+.ra-compteur.ra-ok { background: var(--success-soft); color: var(--success); }
+.ra-compteur.ra-info { background: var(--info-soft); color: var(--info); }
+.ra-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 0 var(--sp-6); align-items: start; }
+.ra-pied { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-3); }
+.ra-pied .help { margin: 0; flex: 1 1 240px; }
+
+/* Tableau de bord et mission entreprise : colonne principale + encarts à droite. */
+.ra-tdb, .ra-mission { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: var(--sp-8); align-items: start; }
+.ra-principal { min-width: 0; }
+.ra-cote { display: grid; gap: var(--sp-6); margin-top: var(--sp-6); }
+.ra-encart h2 { font-size: var(--fs-lg); margin: 0 0 var(--sp-2); }
+.ra-gros { font-size: var(--fs-2xl); font-weight: var(--fw-bold); margin: 0; line-height: var(--lh-tight); }
+.ra-chiffres { margin: var(--sp-2) 0 0; }
+.ra-chiffres div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.ra-chiffres dt { color: var(--text-2); }
+.ra-chiffres dd { margin: 0; font-weight: var(--fw-semibold); white-space: nowrap; }
+.ra-alertes, .ra-preuves { list-style: none; padding: 0; margin: 0; display: grid; }
+.ra-alertes li { padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+.ra-preuves li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.ra-preuves .icon { color: var(--text-3); margin-top: 2px; }
+.ra-valider { border: 1px solid var(--warning); border-radius: var(--radius-lg); padding: var(--sp-4); background: var(--surface); }
+.ra-valider h2 { margin-top: var(--sp-2); }
+.ra-valider .ra-ligne .btn-primary { flex: 1; }
+.ra-annuler { position: relative; }
+.ra-annuler summary { list-style: none; cursor: pointer; }
+.ra-annuler summary::-webkit-details-marker { display: none; }
+.ra-annuler[open] form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: min(320px, 90vw); padding: var(--sp-4); box-shadow: var(--shadow-lg); }
+.ra-plus { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
+
+.ra-file { list-style: none; padding: 0; margin: 0; }
+.ra-file li { display: grid; grid-template-columns: 3ch minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-4); padding: var(--sp-4) var(--sp-5); border-bottom: 1px solid var(--line); }
+.ra-file li:last-child { border-bottom: 0; }
+.ra-file .ra-nombre { font-size: var(--fs-xl); text-align: right; font-variant-numeric: tabular-nums; }
+.ra-file .ra-libelle { font-weight: var(--fw-semibold); }
+.ra-file .ra-etat { grid-column: 3; }
+.ra-file .ra-aller { grid-column: 4; display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-weight: var(--fw-semibold); min-height: var(--tap); }
+.ra-file li.ra-zero { color: var(--text-3); padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
+.ra-file li.ra-zero .ra-nombre { font-size: var(--fs-md); }
+.ra-file li.ra-zero .ra-nombre, .ra-file li.ra-zero .ra-libelle { font-weight: var(--fw-regular); color: var(--text-3); }
+.ra-file li.ra-zero .ra-aller { color: var(--text-2); font-weight: var(--fw-regular); }
+
+@media (max-width: 1100px) {
+  .ra-tdb, .ra-mission { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 640px) {
+  .ra-frise { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ra-frise li { border-top: 0; border-left: 4px solid var(--line); padding: 2px 0 2px var(--sp-2); }
+  .ra-file li { grid-template-columns: 3ch minmax(0, 1fr) auto; padding: var(--sp-3); gap: var(--sp-2) var(--sp-3); }
+  .ra-file .ra-etat { grid-column: 2; grid-row: 2; justify-self: start; }
+  .ra-file .ra-aller { grid-column: 3; grid-row: 1 / span 2; }
+  .ra-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ra-table tr { display: grid; gap: 6px; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--line); }
+  .ra-table tr:last-child { border-bottom: 0; }
+  .ra-table td { display: block; padding: 0; border: 0; text-align: left; }
+  .ra-table th.num, .ra-table td.num, .ra-table .ra-action { text-align: left; }
+  .ra-table td[data-label] { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+  .ra-table td[data-label]::before { content: attr(data-label); float: left; margin-right: var(--sp-3); color: var(--text-2); font-size: var(--fs-sm); text-align: left; }
+  .ra-table td[data-label] > form, .ra-table td[data-label] > details { clear: both; text-align: left; padding-top: 4px; }
+  .ra-table td[data-label] .ra-prix .field { width: 100%; }
+  .ra-commandes { display: inline-block; margin-left: var(--sp-2); }
+  .ra-a-valider { background: var(--warning-soft); }
+  .ra-table .ra-action .btn { width: 100%; }
+  .ra-entete .actions, .ra-entete .actions .btn, .ra-entete .actions form { width: 100%; }
+  .ra-annuler[open] form { position: static; width: 100%; margin-top: var(--sp-2); }
+}

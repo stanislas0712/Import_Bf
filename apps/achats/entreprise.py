@@ -17,6 +17,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from apps.backoffice.models import ExchangeRate
 from apps.commandes.models import SalesBatch
 from apps.comptes.acces import company_required
 
@@ -132,13 +133,23 @@ def mission_detail(request, pk):
     lines = list(
         mission.lines.select_related("product", "variant").prefetch_related("allocations__order_item__order")
     )
+    rate = ExchangeRate.current()
+    for line in lines:
+        line.gap = services.price_gap(line, rate)
+        line.price_ok = services.line_price_ok(line)
+    proofs = list(mission.proofs.all())
     return render(
         request,
         "entreprise/mission.html",
         {
             "mission": mission,
             "lines": lines,
-            "proofs": mission.proofs.all(),
+            "to_review": [line for line in lines if line.price_review == MissionLine.PriceReview.PENDING],
+            "proofs": proofs,
+            "invoices": [p for p in proofs if p.kind == PurchaseProof.Kind.INVOICE],
+            "media": [p for p in proofs if p.kind != PurchaseProof.Kind.INVOICE],
+            "check": services.purchase_checklist(mission, lines),
+            "frieze": services.frieze(mission),
             "events": mission.events.select_related("by"),
             "stockouts": StockoutCase.objects.filter(mission_line__mission=mission).select_related(
                 "order_item__order"

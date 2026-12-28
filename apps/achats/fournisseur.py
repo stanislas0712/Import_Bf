@@ -41,15 +41,25 @@ def missions(request):
 @supplier_required
 def mission_detail(request, pk):
     mission = _mine(request, pk)
+    lines = list(mission.lines.select_related("product").prefetch_related("product__images"))
+    tolerance = services.tolerance()
+    for line in lines:
+        line.price_ok = services.line_price_ok(line)
+        line.ceiling = line.reference_price_cny * (1 + tolerance)
+    proofs = list(mission.proofs.all())
     return render(
         request,
         "fournisseur/mission.html",
         {
             "mission": mission,
-            "lines": mission.lines.all(),
-            "proofs": mission.proofs.all(),
+            "lines": lines,
+            "proofs": proofs,
+            "invoices": [p for p in proofs if p.kind == PurchaseProof.Kind.INVOICE],
+            "media": [p for p in proofs if p.kind != PurchaseProof.Kind.INVOICE],
             "proof_kinds": PurchaseProof.Kind.choices,
-            "tolerance": services.tolerance(),
+            "tolerance": tolerance,
+            "check": services.purchase_checklist(mission, lines),
+            "frieze": services.frieze(mission),
         },
     )
 

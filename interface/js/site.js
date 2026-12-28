@@ -91,3 +91,31 @@ if (header) {
   }, { passive: true });
   update();
 }
+
+// Mission d'achat (fournisseur) : « Confirmer l'achat » suit les quantités saisies. Une pièce
+// achetée demande un prix accepté et les deux preuves ; 0 pour un article introuvable n'en
+// demande pas. Sans JavaScript, le serveur a déjà calculé l'état pour les quantités par défaut,
+// et il revérifie tout à l'envoi.
+document.querySelectorAll("form[data-achat]").forEach((form) => {
+  const buttons = document.querySelectorAll(`button[form="${form.id}"]`);
+  const hint = document.getElementById(`${form.id}-aide`);
+  const inputs = document.querySelectorAll(`input[form="${form.id}"][data-prix-ok]`);
+  if (!buttons.length || !inputs.length) return;
+  const proofs = form.dataset.preuves === "1";
+  const update = () => {
+    let bought = false;
+    let blocked = false;
+    inputs.forEach((input) => {
+      const qty = Number.parseInt(input.value, 10) || 0;
+      if (qty > 0) {
+        bought = true;
+        if (input.dataset.prixOk !== "1") blocked = true;
+      }
+    });
+    if (bought && !proofs) blocked = true;
+    buttons.forEach((button) => { button.disabled = blocked; });
+    if (hint) hint.hidden = !blocked;
+  };
+  inputs.forEach((input) => input.addEventListener("input", update));
+  update();
+});

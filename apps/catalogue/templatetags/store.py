@@ -146,6 +146,27 @@ def pct(value):
 
 
 @register.filter
+def ecart(value):
+    """Écart signé à une décimale : 0.04827 → « +4,8 % » ; -0.02 → « −2 % »."""
+    if value in (None, ""):
+        return "—"
+    percent = (Decimal(str(value)) * 100).quantize(Decimal("0.1"))
+    sign = "+" if percent > 0 else ("\u2212" if percent < 0 else "")
+    text = format(abs(percent).normalize(), "f").replace(".", ",")
+    return f"{sign}{text}\u00a0%"
+
+
+@register.filter
+def yuan(value):
+    """Montant en yuans, au centime, virgule décimale : 152 → « ¥ 152,00 »."""
+    if value in (None, ""):
+        return "—"
+    amount = Decimal(str(value)).quantize(Decimal("0.01"))
+    sign = "\u2212" if amount < 0 else ""
+    return f"{sign}¥\u00a0{format(abs(amount), 'f').replace('.', ',')}"
+
+
+@register.filter
 def fr_typo(value):
     """Typographie française : espaces insécables, apostrophe ’, tiret – des intervalles."""
     return formats.fr_typo(str(value)) if value not in (None, "") else value

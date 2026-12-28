@@ -145,9 +145,9 @@ def test_supplier_does_not_see_drafts(client, supplier, mission):
 def test_supplier_sees_his_mission_without_client_data(client, supplier, sent):
     """RG-MIS-01 / RG-ACC-02 : ni nom, ni téléphone, ni prix de vente du client."""
     client.force_login(supplier)
-    page = client.get(reverse("supplier:mission", args=[sent.pk])).content.decode()
+    page = client.get(reverse("supplier:mission", args=[sent.pk])).content.decode().replace("\xa0", " ")
     assert sent.number in page
-    assert "Emballage individuel" in page and "¥ 20" in page
+    assert "Emballage individuel" in page and "¥ 20,00" in page  # refonte A : prix au centime
     for secret in (
         "Ouédraogo",
         "Awa",

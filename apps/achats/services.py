@@ -583,3 +583,87 @@ def overdue_missions(today: date | None = None):
     return PurchaseMission.objects.filter(
         status__in=[S.SENT, S.ACCEPTED], deadline__lt=today or timezone.localdate()
     )
+
+
+# --- Lecture pour les écrans (refonte A) ----------------------------------------------------------
+
+FRIEZE = (S.SENT, S.ACCEPTED, S.PURCHASED, S.PREPARING, S.HANDED_OVER)
+
+
+def _line_label(line) -> str:
+    return f"{line.product_label} – {line.variant_label}" if line.variant_label else line.product_label
+
+
+def line_price_ok(line) -> bool:
+    """Le prix permet l'achat : saisi, dans la tolérance ou accepté (mêmes règles que confirm_purchase)."""
+    if line.real_price_cny is None or line.price_review in (PR.PENDING, PR.REFUSED):
+        return False
+    return not _over_tolerance(line, line.real_price_cny) or line.price_review == PR.APPROVED
+
+
+def purchase_checklist(mission, lines=None) -> dict:
+    """Ce qui manque encore pour confirmer l'achat de toutes les quantités (RG-MIS-02, RG-MIS-03).
+
+    Lecture seule : `confirm_purchase` reste seul juge ; cette liste explique d'avance ses refus.
+    """
+    lines = list(mission.lines.all()) if lines is None else lines
+    kinds = set(mission.proofs.values_list("kind", flat=True))
+    has_invoice = PurchaseProof.Kind.INVOICE in kinds
+    has_media = bool(kinds & {PurchaseProof.Kind.PHOTO, PurchaseProof.Kind.VIDEO})
+    missing = []
+    for line in lines:
+        if line.real_price_cny is None:
+            missing.append(f"le prix de « {_line_label(line)} »")
+        elif line.price_review == PR.PENDING:
+            missing.append(f"l’accord de l’entreprise pour « {_line_label(line)} »")
+        elif line.price_review == PR.REFUSED:
+            missing.append(f"un nouveau prix pour « {_line_label(line)} » (prix refusé)")
+    if not has_invoice:
+        missing.append("la facture ou le reçu")
+    if not has_media:
+        missing.append("une photo ou une vidéo des articles")
+    return {
+        "prices_done": sum(1 for line in lines if line_price_ok(line)),
+        "prices_total": len(lines),
+        "proofs_done": int(has_invoice) + int(has_media),
+        "proofs_total": 2,
+        "has_invoice": has_invoice,
+        "has_media": has_media,
+        "missing": missing,
+        "ready": bool(lines) and not missing,
+    }
+
+
+def frieze(mission) -> list[dict]:
+    """Frise des étapes : date de passage tirée de l'historique, étape courante, à venir."""
+    reached = {}
+    for event in mission.events.all():
+        reached.setdefault(event.to_status, event.created_at)
+    current = mission.status
+    steps = []
+    for status in FRIEZE:
+        steps.append(
+            {
+                "label": S(status).label,
+                "at": reached.get(status),
+                "done": status in reached,
+                "current": status == current,
+            }
+        )
+    return steps
+
+
+def price_gap(line, rate=None) -> dict | None:
+    """Écart d'un prix réel sur la référence : %, surcoût en yuans et, si un taux existe, en FCFA."""
+    if line.real_price_cny is None:
+        return None
+    unit = line.real_price_cny - line.reference_price_cny
+    extra_cny = unit * line.quantity
+    extra_xof = None
+    if rate is not None:
+        extra_xof = int((extra_cny * rate.cny_to_xof).quantize(Decimal("1")))
+    return {
+        "pct": unit / line.reference_price_cny,
+        "extra_cny": extra_cny,
+        "extra_xof": extra_xof,
+    }

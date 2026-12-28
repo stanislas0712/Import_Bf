@@ -2,24 +2,36 @@
 {% block title %}Accueil{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Bonjour {{ user.get_short_name }}</h1><p class="muted note">Vos propositions et les confirmations que l'équipe attend de vous.</p></div>
-  <div class="actions"><a class="btn btn-primary" href="{% url 'supplier:new' %}">+ Proposer un produit</a></div>
+  <h1 class="page-title">Bonjour {{ user.get_short_name }}</h1>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'supplier:new' %}">Proposer un produit</a></div>
 </div>
 
-{% include "espaces/_tuiles.html" %}
-
-<div class="ent-grille">
-  <section class="card ent-bloc">
-    <h2><a href="{% url 'supplier:confirmations' %}">Confirmations demandées ({{ confirmations|length }})</a></h2>
-    {% if confirmations %}
-      <ul class="ent-liste">{% for c in confirmations %}<li><span>{{ c.product.name_original }}{% if c.variant %} – {{ c.variant.label_original }}{% endif %}</span><span class="muted">demandée le {{ c.requested_at|date:"d/m/Y" }}</span></li>{% endfor %}</ul>
-    {% else %}<p class="muted">Aucune confirmation en attente.</p>{% endif %}
-  </section>
-  <section class="card ent-bloc">
-    <h2><a href="{% url 'supplier:proposals' %}?statut=needs_info">Propositions à reprendre ({{ to_fix|length }})</a></h2>
-    {% if to_fix %}
-      <ul class="ent-liste">{% for p in to_fix %}<li><a class="link" href="{% url 'supplier:proposal' p.pk %}">{{ p.name }}</a><span class="muted">{{ p.get_status_display }} : {{ p.review_note|truncatechars:80 }}</span></li>{% endfor %}</ul>
-    {% else %}<p class="muted">Rien à reprendre.</p>{% endif %}
-  </section>
+<h2 class="ra-titre">À faire</h2>
+{% if todo %}
+<div class="card ra-carte">
+  <table class="table ra-table">
+    <thead><tr><th>Tâche</th><th>Détail</th><th>Date limite</th><th>État</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for row in todo %}
+      <tr>
+        <td class="ra-tache"><a href="{{ row.url }}">{{ row.task }}</a></td>
+        <td data-label="Détail">{{ row.detail|default:"—" }}</td>
+        <td data-label="Date limite" class="ra-date">{{ row.deadline|date:"d/m/Y"|default:"—" }}</td>
+        <td data-label="État"><span class="ra-etat ra-{{ row.ton }}">{{ row.state }}</span></td>
+        <td class="ra-action"><a class="btn btn-sm" href="{{ row.url }}">{{ row.action }}</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
+{% else %}
+<div class="card vide">
+  <p><b>Rien à faire pour l’instant.</b></p>
+  <p class="muted">Les missions d’achat, les colis à préparer et les demandes de l’équipe apparaîtront ici. En attendant, vous pouvez proposer un nouveau produit.</p>
+</div>
+{% endif %}
+
+<ul class="ra-stats">
+  {% for value, plural, singular in stats %}<li><b>{{ value|nombre }}</b> {% if value > 1 %}{{ plural }}{% else %}{{ singular }}{% endif %}</li>{% endfor %}
+</ul>
 {% endblock %}

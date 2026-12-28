@@ -24,80 +24,185 @@ from .tableau_de_bord import blocks
 PAGE_SIZE = 30
 
 
-def _tiles(user, context):
-    """Chiffres du haut de page : seulement les blocs que la personne a le droit de voir."""
-    tiles = []
-    if orders := context["orders"]:
-        tiles.append(
-            {
-                "label": "Commandes à traiter",
-                "value": orders["to_handle_count"],
-                "icon": "cart-shopping",
-                "url": orders["to_handle_url"],
-                "ton": "attention",
-            }
-        )
+def _row(count, singular, plural, action, url, badge="", ton=""):
+    return {
+        "count": count,
+        "label": plural if count > 1 else singular,
+        "action": action,
+        "url": url,
+        "badge": badge if count else "",
+        "ton": ton,
+    }
+
+
+def _to_handle(user, context):
+    """« À traiter » (refonte A3) : une ligne par file d'attente que la personne a le droit de voir.
+
+    Les lignes à zéro restent affichées, en retrait : on voit que la file est vide.
+    """
+    rows = []
     if user.has_perm("purchase_missions.view_purchasemission"):
         from apps.achats import services as missions
-        from apps.achats.models import PurchaseMission
+        from apps.achats.models import MissionLine, PurchaseMission, StockoutCase
 
         url = reverse("company:missions")
-        tiles.append(
-            {
-                "label": "Missions à envoyer",
-                "value": PurchaseMission.objects.filter(status=PurchaseMission.Status.DRAFT).count(),
-                "icon": "paper-plane",
-                "url": f"{url}?statut=draft",
-                "ton": "attention",
-            }
+        rows.append(
+            _row(
+                missions.overdue_missions().count(),
+                "Mission en retard",
+                "Missions en retard",
+                "Ouvrir",
+                f"{url}?statut=en_retard",
+                "En retard",
+                "alerte",
+            )
         )
-        late = missions.overdue_missions().count()
-        if late:
-            tiles.append(
-                {
-                    "label": "Missions en retard",
-                    "value": late,
-                    "icon": "clock",
-                    "url": f"{url}?statut=en_retard",
-                    "ton": "alerte",
-                }
+        to_review = MissionLine.objects.filter(price_review=MissionLine.PriceReview.PENDING)
+        first_review = to_review.order_by("pk").first()
+        rows.append(
+            _row(
+                to_review.count(),
+                "Prix d’achat à valider",
+                "Prix d’achat à valider",
+                "Valider",
+                reverse("company:mission", args=[first_review.mission_id]) if first_review else url,
+                "Accord",
+                "attention",
             )
+        )
+        stockouts = StockoutCase.objects.filter(status=StockoutCase.Status.OPEN)
+        first = stockouts.select_related("mission_line").order_by("created_at").first()
+        rows.append(
+            _row(
+                stockouts.count(),
+                "Rupture ouverte",
+                "Ruptures ouvertes",
+                "Ouvrir",
+                reverse("company:mission", args=[first.mission_line.mission_id]) if first else url,
+                "Rupture",
+                "alerte",
+            )
+        )
+        rows.append(
+            _row(
+                PurchaseMission.objects.filter(status=PurchaseMission.Status.DRAFT).count(),
+                "Mission à envoyer",
+                "Missions à envoyer",
+                "Envoyer",
+                f"{url}?statut=draft",
+            )
+        )
+    if orders := context["orders"]:
+        rows.append(
+            _row(
+                orders["to_handle_count"],
+                "Commande payée à traiter",
+                "Commandes payées à traiter",
+                "Traiter",
+                orders["to_handle_url"],
+            )
+        )
+    if user.has_perm("shipments.view_shipment"):
+        from apps.expeditions.models import Parcel
+
+        ready = Parcel.objects.filter(shipment__isnull=True, status=Parcel.Status.PACKED).count()
+        rows.append(
+            _row(
+                ready,
+                "Colis prêt à expédier",
+                "Colis prêts à expédier",
+                "Expédier",
+                reverse("company:shipments"),
+            )
+        )
+    if user.has_perm("shipments.view_delivery"):
+        from apps.commandes.models import Order
+
+        waiting = Order.objects.filter(status=Order.Status.AWAITING_DELIVERY).count()
+        rows.append(
+            _row(
+                waiting,
+                "Commande prête à livrer",
+                "Commandes prêtes à livrer",
+                "Livrer",
+                reverse("company:deliveries"),
+            )
+        )
     if catalog := context["catalog"]:
+        products = reverse("company:products")
         if user.has_perm("sourcing.view_productproposal"):
-            tiles.append(
-                {
-                    "label": "Propositions à examiner",
-                    "value": catalog["proposals"],
-                    "icon": "paper-plane",
-                    "url": reverse("company:proposals"),
-                    "ton": "attention",
-                }
+            rows.append(
+                _row(
+                    catalog["proposals"],
+                    "Propositions à examiner",
+                    "Propositions à examiner",
+                    "Examiner",
+                    reverse("company:proposals"),
+                )
             )
-        tiles.append(
-            {
-                "label": "Fiches publiées",
-                "value": catalog["published"],
-                "icon": "store",
-                "url": f"{reverse('company:products')}?statut=published",
-            }
+        if user.has_perm("orders.view_quotation"):
+            rows.append(
+                _row(
+                    catalog["quotations"],
+                    "Devis à envoyer",
+                    "Devis à envoyer",
+                    "Envoyer",
+                    reverse("company:quotations"),
+                )
+            )
+        rows.append(
+            _row(
+                catalog["pending_prices"],
+                "Prix recalculé à valider",
+                "Prix recalculés à valider",
+                "Valider",
+                f"{products}?statut=nouveaux_prix",
+            )
+        )
+        rows.append(
+            _row(
+                catalog["supplier_prices"],
+                "Nouveau prix d’achat à examiner",
+                "Nouveaux prix d’achat à examiner",
+                "Examiner",
+                f"{products}?statut=alertes",
+            )
+        )
+        rows.append(
+            _row(
+                catalog["out_of_stock"],
+                "Option en rupture",
+                "Options en rupture",
+                "Voir",
+                f"{products}?statut=ruptures",
+            )
         )
     if payments := context["payments"]:
-        tiles.append(
-            {
-                "label": "Alertes de paiement",
-                "value": payments["alerts_count"],
-                "icon": "wallet",
-                "url": payments["alerts_url"],
-                "ton": "alerte",
-            }
+        rows.append(
+            _row(
+                payments["alerts_count"],
+                "Alerte de paiement",
+                "Alertes de paiement",
+                "Voir",
+                payments["alerts_url"],
+                "Paiement",
+                "alerte",
+            )
         )
-    return tiles
+    # Ce qui attend d'abord ; les files vides ensuite, dans le même ordre (tri stable).
+    return sorted(rows, key=lambda row: not row["count"])
 
 
 @company_required()
 def dashboard(request):
     context = blocks(request.user)
-    context["tuiles"] = _tiles(request.user, context)
+    context["to_handle"] = _to_handle(request.user, context)
+    if context["orders"]:
+        context["handle_url"] = (
+            reverse("company:missions")
+            if request.user.has_perm("purchase_missions.view_purchasemission")
+            else context["orders"]["to_handle_url"]
+        )
     context["nothing"] = not any(
         (
             context["orders"],

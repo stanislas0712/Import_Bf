@@ -64,25 +64,114 @@ def _proposal_tiles(proposals, url=""):
     ]
 
 
+def _todo(user, pending, proposals):
+    """« À faire » du fournisseur (refonte A1) : missions, colis, confirmations, compléments."""
+    from django.utils import timezone
+
+    from apps.achats import services as missions
+    from apps.achats.models import PurchaseMission
+    from apps.expeditions import services as shipments
+
+    S = PurchaseMission.Status
+    today = timezone.localdate()
+    rows = []
+    open_missions = (
+        PurchaseMission.objects.filter(
+            supplier=user, status__in=[S.SENT, S.ACCEPTED, S.PURCHASED, S.PREPARING]
+        )
+        .prefetch_related("lines")
+        .order_by("deadline", "pk")
+    )
+    for mission in open_missions:
+        url = reverse("supplier:mission", args=[mission.pk])
+        late = mission.deadline and mission.deadline < today and mission.status in (S.SENT, S.ACCEPTED)
+        if mission.status == S.SENT:
+            n = len(mission.lines.all())
+            row = {
+                "task": f"Mission {mission.number} à accepter",
+                "detail": f"{n} article{'s' if n > 1 else ''}",
+                "state": "À accepter",
+                "ton": "info",
+                "action": "Ouvrir",
+            }
+        elif mission.status == S.ACCEPTED:
+            check = missions.purchase_checklist(mission, list(mission.lines.all()))
+            row = {
+                "task": f"Mission {mission.number} à acheter",
+                "detail": f"{check['prices_done']} prix sur {check['prices_total']}, "
+                f"{check['proofs_done']} preuve{'s' if check['proofs_done'] > 1 else ''} sur 2",
+                "state": "À acheter",
+                "ton": "attention",
+                "action": "Ouvrir",
+            }
+        else:
+            row = {
+                "task": f"Mission {mission.number} à remettre au transporteur",
+                "detail": "",
+                "state": mission.get_status_display(),
+                "ton": "neutre",
+                "action": "Ouvrir",
+            }
+        if late:
+            row.update(state="En retard", ton="alerte")
+        rows.append({**row, "deadline": mission.deadline, "url": url})
+    to_pack = sum(quantity for _, quantity in shipments.lines_to_pack(user))
+    if to_pack:
+        rows.append(
+            {
+                "task": f"{to_pack} pièce{'s' if to_pack > 1 else ''} à mettre en colis",
+                "detail": "Poids, dimensions et au moins une photo par colis",
+                "state": "À emballer",
+                "ton": "attention",
+                "action": "Emballer",
+                "url": reverse("supplier:parcels"),
+            }
+        )
+    count = pending.count()
+    if count:
+        plural = "s" if count > 1 else ""
+        rows.append(
+            {
+                "task": f"{count} confirmation{plural} de disponibilité demandée{plural}",
+                "detail": "",
+                "state": "À confirmer",
+                "ton": "info",
+                "action": "Répondre",
+                "url": reverse("supplier:confirmations"),
+            }
+        )
+    for proposal in proposals.filter(status=P.NEEDS_INFO).order_by("-updated_at")[:10]:
+        rows.append(
+            {
+                "task": f"Proposition « {proposal.name} » à compléter",
+                "detail": f"« {proposal.review_note} »" if proposal.review_note else "",
+                "state": "Complément demandé",
+                "ton": "info",
+                "action": "Compléter",
+                "url": reverse("supplier:proposal", args=[proposal.pk]),
+            }
+        )
+    return rows
+
+
 @supplier_required
 def home(request):
     proposals = ProductProposal.objects.filter(supplier=request.user)
     pending = _pending_confirmations(request.user)
+    counts = dict(proposals.order_by().values_list("status").annotate(n=Count("pk")))
     return render(
         request,
         "fournisseur/accueil.html",
         {
-            "to_fix": proposals.filter(status__in=[P.NEEDS_INFO, P.REJECTED]).order_by("-updated_at")[:10],
-            "confirmations": pending[:10],
-            "tuiles": [
-                {
-                    "label": "Confirmations demandées",
-                    "value": pending.count(),
-                    "icon": "clock",
-                    "url": reverse("supplier:confirmations"),
-                    "ton": "attention",
-                },
-                *_proposal_tiles(proposals, reverse("supplier:proposals")),
+            "todo": _todo(request.user, pending, proposals),
+            "stats": [
+                (sum(counts.values()), "produits proposés", "produit proposé"),
+                (
+                    counts.get(P.PROPOSED, 0) + counts.get(P.IN_REVIEW, 0),
+                    "en attente d’examen",
+                    "en attente d’examen",
+                ),
+                (counts.get(P.ACCEPTED, 0), "fiches créées", "fiche créée"),
             ],
         },
     )
