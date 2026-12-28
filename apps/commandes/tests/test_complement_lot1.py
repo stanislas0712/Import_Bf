@@ -202,8 +202,12 @@ def test_team_gets_one_email_per_paid_order_even_with_replayed_notifications(
     with django_capture_on_commit_callbacks(execute=True):
         for _ in range(3):
             _notify(logged, payment)
-    assert len(mailoutbox) == 1
-    mail = mailoutbox[0]
+    # Lot 8 (cahier v2, § 8) : le client reçoit aussi « Paiement reçu », une seule fois lui aussi.
+    team_mails = [m for m in mailoutbox if "chef@agence.test" in m.to]
+    client_mails = [m for m in mailoutbox if m.to == [order.client.email]]
+    assert len(team_mails) == 1 and len(client_mails) == 1
+    assert len(mailoutbox) == 2
+    mail = team_mails[0]
     assert mail.to == ["chef@agence.test", "suivi@agence.test"]
     assert order.number in mail.subject and "12 001 FCFA" in mail.subject
     assert order.client.phone not in mail.body  # numéro masqué

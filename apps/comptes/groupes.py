@@ -69,6 +69,7 @@ DOMAINS = {
         # Réclamations par ligne (lot 8) : traitées par qui gère les commandes.
         "claims.claim",
         "claims.claimphoto",
+        "claims.review",
     ],
     "missions": [
         "purchase_missions.purchasemission",

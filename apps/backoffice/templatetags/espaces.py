@@ -70,7 +70,11 @@ def menu_badges(context, space):
     user = context["request"].user
     if not user.is_authenticated:
         return {}
-    return _supplier(user) if space == "supplier" else _company(user)
+    from apps.notifications.services import unread
+
+    badges = _supplier(user) if space == "supplier" else _company(user)
+    badges["messages"] = unread(user)
+    return badges
 
 
 @register.inclusion_tag("espaces/_pastille.html")

@@ -250,6 +250,7 @@ def send_mission(mission, by):
         f"Bonjour {supplier.get_short_name()},\n\nUne mission d'achat vous attend : {len(lines)} article(s), "
         f"à acheter avant le {mission.deadline:%d/%m/%Y}.\n\n{_url('supplier:mission', mission.pk)}\n\n"
         f"{settings.SITE_NAME}",
+        user=supplier,
     )
     return mission
 
@@ -303,7 +304,9 @@ def cancel_mission(mission, by, reason):
         notifications.email_user(
             mission.supplier.email,
             f"Mission {mission.number} annulée – {settings.SITE_NAME}",
-            f"La mission {mission.number} est annulée : {mission.reason}. N'achetez pas ces articles.",
+            f"La mission {mission.number} est annulée : {mission.reason}. N'achetez pas ces articles.\n\n"
+            f"{_url('supplier:mission', mission.pk)}",
+            user=mission.supplier,
         )
     return mission
 
@@ -468,6 +471,7 @@ def _tell_client_about_stockouts(cases):
             "manquante ou la convertir en avoir, à votre choix.\n\n"
             f"{_url('orders:detail', order.number)}\n\n"
             f"{settings.SITE_NAME}",
+            user=order.client,
         )
 
 

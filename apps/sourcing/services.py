@@ -68,6 +68,7 @@ def _tell_supplier(proposal, subject, intro):
         f"{subject} – {settings.SITE_NAME}",
         f"Bonjour {proposal.supplier.get_short_name()},\n\n{intro}\n\n"
         f"Voir la proposition : {_url('supplier:proposal', proposal.pk)}\n\n{settings.SITE_NAME}",
+        user=proposal.supplier,
     )
 
 
@@ -246,6 +247,7 @@ def request_confirmation(product, variant, by):
         f"Disponibilité à confirmer – {settings.SITE_NAME}",
         f"Bonjour {supplier.get_short_name()},\n\nMerci de confirmer la disponibilité, le stock et le prix "
         f"d'achat de : {what}.\n\n{_url('supplier:confirmations')}\n\n{settings.SITE_NAME}",
+        user=supplier,
     )
     return confirmation
 

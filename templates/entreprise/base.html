@@ -5,6 +5,7 @@
 {% block nav %}{% menu_badges "company" as badges %}{% with here=request.resolver_match.url_name %}
   <span class="esp-groupe">Principal</span>
   <a href="{% url 'company:dashboard' %}"{% if here == "dashboard" %} aria-current="page"{% endif %}>{% icon "table-cells-large" %}<span>Tableau de bord</span></a>
+  <a href="{% url 'notifications:inbox' %}"{% if here == "inbox" %} aria-current="page"{% endif %}>{% icon "comment-dots" %}<span>Messages</span>{% pastille badges.messages %}</a>
   {% if perms.sourcing.view_productproposal %}<a href="{% url 'company:proposals' %}"{% if here == "proposals" or here == "proposal" %} aria-current="page"{% endif %}>{% icon "paper-plane" %}<span>Propositions</span>{% pastille badges.proposals %}</a>{% endif %}
   {% if perms.catalog.view_product %}<a href="{% url 'company:products' %}"{% if here == "products" or here == "product" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>Fiches</span>{% pastille badges.products %}</a>{% endif %}
   {% if perms.orders.view_quotation %}<a href="{% url 'company:quotations' %}"{% if here == "quotations" or here == "quotation" %} aria-current="page"{% endif %}>{% icon "receipt" %}<span>Devis</span>{% pastille badges.quotations %}</a>{% endif %}

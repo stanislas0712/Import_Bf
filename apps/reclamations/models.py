@@ -116,3 +116,31 @@ class ClaimPhoto(models.Model):
 
     def __str__(self):
         return f"Photo {self.pk} de {self.claim_id}"
+
+
+class Review(models.Model):
+    """Avis du client sur un article reçu : une note de 1 à 5, un commentaire facultatif.
+
+    Un seul avis par ligne de commande ; il se donne après la remise (cahier v2, § 3, espace client).
+    """
+
+    order_item = models.OneToOneField(
+        "orders.OrderItem", verbose_name=_("article"), on_delete=models.PROTECT, related_name="review"
+    )
+    client = models.ForeignKey(
+        settings.AUTH_USER_MODEL, verbose_name=_("client"), on_delete=models.PROTECT, related_name="reviews"
+    )
+    rating = models.PositiveSmallIntegerField(_("note"))
+    comment = models.TextField(_("commentaire"), max_length=1000, blank=True)
+    created_at = models.DateTimeField(_("donné le"), auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("avis")
+        verbose_name_plural = _("avis")
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(rating__gte=1, rating__lte=5), name="avis_note_1_a_5"),
+        ]
+
+    def __str__(self):
+        return f"{self.rating}/5 · {self.order_item_id}"

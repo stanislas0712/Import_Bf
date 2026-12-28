@@ -206,6 +206,7 @@ def price_and_send(quotation, by, *, now=None):
         f"transport, douane et transit compris. Il est valable {hours} heures, jusqu'au "
         f"{timezone.localtime(quotation.expires_at):%d/%m/%Y à %H:%M}.\n\n"
         f"{_url('orders:quotation', quotation.number)}\n\n{settings.SITE_NAME}",
+        user=client,
     )
     if client.phone:
         notifications.queue_sms(

@@ -1,0 +1,31 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Avis des clients{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Avis des clients</h1>
+  <p class="muted note">Notes de 1 à 5 laissées par les clients sur les articles reçus{% if summary.count %} : {{ summary.count }} avis, moyenne {{ summary.average|floatformat:1 }} sur 5{% endif %}.</p></div>
+  <a class="btn btn-sm" href="{% url 'company:claims' %}">Réclamations</a>
+</div>
+<nav class="ra-onglets" aria-label="Filtrer par note">
+  <a href="?"{% if not rating %} aria-current="page"{% endif %}>Toutes</a>
+  {% for value in ratings %}<a href="?note={{ value }}"{% if value == rating %} aria-current="page"{% endif %}>{{ value }} sur 5</a>{% endfor %}
+</nav>
+{% if page.object_list %}
+<div class="card ra-carte">
+<table class="table ra-table">
+  <thead><tr><th>Article</th><th>Note</th><th>Commentaire</th><th>Client</th></tr></thead>
+  <tbody>
+    {% for r in page %}
+    <tr>
+      <td class="ra-tache">{{ r.order_item.product_name }}<br><span class="muted">{{ r.order_item.order.number }} · {{ r.created_at|date:"d/m/Y" }}</span></td>
+      <td data-label="Note"><span class="ra-etat {% if r.rating >= 4 %}ra-ok{% elif r.rating <= 2 %}ra-attention{% else %}ra-neutre{% endif %}">{{ r.rating }} sur 5</span></td>
+      <td data-label="Commentaire">{{ r.comment|default:"—"|linebreaksbr }}</td>
+      <td data-label="Client">{{ r.client.get_full_name|default:r.client.phone }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.has_other_pages %}<nav class="ent-pages" aria-label="Pages">{% if page.has_previous %}<a class="btn btn-sm" href="?note={{ rating }}&page={{ page.previous_page_number }}">Précédente</a>{% endif %}<span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-sm" href="?note={{ rating }}&page={{ page.next_page_number }}">Suivante</a>{% endif %}</nav>{% endif %}
+{% else %}<div class="card vide"><p class="muted">{% if rating %}Aucun avis avec cette note.{% else %}Aucun avis pour l’instant : les clients notent leurs articles après la remise.{% endif %}</p></div>{% endif %}
+{% endblock %}

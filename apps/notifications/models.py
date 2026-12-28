@@ -55,3 +55,32 @@ class SmsLog(models.Model):
 
     def __str__(self):
         return f"{self.get_kind_display()} · {self.phone_masked} · {self.get_status_display()}"
+
+
+class Notification(models.Model):
+    """Message dans l'espace du client ou du fournisseur (cahier v2, § 3 « Notifications »).
+
+    Il double l'e-mail envoyé à la même personne : on le retrouve en se connectant, lu ou non.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name=_("destinataire"),
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    title = models.CharField(_("titre"), max_length=200)
+    body = models.TextField(_("message"), max_length=2000, blank=True)
+    # Chemin interne seulement (« /compte/… ») : jamais une adresse externe.
+    url = models.CharField(_("lien"), max_length=300, blank=True)
+    read_at = models.DateTimeField(_("lu le"), null=True, blank=True)
+    created_at = models.DateTimeField(_("créé le"), auto_now_add=True, db_index=True)
+
+    class Meta:
+        verbose_name = _("message")
+        verbose_name_plural = _("messages dans l'espace")
+        ordering = ["-created_at", "-pk"]
+        indexes = [models.Index(fields=["user", "read_at"], name="notif_non_lues")]
+
+    def __str__(self):
+        return self.title

@@ -4,6 +4,7 @@
 <div class="page-head">
   <div><h1 class="page-title">Réclamations</h1>
   <p class="muted note">Articles signalés par les clients après la remise, avec photo. Un remboursement ou un avoir accepté part ensuite en validation chez une autre personne.</p></div>
+  {% if perms.claims.view_review %}<a class="btn btn-sm" href="{% url 'company:reviews' %}">Avis des clients</a>{% endif %}
 </div>
 <nav class="ra-onglets" aria-label="Filtrer par état">
   <a href="?"{% if not status %} aria-current="page"{% endif %}>Toutes</a>

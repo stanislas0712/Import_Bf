@@ -12,6 +12,7 @@ import secrets
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Avg, Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -24,7 +25,7 @@ from apps.paiements.models import ManualOperation
 from apps.paiements.services import PaymentError
 
 from . import services
-from .models import Claim
+from .models import Claim, Review
 
 OP = ManualOperation
 PAGE_SIZE = 30
@@ -51,6 +52,24 @@ def claims(request):
         request,
         "entreprise/reclamations.html",
         {"page": page, "status": status, "statuses": Claim.Status.choices},
+    )
+
+
+@company_required("claims.view_review")
+def reviews(request):
+    """Avis des clients, les plus récents d'abord ; filtre par note."""
+    queryset = Review.objects.select_related("order_item__order", "client")
+    rating = request.GET.get("note", "")
+    summary = Review.objects.aggregate(count=Count("pk"), average=Avg("rating"))
+    if rating in {"1", "2", "3", "4", "5"}:
+        queryset = queryset.filter(rating=int(rating))
+    else:
+        rating = ""
+    page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "entreprise/avis.html",
+        {"page": page, "rating": rating, "ratings": ["5", "4", "3", "2", "1"], "summary": summary},
     )
 
 

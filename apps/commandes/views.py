@@ -333,6 +333,8 @@ def order_detail(request, number):
             # Lot 8 : réclamations par ligne, ouvertes dans le délai après la remise.
             "claims": Claim.objects.filter(order_item__order=order).select_related("order_item"),
             "can_claim": any(claims.claimable(item) for item in order.items.all()),
+            # Avis : un par article reçu, une seule fois.
+            "to_review": [item for item in order.items.all() if claims.reviewable(item)],
         },
     )
 

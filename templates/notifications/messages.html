@@ -1,0 +1,36 @@
+{% extends base_template %}{% load static store %}
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+{% block title %}Messages{% if base_template == "base.html" %} – {{ SITE_NAME }}{% endif %}{% endblock %}
+{% block content %}
+<div class="{% if base_template == 'base.html' %}wrap wrap-etroit{% endif %}">
+  <div class="msg-tete">
+    <div>
+      <h1 class="page-title">Messages</h1>
+      <p class="muted">{% if unread %}{{ unread }} non lu{{ unread|pluralize }}.{% else %}Tout est lu.{% endif %} Les mêmes messages vous arrivent par e-mail.</p>
+    </div>
+    {% if unread %}<form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn btn-sm" type="submit">Tout marquer comme lu</button></form>{% endif %}
+  </div>
+  {% if page.object_list %}
+  <ul class="msg-liste">
+    {% for m in page %}
+    <li{% if not m.read_at %} class="msg-non-lu"{% endif %}>
+      <a href="{% url 'notifications:open' m.pk %}">
+        <span class="msg-point" aria-hidden="true"></span>
+        <span class="msg-titre">{% if not m.read_at %}<span class="sr-only">Non lu : </span>{% endif %}{{ m.title }}</span>
+        {% if m.body %}<p class="msg-texte">{{ m.body|truncatechars:280 }}</p>{% endif %}
+        <time class="msg-date" datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"d/m/Y à H:i" }}</time>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}<nav class="ent-pages" aria-label="Pages">{% if page.has_previous %}<a class="btn btn-sm" href="?page={{ page.previous_page_number }}">Précédents</a>{% endif %}<span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-sm" href="?page={{ page.next_page_number }}">Plus anciens</a>{% endif %}</nav>{% endif %}
+  {% else %}
+  <div class="empty">
+    {% icon "comment-dots" %}
+    <h2>Aucun message</h2>
+    <p class="muted">Devis, paiements, expéditions et réponses de l’équipe s’afficheront ici.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

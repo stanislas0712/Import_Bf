@@ -1,4 +1,4 @@
-{% load static store %}<!DOCTYPE html>
+{% load static store messagerie %}<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="utf-8">
@@ -58,6 +58,7 @@
           <a class="header-action" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">{% icon "user" %}<span class="lbl">Se connecter</span></a>
         {% endif %}
         <a class="header-action hide-sm" href="{% url 'orders:list' %}">{% icon "receipt" %}<span class="lbl">Commandes</span></a>
+        {% if user.is_authenticated %}{% unread_messages as unread %}<a class="header-action" href="{% url 'notifications:inbox' %}">{% icon "comment-dots" %}<span class="lbl">Messages</span>{% if unread %}<span class="badge">{{ unread }}<span class="sr-only"> non lu{{ unread|pluralize }}</span></span>{% endif %}</a>{% endif %}
         <a class="header-action" href="{% url 'orders:cart' %}" data-cart-link x-data="cartLink" x-on:click.prevent="open">{% icon "cart-shopping" %}<span class="lbl">Panier</span>{% include "commandes/_cart_badge.html" %}</a>
       </nav>
     </div>

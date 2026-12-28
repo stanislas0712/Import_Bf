@@ -25,7 +25,7 @@ from apps.paiements import operations
 from apps.paiements.models import ManualOperation
 from apps.paiements.services import PaymentError
 
-from .models import Claim, ClaimPhoto
+from .models import Claim, ClaimPhoto, Review
 
 C = Claim
 OS = Order.Status
@@ -209,6 +209,17 @@ def decide(claim, by, *, accept: bool, remedy="", amount=None, note="", proof=""
         changes={"reclamation": claim.number, "statut": claim.status, "solution": claim.remedy},
         note=f"Réclamation {claim.number} {claim.get_status_display().lower()}",
     )
+    if claim.status == C.Status.REJECTED:
+        text = f"Réclamation {claim.number} refusée : {claim.decision_note}"
+    elif claim.remedy == C.Wish.REPLACEMENT:
+        text = f"Réclamation {claim.number} acceptée : l'article vous sera remplacé."
+    else:
+        how = "en avoir" if claim.remedy == C.Wish.CREDIT else "remboursés"
+        text = (
+            f"Réclamation {claim.number} acceptée : {claim.amount_xof} FCFA {how}, "
+            "dès la validation par une deuxième personne."
+        )
+    notifications.order_inbox(claim.order_item.order, "Réponse à votre réclamation", text)
     return claim
 
 
@@ -325,3 +336,31 @@ def complete_delivered_orders(now=None) -> int:
             )
             count += 1
     return count
+
+
+# --- Avis --------------------------------------------------------------------------------------
+
+
+def reviewable(item: OrderItem) -> bool:
+    """Un article se note une fois remis au client (au moins une pièce), une seule fois."""
+    return livraisons.delivered(item) > 0 and not Review.objects.filter(order_item=item).exists()
+
+
+@transaction.atomic
+def leave_review(client, item: OrderItem, *, rating, comment="") -> Review:
+    item = OrderItem.objects.select_for_update().select_related("order").get(pk=item.pk)
+    if item.order.client_id != client.pk:
+        raise ClaimError("Cette commande n’est pas la vôtre.")
+    try:
+        rating = int(rating)
+    except (TypeError, ValueError):
+        rating = 0
+    if not 1 <= rating <= 5:
+        raise ClaimError("Choisissez une note de 1 à 5.")
+    if livraisons.delivered(item) <= 0:
+        raise ClaimError("Vous pourrez noter cet article une fois reçu.")
+    if Review.objects.filter(order_item=item).exists():
+        raise ClaimError("Vous avez déjà donné votre avis sur cet article.")
+    return Review.objects.create(
+        order_item=item, client=client, rating=rating, comment=(comment or "").strip()[:1000]
+    )

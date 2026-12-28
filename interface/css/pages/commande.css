@@ -115,3 +115,25 @@
 .reclamation .choix { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .reclamation .choix input { margin-top: 3px; flex: none; }
 .reclamation .choix:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.avis-form { display: grid; gap: 8px; margin-top: 8px; }
+.avis-notes { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.avis-notes legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+.avis-notes label { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-weight: 600; }
+.avis-notes input { position: absolute; opacity: 0; pointer-events: none; }
+.avis-notes label:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }
+.avis-notes label:has(input:focus-visible) { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+
+/* Lot 8 : messages dans l'espace (client, fournisseur, équipe) */
+.msg-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.msg-tete h1 { margin: 0; }
+.msg-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.msg-liste a { display: grid; grid-template-columns: 10px 1fr; gap: 2px 12px; padding: 14px 16px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; }
+.msg-liste a:hover { border-color: var(--brand); }
+.msg-liste a:focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.msg-point { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; }
+.msg-non-lu .msg-point { background: var(--brand); }
+.msg-titre { font-weight: 500; }
+.msg-non-lu .msg-titre { font-weight: 700; }
+.msg-texte, .msg-date { grid-column: 2; margin: 0; color: var(--text-2); }
+.msg-texte { white-space: pre-line; overflow-wrap: anywhere; }
+.msg-date { font-size: var(--fs-sm); }

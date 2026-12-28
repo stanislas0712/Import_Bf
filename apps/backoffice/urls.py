@@ -56,6 +56,7 @@ urlpatterns = [
     path("depenses/depense/<int:pk>/justificatif/", finance.expense_proof, name="finance_proof"),
     path("marges/", finance.margins, name="finance_margins"),
     path("reclamations/", reclamations.claims, name="claims"),
+    path("avis/", reclamations.reviews, name="reviews"),
     path("reclamations/<str:number>/", reclamations.claim_detail, name="claim"),
     path("reclamations/<str:number>/photos/<int:photo_id>/", reclamations.claim_photo, name="claim_photo"),
     path("remboursements/", reclamations.refunds, name="refunds"),

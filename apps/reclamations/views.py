@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.achats.models import StockoutCase
-from apps.commandes.models import Order
+from apps.commandes.models import Order, OrderItem
 
 from . import services
 from .models import Claim
@@ -79,4 +79,21 @@ def stockout_choice(request, number, pk):
         messages.error(request, str(exc))
     else:
         messages.success(request, "Choix enregistré : l’équipe règle votre dossier.")
+    return redirect("orders:detail", number=order.number)
+
+
+@require_POST
+@login_required
+def review_new(request, number, pk):
+    """Avis sur un article reçu, depuis le détail de la commande."""
+    order = _order(request, number)
+    item = get_object_or_404(OrderItem, pk=pk, order=order)
+    try:
+        services.leave_review(
+            request.user, item, rating=request.POST.get("rating"), comment=request.POST.get("comment", "")
+        )
+    except services.ClaimError as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "Merci pour votre avis : il aide l’équipe à choisir ses produits.")
     return redirect("orders:detail", number=order.number)

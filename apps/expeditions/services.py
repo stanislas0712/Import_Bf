@@ -250,7 +250,31 @@ def advance(shipment, to_status, by, note="") -> Shipment:
         raise ShipmentError("Enregistrez d'abord la déclaration en douane.")
     if to_status == S.BLOCKED and not note.strip():
         raise ShipmentError("Indiquez pourquoi l'expédition est bloquée en douane.")
-    return _set_status(shipment, to_status, by, note.strip()[:255])
+    shipment = _set_status(shipment, to_status, by, note.strip()[:255])
+    if to_status in SHIPMENT_INBOX:
+        _tell_clients(shipment, *SHIPMENT_INBOX[to_status])
+    return shipment
+
+
+# Cahier v2, § 8 : « expédition » et « arrivée au Burkina » partent par e-mail et dans l'espace.
+SHIPMENT_INBOX = {
+    S.SHIPPED: ("Articles expédiés", "Une partie ou la totalité de la commande {number} a quitté la Chine."),
+    S.ARRIVED: ("Arrivée au Burkina", "Les articles de la commande {number} sont arrivés au Burkina Faso."),
+}
+
+
+def _tell_clients(shipment, title, text):
+    from apps.notifications import services as notifications
+
+    concerned = (
+        Order.objects.filter(
+            items__allocations__mission_line__parcel_items__parcel__shipment=shipment,
+        )
+        .distinct()
+        .select_related("client")
+    )
+    for order in concerned:
+        notifications.order_inbox(order, title, text.format(number=order.number))
 
 
 @transaction.atomic

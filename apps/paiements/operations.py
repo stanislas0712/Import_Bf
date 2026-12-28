@@ -250,6 +250,16 @@ def _execute(op, *, decided_by, request=None):
         now = timezone.now()
         op.stockouts.update(status="resolved", resolved_at=now)
         op.claims.update(status="resolved", resolved_at=now)
+        if order.status != Order.Status.REFUNDED:  # sinon « Commande remboursée » part déjà
+            from apps.notifications import services as notifications
+
+            how = "en avoir pour une prochaine commande" if op.mode == OP.Mode.CREDIT else "par Mobile Money"
+            notifications.order_inbox(
+                order,
+                "Remboursement effectué",
+                f"Commande {order.number} : {op.amount_xof} FCFA vous ont été rendus {how}. "
+                "La facture d'avoir est dans votre espace.",
+            )
     else:
         if (
             order.status != EXPECTED_STATUS.get(op.step)

@@ -113,6 +113,18 @@
       {% if can_claim %}
         <a class="btn btn-block" href="{% url 'claims:new' order.number %}">{% icon "comment-dots" %}Signaler un problème sur un article</a>
       {% endif %}
+      {% for item in to_review %}
+        <form method="post" action="{% url 'claims:review_new' order.number item.pk %}" class="card avis-form" style="padding:14px" data-submit-once>{% csrf_token %}
+          <fieldset class="avis-notes">
+            <legend>Votre avis sur {{ item.product_name }}</legend>
+            {% for n in "12345" %}<label><input type="radio" name="rating" value="{{ n }}" required><span>{{ n }}</span><span class="sr-only"> sur 5</span></label>{% endfor %}
+          </fieldset>
+          <p class="muted" style="margin:0;font-size:12px">1 = déçu, 5 = très satisfait.</p>
+          <label class="sr-only" for="avis-{{ item.pk }}">Commentaire (facultatif)</label>
+          <textarea id="avis-{{ item.pk }}" name="comment" rows="2" maxlength="1000" placeholder="Un commentaire ? (facultatif)"></textarea>
+          <button class="btn btn-sm" type="submit">Envoyer mon avis</button>
+        </form>
+      {% endfor %}
       {% for d in deliveries %}{% if d.status == "pending" or d.status == "in_progress" %}
         <div class="alert alert-success" style="margin:0">Livraison {{ d.number }} prête. Son <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir vos articles.</div>
       {% endif %}{% endfor %}
