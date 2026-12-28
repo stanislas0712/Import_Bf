@@ -1,15 +1,14 @@
 """Remboursements, avoirs et encaissements manuels.
 
-- droit « payments.peut_rembourser » exigé pour demander comme pour valider ;
-- si PAYMENT_DOUBLE_VALIDATION est activé : au-delà de PAYMENT_DOUBLE_VALIDATION_ABOVE (et
-  toujours pour un encaissement manuel), une autre personne valide ; la demandeuse ne peut
-  pas valider sa propre demande. Désactivé, l'administrateur exécute seul ;
-- plafond : remboursements et avoirs ne dépassent jamais ce que la commande détient,
-  vérifié sous verrou de la commande, à la demande et à l'exécution ;
+- demander exige « payments.peut_rembourser » ; valider exige « payments.peut_valider_remboursement » ;
+- toujours deux personnes (RG-ACC-04) : toute opération attend la validation d'une autre
+  personne que la demandeuse, quel que soit son montant (lot 8, décision du 28/12/2026) ;
+- plafond (RG-REM-01) : remboursements et avoirs ne dépassent jamais ce que la commande détient,
+  ni, pour une ligne, ce qui a été payé pour elle ; vérifié sous verrou de la commande, à la
+  demande et à l'exécution ;
 - chaque demande porte une clé : renvoyée deux fois, elle ne crée qu'une opération.
 """
 
-from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -23,6 +22,7 @@ from .models import ManualOperation, Payment
 from .services import EXPECTED_STATUS, PAID_STATUS, PaymentError
 
 PERMISSION = "payments.peut_rembourser"
+VALIDATION = "payments.peut_valider_remboursement"
 OP = ManualOperation
 K = Payment.Kind
 L = services.L
@@ -31,13 +31,27 @@ PS = Payment.Status
 
 def _allowed(user):
     if user is None or not user.is_active or not user.has_perm(PERMISSION):
-        raise PaymentError("Vous n’avez pas le droit de rembourser ou d’encaisser à la main.")
+        raise PaymentError("Vous n’avez pas le droit de demander un remboursement ou un encaissement.")
 
 
-def needs_second_person(kind, amount) -> bool:
-    if not settings.PAYMENT_DOUBLE_VALIDATION:
-        return False
-    return kind == OP.Kind.CASH or amount > settings.PAYMENT_DOUBLE_VALIDATION_ABOVE
+def _can_validate(user):
+    if user is None or not user.is_active or not user.has_perm(VALIDATION):
+        raise PaymentError("Vous n’avez pas le droit de valider un remboursement ou un encaissement.")
+
+
+def line_paid(item) -> int:
+    """Ce que le client a payé pour une ligne : prix unitaire figé × quantité."""
+    return item.unit_price_xof * item.quantity
+
+
+def line_refundable(item) -> int:
+    """RG-REM-01 par ligne : payé moins ce qui est déjà rendu ou demandé (avoir compris)."""
+    used = sum(
+        item.refunds.filter(
+            kind=OP.Kind.REFUND, status__in=(OP.Status.REQUESTED, OP.Status.DONE)
+        ).values_list("amount_xof", flat=True)
+    )
+    return max(0, line_paid(item) - used)
 
 
 def refundable(order: Order) -> int:
@@ -64,8 +78,10 @@ def _clean_key(key):
     return key
 
 
-def request_refund(order, *, amount, mode, reason, by, key, proof="", request=None) -> ManualOperation:
-    """Demande (et, sous le seuil, exécute) un remboursement partiel ou total."""
+def request_refund(
+    order, *, amount, mode, reason, by, key, proof="", order_item=None, request=None
+) -> ManualOperation:
+    """Demande un remboursement (ou un avoir) partiel ou total ; une autre personne le valide."""
     _allowed(by)
     key = _clean_key(key)
     reason, proof = (reason or "").strip(), (proof or "").strip()
@@ -83,8 +99,24 @@ def request_refund(order, *, amount, mode, reason, by, key, proof="", request=No
             return op
         if amount > refundable(order):
             raise PaymentError(f"Montant supérieur à ce qui reste remboursable ({refundable(order)} FCFA).")
+        if order_item is not None:
+            if order_item.order_id != order.pk:
+                raise PaymentError("Cette ligne n’appartient pas à la commande.")
+            if amount > line_refundable(order_item):
+                raise PaymentError(
+                    f"Montant supérieur à ce qui reste remboursable pour « {order_item.product_name} » "
+                    f"({line_refundable(order_item)} FCFA payés et non encore rendus)."
+                )
         op = _create(
-            order, kind=OP.Kind.REFUND, mode=mode, amount=amount, reason=reason, proof=proof, by=by, key=key
+            order,
+            kind=OP.Kind.REFUND,
+            mode=mode,
+            amount=amount,
+            reason=reason,
+            proof=proof,
+            by=by,
+            key=key,
+            order_item=order_item,
         )
         journal.record(
             journal.Action.REFUND,
@@ -94,8 +126,6 @@ def request_refund(order, *, amount, mode, reason, by, key, proof="", request=No
             note=f"Demande de remboursement : {reason}",
             request=request,
         )
-        if not needs_second_person(op.kind, amount):
-            _execute(op, decided_by=None, request=request)
     return op
 
 
@@ -126,8 +156,6 @@ def request_cash(order, *, amount, reason, proof, by, key, request=None) -> Manu
             note=f"Demande d’encaissement manuel : {reason}",
             request=request,
         )
-        if not needs_second_person(op.kind, amount):
-            _execute(op, decided_by=None, request=request)
     return op
 
 
@@ -157,7 +185,7 @@ def _create(order, *, by, key, **fields):
 
 
 def approve(op, *, by, request=None) -> ManualOperation:
-    _allowed(by)
+    _can_validate(by)
     with transaction.atomic():
         op = ManualOperation.objects.select_for_update().get(pk=op.pk)
         if op.status != OP.Status.REQUESTED:
@@ -168,16 +196,28 @@ def approve(op, *, by, request=None) -> ManualOperation:
     return op
 
 
-def reject(op, *, by, request=None) -> ManualOperation:
-    _allowed(by)
+def reject(op, *, by, reason="", request=None) -> ManualOperation:
+    _can_validate(by)
+    reason = (reason or "").strip()
+    if not reason:
+        raise PaymentError("Indiquez pourquoi la demande est rejetée.")
     with transaction.atomic():
         op = ManualOperation.objects.select_for_update().get(pk=op.pk)
         if op.status != OP.Status.REQUESTED:
             raise PaymentError("Cette opération a déjà été traitée.")
+        if op.requested_by_id == by.pk:
+            raise PaymentError("Une autre personne que la demandeuse doit traiter cette demande.")
         op.status, op.decided_by, op.decided_at = OP.Status.REJECTED, by, timezone.now()
         op.save(update_fields=["status", "decided_by", "decided_at"])
+        # Rupture ou réclamation liée : de nouveau à traiter, avec une autre demande.
+        op.stockouts.update(operation=None)
+        op.claims.update(operation=None)
         journal.record(
-            journal.Action.REFUND, actor=by, obj=op.order, note=f"Opération {op.pk} rejetée", request=request
+            journal.Action.REFUND,
+            actor=by,
+            obj=op.order,
+            note=f"Opération {op.pk} rejetée : {reason}"[:255],
+            request=request,
         )
     return op
 
@@ -206,6 +246,10 @@ def _execute(op, *, decided_by, request=None):
         )
         factures.issue_credit_note(order, amount=op.amount_xof, mode=op.mode, reason=op.reason)
         _close_refund(order, by=decided_by or op.requested_by, executing=op)
+        # Le dossier lié (rupture ou réclamation) est réglé avec l'opération.
+        now = timezone.now()
+        op.stockouts.update(status="resolved", resolved_at=now)
+        op.claims.update(status="resolved", resolved_at=now)
     else:
         if (
             order.status != EXPECTED_STATUS.get(op.step)

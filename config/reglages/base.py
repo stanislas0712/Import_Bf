@@ -48,6 +48,7 @@ LOCAL_APPS = [
     "apps.achats",
     "apps.expeditions",
     "apps.finance",
+    "apps.reclamations",
     "apps.gestionnaire",
     "apps.backoffice",
     "apps.journal",
@@ -142,11 +143,8 @@ PAYMENT_EXPIRY_MINUTES = env.int("PAYMENT_EXPIRY_MINUTES", default=120)
 PAYMENT_NOTIFY_IPS = env.list("PAYMENT_NOTIFY_IPS", default=[])
 PAYMENT_NOTIFY_RATE_PER_MINUTE = env.int("PAYMENT_NOTIFY_RATE_PER_MINUTE", default=60)
 PAYMENT_BAD_SIGNATURE_ALERT = env.int("PAYMENT_BAD_SIGNATURE_ALERT", default=5)
-# Double validation (une seconde personne valide) : désactivée tant qu'il n'y a qu'un
-# administrateur, qui régularise seul, chaque opération étant journalisée avec sa preuve.
-# Activée : remboursements au-delà du seuil et encaissements manuels.
-PAYMENT_DOUBLE_VALIDATION = env.bool("PAYMENT_DOUBLE_VALIDATION", default=False)
-PAYMENT_DOUBLE_VALIDATION_ABOVE = env.int("PAYMENT_DOUBLE_VALIDATION_ABOVE", default=100_000)
+# Remboursements, avoirs et encaissements manuels : toujours validés par une seconde personne
+# (RG-ACC-04, apps/paiements/operations.py) ; il n'y a plus de seuil ni d'interrupteur.
 # Rapprochement quotidien : paiements réussis des N derniers jours revérifiés.
 PAYMENT_RECONCILIATION_DAYS = env.int("PAYMENT_RECONCILIATION_DAYS", default=2)
 # Tentatives de paiement par commande et par heure (au-delà : refus, contre les abus).
@@ -309,6 +307,11 @@ CELERY_BEAT_SCHEDULE = {
     "expiration-des-commandes-non-payees": {
         "task": "apps.paiements.tasks.expire_unpaid_orders",
         "schedule": crontab(minute="*/15"),
+    },
+    # Commandes livrées sans réclamation dans le délai (7 jours par défaut, RG-CMD-05).
+    "cloture-des-commandes-livrees": {
+        "task": "apps.reclamations.tasks.complete_delivered_orders",
+        "schedule": crontab(minute=30),
     },
     # Devis envoyés dont les 24 h de validité sont passées (RG-DEV-04).
     "expiration-des-devis": {

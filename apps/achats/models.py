@@ -234,6 +234,10 @@ class StockoutCase(models.Model):
         OPEN = "open", _("Ouvert")
         RESOLVED = "resolved", _("Réglé")
 
+    class Choice(models.TextChoices):
+        REFUND = "refund", _("Remboursement")
+        CREDIT = "credit", _("Avoir")
+
     order_item = models.ForeignKey("orders.OrderItem", on_delete=models.PROTECT, related_name="stockouts")
     mission_line = models.ForeignKey(MissionLine, on_delete=models.PROTECT, related_name="stockouts")
     quantity = models.PositiveIntegerField(_("quantité manquante"), validators=[MinValueValidator(1)])
@@ -241,6 +245,17 @@ class StockoutCase(models.Model):
         _("statut"), max_length=10, choices=Status.choices, default=Status.OPEN, db_index=True
     )
     note = models.CharField(_("note"), max_length=255, blank=True)
+    # RG-REM-02 : le client choisit remboursement ou avoir ; ce choix vaut accord pour l'avoir.
+    choice = models.CharField(_("choix du client"), max_length=10, choices=Choice.choices, blank=True)
+    chosen_at = models.DateTimeField(_("choisi le"), null=True, blank=True)
+    operation = models.ForeignKey(
+        "payments.ManualOperation",
+        verbose_name=_("remboursement"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="stockouts",
+    )
     created_at = models.DateTimeField(_("ouvert le"), auto_now_add=True)
     resolved_at = models.DateTimeField(_("réglé le"), null=True, blank=True)
 

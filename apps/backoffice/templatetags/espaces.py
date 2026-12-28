@@ -37,6 +37,14 @@ def _company(user) -> dict:
         from apps.finance.models import Expense
 
         badges["expenses"] = Expense.objects.filter(allocated_at__isnull=True).count()
+    if user.has_perm("claims.view_claim"):
+        from apps.reclamations.models import Claim
+
+        badges["claims"] = Claim.objects.filter(status=Claim.Status.OPEN).count()
+    if user.has_perm("payments.view_manualoperation"):
+        from apps.reclamations.queues import refund_queue
+
+        badges["refunds"] = sum(refund_queue(user).values())
     return badges
 
 

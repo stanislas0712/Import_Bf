@@ -189,6 +189,39 @@ def _to_handle(user, context):
                 "alerte",
             )
         )
+    if user.has_perm("claims.view_claim"):
+        from apps.reclamations.models import Claim
+
+        rows.append(
+            _row(
+                Claim.objects.filter(status=Claim.Status.OPEN).count(),
+                "Réclamation à examiner",
+                "Réclamations à examiner",
+                "Ouvrir",
+                reverse("company:claims") + "?statut=open",
+                "Client",
+            )
+        )
+    if user.has_perm("payments.view_manualoperation"):
+        from apps.reclamations.queues import refund_queue
+
+        queue, url = refund_queue(user), reverse("company:refunds")
+        if "to_validate" in queue:
+            rows.append(
+                _row(
+                    queue["to_validate"],
+                    "Remboursement à valider",
+                    "Remboursements à valider",
+                    "Valider",
+                    url,
+                    "Validation",
+                    "alerte",
+                )
+            )
+        if "to_request" in queue:
+            rows.append(
+                _row(queue["to_request"], "Rupture à régler", "Ruptures à régler", "Demander", url, "Client")
+            )
     # Ce qui attend d'abord ; les files vides ensuite, dans le même ordre (tri stable).
     return sorted(rows, key=lambda row: not row["count"])
 

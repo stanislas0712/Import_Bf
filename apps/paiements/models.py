@@ -118,7 +118,11 @@ class Payment(models.Model):
         verbose_name = _("paiement")
         verbose_name_plural = _("paiements")
         ordering = ["-created_at"]
-        permissions = [("peut_rembourser", _("Peut rembourser ou encaisser à la main"))]
+        permissions = [
+            ("peut_rembourser", _("Peut demander un remboursement, un avoir ou un encaissement manuel")),
+            # RG-ACC-04 : valider est un droit à part ; la demandeuse ne valide jamais sa demande.
+            ("peut_valider_remboursement", _("Peut valider un remboursement ou un encaissement manuel")),
+        ]
         constraints = [
             models.CheckConstraint(condition=Q(amount_xof__gt=0), name="paiement_montant_positif"),
             # Un seul paiement réussi par commande et par étape (l'argent d'un second paiement
@@ -321,6 +325,15 @@ class ManualOperation(models.Model):
     kind = models.CharField(_("nature"), max_length=10, choices=Kind.choices)
     mode = models.CharField(_("mode"), max_length=10, choices=Mode.choices, blank=True)
     step = models.CharField(_("étape"), max_length=10, choices=Payment.Kind.choices, blank=True)
+    # Ligne remboursée (rupture, réclamation) : son plafond est ce qui a été payé pour elle (RG-REM-01).
+    order_item = models.ForeignKey(
+        "orders.OrderItem",
+        verbose_name=_("ligne"),
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="refunds",
+    )
     amount_xof = models.PositiveIntegerField(_("montant (FCFA)"))
     reason = models.CharField(_("motif"), max_length=255)
     proof = models.CharField(_("preuve"), max_length=100, blank=True)

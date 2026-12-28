@@ -66,6 +66,9 @@ DOMAINS = {
         "orders.creditnote",
         "orders.quotation",
         "orders.quotationline",
+        # Réclamations par ligne (lot 8) : traitées par qui gère les commandes.
+        "claims.claim",
+        "claims.claimphoto",
     ],
     "missions": [
         "purchase_missions.purchasemission",
@@ -103,7 +106,7 @@ DOMAINS = {
 # Droits propres, rattachés à un domaine : (app_label.codename, niveau minimal requis).
 EXTRA = {
     "logistique": ["orders.peut_remettre"],  # remise au client avec le code SMS
-    # Remboursements et encaissements manuels, avec double validation (apps/paiements/operations.py).
+    # Demander un remboursement, un avoir ou un encaissement manuel (apps/paiements/operations.py).
     "remboursements": ["payments.peut_rembourser"],
 }
 
@@ -113,16 +116,17 @@ VALIDATION = {
     "missions": ["purchase_missions.peut_valider_prix"],
     # Clôturer un lot : dépenses et marge réelle figées.
     "finance": ["finance.peut_cloturer"],
+    # Valider un remboursement demandé par une autre personne (RG-ACC-04).
+    "remboursements": ["payments.peut_valider_remboursement"],
 }
 
 L, E, EV = "L", "E", "EV"
+V = "V"  # remboursements : valider les demandes des autres, sans en créer (Resp. commercial)
 DEMANDE = "demande"  # remboursements : créer une demande, sans la valider
 
 DROITS = {
     CATALOGUE: {"fiches": E, "prix": L},
-    # « Demande » de remboursement : ajoutée au lot 8, quand la demande sera séparée de la
-    # validation (RG-ACC-04). D'ici là, demander exige le droit de rembourser.
-    COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": L},
+    COMMANDES: {"fiches": L, "commandes": E, "missions": E, "logistique": L, "remboursements": DEMANDE},
     LOGISTIQUE: {"fiches": L, "commandes": L, "missions": E, "logistique": E, "finance": L},
     COMPTABLE: {
         "prix": L,
@@ -140,7 +144,7 @@ DROITS = {
         "missions": L,
         "logistique": L,
         "paiements": L,
-        "remboursements": L,
+        "remboursements": V,
         "finance": L,
     },
     ADMINISTRATION: {
@@ -161,6 +165,7 @@ ACTIONS = {
     E: ["view", "add", "change"],
     EV: ["view", "add", "change", "delete"],
     DEMANDE: ["view", "add"],
+    V: ["view"],
 }
 
 
@@ -171,9 +176,9 @@ def declared_permissions(function: str) -> set[str]:
         for model in DOMAINS.get(domain, []):
             app_label, name = model.split(".")
             perms.update(f"{app_label}.{action}_{name}" for action in ACTIONS[level])
-        if level != L:
+        if level not in (L, V):
             perms.update(EXTRA.get(domain, []))
-        if level == EV:
+        if level in (EV, V):
             perms.update(VALIDATION.get(domain, []))
     return perms
 

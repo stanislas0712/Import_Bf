@@ -17,6 +17,8 @@ from apps.comptes.telephone import PhoneError, normalize_phone
 from apps.expeditions import services as shipments
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
+from apps.reclamations import services as claims
+from apps.reclamations.models import Claim
 
 from . import devis, factures, services
 from .cart import MAX_QTY, Cart
@@ -328,6 +330,9 @@ def order_detail(request, number):
             # Lot 6 : détail par colis et par livraison, sous la frise simplifiée.
             "parcels": shipments.client_parcels(order),
             "deliveries": order.deliveries.prefetch_related("items__order_item"),
+            # Lot 8 : réclamations par ligne, ouvertes dans le délai après la remise.
+            "claims": Claim.objects.filter(order_item__order=order).select_related("order_item"),
+            "can_claim": any(claims.claimable(item) for item in order.items.all()),
         },
     )
 

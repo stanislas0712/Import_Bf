@@ -227,6 +227,13 @@ class PricingSettings(VersionedSetting):
         help_text=_("Au-delà, la variante doit être reconfirmée par le fournisseur (RG-DEV-01, RG-DEV-06)."),
     )
 
+    claim_days = models.PositiveSmallIntegerField(
+        _("délai de réclamation après la remise (jours)"),
+        default=7,
+        validators=[MinValueValidator(1)],
+        help_text=_("Sans réclamation dans ce délai, la commande livrée passe à « Terminée » (RG-CMD-05)."),
+    )
+
     class Meta(VersionedSetting.Meta):
         verbose_name = _("paramètres de prix")
         verbose_name_plural = _("paramètres de prix")

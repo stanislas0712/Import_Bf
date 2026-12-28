@@ -1,0 +1,31 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Réclamations{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Réclamations</h1>
+  <p class="muted note">Articles signalés par les clients après la remise, avec photo. Un remboursement ou un avoir accepté part ensuite en validation chez une autre personne.</p></div>
+</div>
+<nav class="ra-onglets" aria-label="Filtrer par état">
+  <a href="?"{% if not status %} aria-current="page"{% endif %}>Toutes</a>
+  {% for value, label in statuses %}<a href="?statut={{ value }}"{% if value == status %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if page.object_list %}
+<div class="card ra-carte">
+<table class="table ra-table">
+  <thead><tr><th>Réclamation</th><th>Commande</th><th>Article</th><th>Souhait</th><th>État</th></tr></thead>
+  <tbody>
+    {% for c in page %}
+    <tr>
+      <td class="ra-tache"><a href="{% url 'company:claim' c.number %}">{{ c.number }}</a><br><span class="muted">{{ c.get_kind_display }} · {{ c.created_at|date:"d/m/Y" }}</span></td>
+      <td data-label="Commande">{{ c.order_item.order.number }}</td>
+      <td data-label="Article">{{ c.quantity }} × {{ c.order_item.product_name }}</td>
+      <td data-label="Souhait">{{ c.get_wish_display }}</td>
+      <td data-label="État">{% if c.status == "open" %}<span class="ra-etat ra-attention">À examiner</span>{% elif c.status == "accepted" %}<span class="ra-etat ra-neutre">Acceptée</span>{% elif c.status == "resolved" %}<span class="ra-etat ra-ok">Réglée</span>{% else %}<span class="ra-etat ra-neutre">Refusée</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.has_other_pages %}<nav class="ent-pages" aria-label="Pages">{% if page.has_previous %}<a class="btn btn-sm" href="?statut={{ status }}&page={{ page.previous_page_number }}">Précédente</a>{% endif %}<span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-sm" href="?statut={{ status }}&page={{ page.next_page_number }}">Suivante</a>{% endif %}</nav>{% endif %}
+{% else %}<div class="card vide"><p class="muted">{% if status %}Aucune réclamation dans cet état.{% else %}Aucune réclamation pour l’instant.{% endif %}</p></div>{% endif %}
+{% endblock %}

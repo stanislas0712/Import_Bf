@@ -1,0 +1,124 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Paiements et remboursements{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1 class="page-title">Paiements et remboursements</h1>
+  <p class="muted note">Chaque remboursement, avoir ou encaissement manuel est demandé par une personne et validé par une autre (RG-ACC-04). Il ne dépasse jamais ce qui a été payé pour la ligne et pour la commande (RG-REM-01).</p></div>
+</div>
+
+<section class="ra-etape">
+  <h2>À valider</h2>
+  {% if to_validate %}
+  <div class="card ra-carte">
+  <table class="table ra-table">
+    <thead><tr><th>Demande</th><th>Commande</th><th class="num">Montant</th><th>Demandée par</th><th>Décision</th></tr></thead>
+    <tbody>
+      {% for op in to_validate %}
+      <tr>
+        <td><b>{{ op.get_kind_display }}</b>{% if op.mode %} · {{ op.get_mode_display|lower }}{% endif %}<br><span class="muted">{{ op.reason }}{% if op.proof %} · preuve {{ op.proof }}{% endif %}</span></td>
+        <td data-label="Commande">{{ op.order.number }}{% if op.order_item %}<br><span class="muted">{{ op.order_item.product_name }}</span>{% endif %}</td>
+        <td class="num" data-label="Montant"><b>{{ op.amount_xof|fcfa }}</b></td>
+        <td data-label="Demandée par">{{ op.requested_by.get_short_name|default:op.requested_by.email }}<br><span class="muted">{{ op.created_at|date:"d/m H:i" }}</span></td>
+        <td data-label="Décision">
+          {% if not can_validate %}<span class="muted">Une personne ayant le droit de valider s’en charge.</span>
+          {% elif op.requested_by_id == user.pk %}<span class="muted">Votre demande : une autre personne doit la valider.</span>
+          {% else %}
+          <form method="post" action="{% url 'company:refund_action' %}" class="ra-decision" data-submit-once>{% csrf_token %}
+            <input type="hidden" name="operation" value="{{ op.pk }}">
+            <button class="btn btn-sm btn-primary" name="action" value="valider" type="submit">Valider</button>
+          </form>
+          <details class="ra-modifier"><summary>Rejeter</summary>
+            <form method="post" action="{% url 'company:refund_action' %}" class="ra-prix" data-submit-once>{% csrf_token %}
+              <input type="hidden" name="operation" value="{{ op.pk }}"><input type="hidden" name="action" value="rejeter">
+              <label class="field-label" for="motif-{{ op.pk }}">Motif</label>
+              <input class="field" id="motif-{{ op.pk }}" name="reason" maxlength="200" required>
+              <button class="btn btn-sm" type="submit">Rejeter la demande</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<div class="card vide"><p class="muted">Aucune demande à valider.</p></div>{% endif %}
+</section>
+
+<section class="ra-etape">
+  <h2>Ruptures à régler</h2>
+  {% if to_request or waiting_client %}
+  <div class="card ra-carte">
+  <table class="table ra-table">
+    <thead><tr><th>Commande</th><th>Article manquant</th><th class="num">Montant</th><th>Choix du client</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for case in to_request %}
+      <tr>
+        <td class="ra-tache">{{ case.order_item.order.number }}</td>
+        <td data-label="Article">{{ case.quantity }} × {{ case.order_item.product_name }}</td>
+        <td class="num" data-label="Montant">{{ case.amount_xof|fcfa }}</td>
+        <td data-label="Choix">{{ case.get_choice_display }}</td>
+        <td data-label="Action">{% if can_request %}
+          <form method="post" action="{% url 'company:refund_action' %}" class="ra-prix" data-submit-once>{% csrf_token %}
+            <input type="hidden" name="action" value="rupture"><input type="hidden" name="case" value="{{ case.pk }}"><input type="hidden" name="cle" value="rupture-{{ case.pk }}-{{ key }}">
+            {% if case.choice == "refund" %}<label class="field-label" for="preuve-{{ case.pk }}">Référence Mobile Money</label><input class="field" id="preuve-{{ case.pk }}" name="proof" maxlength="100" required>{% endif %}
+            <button class="btn btn-sm btn-primary" type="submit">Demander {% if case.choice == "credit" %}l’avoir{% else %}le remboursement{% endif %}</button>
+          </form>{% else %}<span class="muted">À demander par l’équipe Commandes ou Comptable.</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      {% for case in waiting_client %}
+      <tr>
+        <td class="ra-tache">{{ case.order_item.order.number }}</td>
+        <td data-label="Article">{{ case.quantity }} × {{ case.order_item.product_name }}</td>
+        <td class="num" data-label="Montant">{{ case.amount_xof|fcfa }}</td>
+        <td data-label="Choix"><span class="ra-etat ra-attention">En attente du client</span></td>
+        <td data-label="Action"><span class="muted">Le client choisit sur sa commande.</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<div class="card vide"><p class="muted">Aucune rupture à régler.</p></div>{% endif %}
+</section>
+
+{% if can_request %}
+<section class="ra-etape">
+  <h2>Demander un remboursement</h2>
+  <form class="card ent-bloc ent-form ra-formulaire" method="post" action="{% url 'company:refund_action' %}" data-submit-once>{% csrf_token %}
+    <input type="hidden" name="action" value="demander"><input type="hidden" name="cle" value="{{ key }}">
+    <div><label class="field-label" for="order">Numéro de commande</label><input class="field" id="order" name="order" required placeholder="CB-1A2B3C4D"></div>
+    <div><label class="field-label" for="amount">Montant (FCFA)</label><input class="field" id="amount" name="amount" inputmode="numeric" required></div>
+    <div><label class="field-label" for="mode">Mode</label><select class="field" id="mode" name="mode">{% for value, label in modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <small class="help">Un avoir seulement avec l’accord du client (RG-REM-02).</small></div>
+    <div><label class="field-label" for="proof">Référence Mobile Money</label><input class="field" id="proof" name="proof" maxlength="100"><small class="help">Obligatoire pour un remboursement Mobile Money.</small></div>
+    <div class="ra-large"><label class="field-label" for="reason">Motif</label><input class="field" id="reason" name="reason" maxlength="200" required placeholder="Par exemple : colis perdu, lignes concernées"></div>
+    <button class="btn btn-primary" type="submit">Envoyer la demande</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="ra-etape">
+  <h2>Historique</h2>
+  {% if page.object_list %}
+  <div class="card ra-carte">
+  <table class="table ra-table">
+    <thead><tr><th>Opération</th><th>Commande</th><th class="num">Montant</th><th>Demandée par</th><th>Décidée par</th><th>État</th></tr></thead>
+    <tbody>
+      {% for op in page %}
+      <tr>
+        <td><b>{{ op.get_kind_display }}</b><br><span class="muted">{{ op.reason }}</span></td>
+        <td data-label="Commande">{{ op.order.number }}</td>
+        <td class="num" data-label="Montant">{{ op.amount_xof|fcfa }}</td>
+        <td data-label="Demandée par">{{ op.requested_by.get_short_name|default:op.requested_by.email }}</td>
+        <td data-label="Décidée par">{{ op.decided_by.get_short_name|default:"—" }}{% if op.decided_at %}<br><span class="muted">{{ op.decided_at|date:"d/m/Y" }}</span>{% endif %}</td>
+        <td data-label="État">{% if op.status == "done" %}<span class="ra-etat ra-ok">Exécutée</span>{% else %}<span class="ra-etat ra-neutre">Rejetée</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if page.has_other_pages %}<nav class="ent-pages" aria-label="Pages">{% if page.has_previous %}<a class="btn btn-sm" href="?page={{ page.previous_page_number }}">Précédente</a>{% endif %}<span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="btn btn-sm" href="?page={{ page.next_page_number }}">Suivante</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="card vide"><p class="muted">Aucune opération exécutée ou rejetée pour l’instant.</p></div>{% endif %}
+</section>
+{% endblock %}

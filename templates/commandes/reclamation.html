@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load static store %}
+
+{% block css %}<link rel="stylesheet" href="{% static 'css/dist/pages/commande.css' %}">{% endblock %}
+
+{% block title %}Signaler un problème – {{ order.number }} – {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="wrap wrap-etroit">
+  <nav class="crumbs"><a href="{% url 'orders:list' %}">Mes commandes</a><span>›</span><a href="{% url 'orders:detail' order.number %}">{{ order.number }}</a><span>›</span><span>Signaler un problème</span></nav>
+  <h1 class="page-title">Signaler un problème</h1>
+  <p class="muted">Article manquant, abîmé ou non conforme : signalez-le dans les {{ days }} jours qui suivent la remise, avec une photo. L’équipe vous répond sur cette commande.</p>
+  {% if lines %}
+  <form class="card form-grid reclamation" method="post" enctype="multipart/form-data" data-submit-once>{% csrf_token %}
+    <fieldset>
+      <legend>Article concerné</legend>
+      {% for item, available, until in lines %}
+        <label class="choix"><input type="radio" name="line" value="{{ item.pk }}" required{% if form.line == item.pk|stringformat:"s" or lines|length == 1 %} checked{% endif %}>
+          <span><b>{{ item.product_name }}</b>{% if item.variant_label %} · {{ item.variant_label }}{% endif %}<br><span class="muted">{{ available }} pièce{{ available|pluralize }} à signaler au plus · jusqu’au {{ until|date:"j F" }}</span></span></label>
+      {% endfor %}
+    </fieldset>
+    <fieldset>
+      <legend>Le problème</legend>
+      {% for value, label in kinds %}<label class="choix"><input type="radio" name="kind" value="{{ value }}" required{% if form.kind == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    </fieldset>
+    <div>
+      <label class="field-label" for="quantity">Nombre de pièces concernées</label>
+      <input class="field" id="quantity" name="quantity" type="number" min="1" inputmode="numeric" value="{{ form.quantity|default:1 }}" required>
+    </div>
+    <div>
+      <label class="field-label" for="description">Ce qui ne va pas</label>
+      <textarea class="field" id="description" name="description" rows="4" minlength="10" maxlength="1000" required placeholder="Par exemple : l’écran est fissuré à la réception.">{{ form.description }}</textarea>
+    </div>
+    <div>
+      <label class="field-label" for="photos">Photos de l’article ({{ max_photos }} au plus)</label>
+      <input class="field" id="photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required aria-describedby="photos-aide">
+      <small class="help" id="photos-aide">JPG, PNG ou WebP, 8 Mo au plus chacune. Sans photo, la réclamation ne peut pas être examinée.</small>
+    </div>
+    <fieldset>
+      <legend>Ce que vous souhaitez</legend>
+      {% for value, label in wishes %}<label class="choix"><input type="radio" name="wish" value="{{ value }}" required{% if form.wish == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+      <small class="help">Un avoir n’est jamais imposé : il n’est accordé que si vous le demandez.</small>
+    </fieldset>
+    <button class="btn btn-primary btn-block" type="submit">Envoyer la réclamation</button>
+  </form>
+  {% else %}
+    <div class="empty">
+      {% icon "circle-check" %}
+      <h2>Aucun article à signaler</h2>
+      <p class="muted">On peut signaler un article reçu dans les {{ days }} jours qui suivent sa remise, s’il n’est pas déjà en réclamation.</p>
+      <a class="btn btn-primary" href="{% url 'orders:detail' order.number %}">Retour à la commande</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

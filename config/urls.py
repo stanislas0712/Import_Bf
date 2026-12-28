@@ -33,6 +33,7 @@ urlpatterns = [
     path("paiement/", include("apps.paiements.urls")),
     path("", include("apps.comptes.urls")),
     path("", include("apps.commandes.urls")),
+    path("", include("apps.reclamations.urls")),
     path("", include("apps.catalogue.urls")),
 ]
 

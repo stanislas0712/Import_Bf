@@ -58,9 +58,9 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | Administrateur | l'administration | tout : vérifier, fixer le prix et publier les fiches, paiements, alertes, remboursements et régularisations |
 
 Les accès à l'administration (`is_staff`, `is_superuser`) découlent du rôle : on change le rôle,
-jamais ces cases. Droits du gestionnaire : `apps/comptes/roles.py`. Double validation des
-remboursements et encaissements manuels : `PAYMENT_DOUBLE_VALIDATION=True` quand il y aura deux
-administrateurs (désactivée par défaut, tout reste journalisé avec sa preuve).
+jamais ces cases. Droits du gestionnaire : `apps/comptes/roles.py`. Remboursements, avoirs et
+encaissements manuels : toujours demandés par une personne et validés par une autre (RG-ACC-04),
+dans l'espace entreprise, « Paiements et remboursements ». Il faut donc deux comptes habilités.
 
 ## Front (CSS et JavaScript)
 

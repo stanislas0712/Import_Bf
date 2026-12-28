@@ -103,3 +103,15 @@
 .tracking-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .tracking-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
 .tracking-list li > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* --- Lot 8 : réclamations et dossiers de rupture --- */
+.wrap-etroit { max-width: 720px; }
+.dossier p { margin: 0 0 6px; }
+.dossier p:last-child { margin-bottom: 0; }
+.dossier-choix { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.dossier-choix p { flex-basis: 100%; }
+.reclamation fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.reclamation legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.reclamation .choix { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.reclamation .choix input { margin-top: 3px; flex: none; }
+.reclamation .choix:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); }

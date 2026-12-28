@@ -227,7 +227,7 @@ class ManualOperationAdmin(admin.ModelAdmin):
         return request.user.has_perm(operations.PERMISSION)
 
     def save_model(self, request, obj, form, change):
-        pass  # déjà enregistrée (et exécutée sous le seuil) par le service
+        pass  # déjà enregistrée par le service ; une autre personne la valide (RG-ACC-04)
 
     def _decide(self, request, queryset, decide, done):
         for op in queryset:
@@ -238,10 +238,18 @@ class ManualOperationAdmin(admin.ModelAdmin):
             else:
                 self.message_user(request, f"{op} : {done}.", messages.SUCCESS)
 
-    @admin.action(description="Valider (seconde personne)", permissions=["rembourser"])
+    def has_valider_permission(self, request):
+        return request.user.has_perm(operations.VALIDATION)
+
+    @admin.action(description="Valider (seconde personne)", permissions=["valider"])
     def approve(self, request, queryset):
         self._decide(request, queryset, operations.approve, "validée et exécutée")
 
-    @admin.action(description="Rejeter", permissions=["rembourser"])
+    @admin.action(description="Rejeter", permissions=["valider"])
     def reject(self, request, queryset):
-        self._decide(request, queryset, operations.reject, "rejetée")
+        def reject(op, *, by, request=None):
+            return operations.reject(
+                op, by=by, reason="Rejetée depuis l’administration technique", request=request
+            )
+
+        self._decide(request, queryset, reject, "rejetée")

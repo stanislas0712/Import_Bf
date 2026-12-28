@@ -14,18 +14,21 @@ from apps.comptes.tests.outils import entreprise, login_team
 from apps.paiements import alerts, providers
 from apps.paiements import services as payments
 from apps.paiements.models import PaymentAlert
+
+# Lot 8 (RG-ACC-04) : chaque remboursement est validé par une seconde personne ; ces tests
+# portent sur les avoirs émis, ils passent donc par la demande puis la validation.
 from apps.paiements.tests.test_operations import (  # noqa: F401  (fixtures)
-    _double_validation,
-    _refund,
     anna,
     bruno,
     paid_order,
 )
+from apps.paiements.tests.test_operations import refund_validated as _refund
 from apps.paiements.tests.test_paiements import (  # noqa: F401  (fixtures)
     _clean_cache,
     _notify,
     _pending,
     _start,
+    _validate_pending,
     logged,
     order,
     shopper,
@@ -93,6 +96,7 @@ def test_refunded_cannot_be_set_by_hand_in_admin(client, paid_order):  # noqa: F
 
 def test_cancelling_a_paid_order_ends_refunded_with_a_credit_note(paid_order, anna):  # noqa: F811
     payments.cancel_and_refund(paid_order, by=anna, mode="manual", reason="Rupture", proof="OM-998877")
+    _validate_pending(paid_order)
     paid_order.refresh_from_db()
     assert paid_order.status == S.REFUNDED
     assert list(paid_order.status_logs.values_list("to_status", flat=True))[-2:] == [S.REFUNDING, S.REFUNDED]

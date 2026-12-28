@@ -38,14 +38,17 @@ def test_manager_rights():
     """Fonction « Commandes » : suit les commandes et voit les livraisons ; ni argent, ni journal, ni fiches.
 
     Lot 6 (matrice du cahier v2, logistique en lecture) : la remise au client revient à la Logistique.
+    Lot 8 (matrice, ligne « Remboursements » : « Demande ») : elle demande un remboursement, sans
+    jamais le valider (RG-ACC-04).
     """
     manager = entreprise("+22670977003", COMMANDES)
     assert manager.has_perm("orders.view_order") and manager.has_perm("shipments.view_delivery")
+    assert manager.has_perm("payments.peut_rembourser")
     for perm in (
         "orders.peut_remettre",
         "shipments.change_delivery",
         "payments.view_payment",
-        "payments.peut_rembourser",
+        "payments.peut_valider_remboursement",
         "audit.view_auditlog",
         "catalog.change_product",
     ):
@@ -62,9 +65,14 @@ def test_manager_in_the_admin_sees_orders_not_money(client):
         name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
     }
     # E3 (lot 6) : les étapes logistiques passent par les expéditions ; il reste « Terminée ».
-    assert "to_completed" in actions and "cancel_and_refund" not in actions
+    # Lot 8 : « Annuler et rembourser » crée une demande (matrice « Demande »), validée par une autre
+    # personne ; la liste des demandes est visible, l'action de validation ne l'est pas (RG-ACC-04).
+    assert "to_completed" in actions and "cancel_and_refund" in actions
     assert client.get("/admin/payments/payment/").status_code == 403
-    assert client.get("/admin/payments/manualoperation/").status_code == 403
+    page = client.get("/admin/payments/manualoperation/")
+    assert page.status_code == 200
+    form = page.context["action_form"]  # None : aucune action permise
+    assert form is None or "approve" not in {name for name, _ in form.fields["action"].choices}
     assert client.get("/admin/accounts/user/").status_code == 403
     html = client.get("/admin/tableau-de-bord/").content.decode()
     assert "Commandes par statut" in html

@@ -1,0 +1,96 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Réclamation {{ claim.number }}{% endblock %}
+{% block content %}
+<div class="page-head ra-entete">
+  <div>
+    <a class="link" href="{% url 'company:claims' %}">Réclamations</a>
+    <h1 class="page-title">Réclamation {{ claim.number }} <span class="ra-etat {% if claim.status == 'open' %}ra-attention{% elif claim.status == 'resolved' %}ra-ok{% else %}ra-neutre{% endif %}">{{ claim.get_status_display }}</span></h1>
+  </div>
+</div>
+<p class="ra-meta">
+  <span>Commande <b>{{ order.number }}</b></span>
+  <span>Client <b>{{ claim.client.get_full_name|default:claim.client.phone }}</b></span>
+  <span>Ouverte le <b>{{ claim.created_at|date:"d/m/Y H:i" }}</b></span>
+</p>
+<div class="ra-mission">
+  <div class="ra-principal">
+    <section>
+      <h2 class="ra-titre">Ce que signale le client</h2>
+      <div class="card ent-bloc">
+        <dl class="ent-chiffres">
+          <div><dt>Problème</dt><dd>{{ claim.get_kind_display }}</dd></div>
+          <div><dt>Article</dt><dd>{{ claim.quantity }} × {{ item.product_name }}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}</dd></div>
+          <div><dt>Souhait</dt><dd>{{ claim.get_wish_display }}</dd></div>
+        </dl>
+        <p>« {{ claim.description }} »</p>
+        {% if photos %}<div class="ra-photos">{% for p in photos %}<a class="link" href="{% url 'company:claim_photo' claim.number p.pk %}" target="_blank" rel="noopener">{% icon "camera" "icon-sm" %} Photo {{ forloop.counter }}</a>{% endfor %}</div>
+        {% else %}<p class="muted">Aucune photo.</p>{% endif %}
+      </div>
+    </section>
+    {% if claim.status != "open" %}
+    <section>
+      <h2 class="ra-titre">Réponse</h2>
+      <div class="card ent-bloc">
+        <p><b>{{ claim.get_status_display }}</b>{% if claim.decided_by %} par {{ claim.decided_by.get_short_name }} le {{ claim.decided_at|date:"d/m/Y" }}{% endif %}{% if claim.remedy %} · {{ claim.get_remedy_display|lower }}{% if claim.amount_xof %} de {{ claim.amount_xof|fcfa }}{% endif %}{% endif %}.</p>
+        {% if claim.decision_note %}<p>« {{ claim.decision_note }} »</p>{% endif %}
+        {% if claim.operation %}<p>Remboursement : <b>{{ claim.operation.get_status_display|lower }}</b>{% if claim.operation.status == "requested" %} (une autre personne doit le valider dans « Paiements et remboursements »){% endif %}.</p>
+        {% elif claim.status == "accepted" and claim.remedy != "replacement" %}<p class="ent-alerte">La demande de remboursement a été rejetée : refaites-la.</p>{% endif %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+  <aside class="ra-cote">
+    <section class="ra-encart">
+      <h2>Ligne de commande</h2>
+      <dl class="ra-chiffres">
+        <div><dt>Payé pour la ligne</dt><dd>{{ paid|fcfa }}</dd></div>
+        <div><dt>Encore remboursable</dt><dd>{{ refundable|fcfa }}</dd></div>
+      </dl>
+      <p class="help">Remboursements et avoirs ne dépassent jamais ce qui a été payé (RG-REM-01).</p>
+    </section>
+    {% if perms.claims.change_claim %}
+      {% if claim.status == "open" %}
+      <section class="ra-encart">
+        <h2>Répondre</h2>
+        <form class="ent-form" method="post" data-submit-once>{% csrf_token %}
+          <input type="hidden" name="cle" value="{{ key }}">
+          <label class="field-label" for="remedy">Solution, si vous acceptez</label>
+          <select class="field" id="remedy" name="remedy">{% for value, label in remedies %}{% if value != "credit" or claim.wish == "credit" %}<option value="{{ value }}"{% if value == claim.wish %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select>
+          {% if claim.wish != "credit" %}<small class="help">Pas d’avoir : le client n’en a pas demandé (RG-REM-02).</small>{% endif %}
+          <label class="field-label" for="amount">Montant à rendre (FCFA)</label>
+          <input class="field" id="amount" name="amount" inputmode="numeric" placeholder="{{ item.unit_price_xof }}">
+          <small class="help">Pour un remboursement ou un avoir seulement. {{ refundable|fcfa }} au plus.</small>
+          <label class="field-label" for="proof">Référence du virement Mobile Money</label>
+          <input class="field" id="proof" name="proof" maxlength="100">
+          <small class="help">Pour un remboursement Mobile Money.</small>
+          <label class="field-label" for="note">Réponse au client</label>
+          <textarea class="field" id="note" name="note" rows="3" maxlength="500"></textarea>
+          <small class="help">Obligatoire pour un refus : dites pourquoi.</small>
+          <button class="btn btn-primary" name="action" value="accepter" type="submit">Accepter</button>
+          <button class="btn" name="action" value="refuser" type="submit">Refuser</button>
+        </form>
+      </section>
+      {% elif claim.status == "accepted" and claim.remedy == "replacement" %}
+      <section class="ra-encart">
+        <h2>Remplacement</h2>
+        <form class="ent-form" method="post" data-submit-once>{% csrf_token %}
+          <label class="field-label" for="note-r">Note (livraison, numéro)</label>
+          <input class="field" id="note-r" name="note" maxlength="200">
+          <button class="btn btn-primary" name="action" value="remplacement" type="submit">Remplacement remis au client</button>
+        </form>
+      </section>
+      {% elif claim.status == "accepted" and not claim.operation and perms.payments.peut_rembourser %}
+      <section class="ra-encart">
+        <h2>Refaire la demande</h2>
+        <form class="ent-form" method="post" data-submit-once>{% csrf_token %}
+          <input type="hidden" name="cle" value="{{ key }}">
+          <label class="field-label" for="proof-2">Référence du virement Mobile Money</label>
+          <input class="field" id="proof-2" name="proof" maxlength="100">
+          <button class="btn btn-primary" name="action" value="redemander" type="submit">Demander de nouveau</button>
+        </form>
+      </section>
+      {% endif %}
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

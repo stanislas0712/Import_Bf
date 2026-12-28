@@ -90,8 +90,29 @@
         </form>
       {% endif %}
       {% for case in stockouts %}
-        <div class="alert {% if case.status == 'open' %}alert-error{% else %}alert-info{% endif %}" style="margin:0">{{ case.order_item.product_name }} : <b>{{ case.quantity }}</b> pièce{{ case.quantity|pluralize }} introuvable{{ case.quantity|pluralize }} chez le fournisseur ({{ case.amount_xof|fcfa }}). {% if case.status == "open" %}Nous vous proposons un remboursement ou un avoir : l’équipe vous contacte.{% else %}Dossier réglé.{% endif %}</div>
+        <div class="alert {% if case.status == 'open' %}alert-error{% else %}alert-info{% endif %} dossier" style="margin:0">
+          <p>{{ case.order_item.product_name }} : <b>{{ case.quantity }}</b> pièce{{ case.quantity|pluralize }} introuvable{{ case.quantity|pluralize }} chez le fournisseur ({{ case.amount_xof|fcfa }}).</p>
+          {% if case.status != "open" %}<p>Dossier réglé{% if case.choice %} par {{ case.get_choice_display|lower }}{% endif %}.</p>
+          {% elif case.operation_id %}<p>Vous avez choisi : <b>{{ case.get_choice_display|lower }}</b>. Le règlement est en cours de validation.</p>
+          {% else %}
+          <form method="post" action="{% url 'claims:stockout_choice' order.number case.pk %}" class="dossier-choix" data-submit-once>{% csrf_token %}
+            <p>{% if case.choice %}Votre choix : <b>{{ case.get_choice_display|lower }}</b>. Vous pouvez encore changer d’avis :{% else %}Vous avez le choix entre un remboursement ou un avoir :{% endif %}</p>
+            <button class="btn btn-sm{% if case.choice == 'refund' %} btn-primary{% endif %}" name="choice" value="refund" type="submit">Remboursement Mobile Money</button>
+            <button class="btn btn-sm{% if case.choice == 'credit' %} btn-primary{% endif %}" name="choice" value="credit" type="submit">Avoir sur une prochaine commande</button>
+          </form>
+          {% endif %}
+        </div>
       {% endfor %}
+      {% for claim in claims %}
+        <div class="alert {% if claim.status == 'rejected' %}alert-error{% elif claim.status == 'resolved' %}alert-success{% else %}alert-info{% endif %} dossier" style="margin:0">
+          <p>Réclamation <b>{{ claim.number }}</b> · {{ claim.get_kind_display|lower }}, {{ claim.quantity }} × {{ claim.order_item.product_name }} : <b>{{ claim.get_status_display|lower }}</b>.</p>
+          {% if claim.status == "accepted" or claim.status == "resolved" %}<p>Solution : {{ claim.get_remedy_display|lower }}{% if claim.amount_xof %} de {{ claim.amount_xof|fcfa }}{% endif %}.</p>{% endif %}
+          {% if claim.decision_note %}<p>Réponse de l’équipe : « {{ claim.decision_note }} »</p>{% endif %}
+        </div>
+      {% endfor %}
+      {% if can_claim %}
+        <a class="btn btn-block" href="{% url 'claims:new' order.number %}">{% icon "comment-dots" %}Signaler un problème sur un article</a>
+      {% endif %}
       {% for d in deliveries %}{% if d.status == "pending" or d.status == "in_progress" %}
         <div class="alert alert-success" style="margin:0">Livraison {{ d.number }} prête. Son <b>code de remise</b> à 6 chiffres a été envoyé par SMS au numéro de votre compte. Donnez-le {% if order.delivery_method == "home" %}au livreur{% else %}à l’agence{% endif %} seulement au moment de recevoir vos articles.</div>
       {% endif %}{% endfor %}

@@ -390,6 +390,19 @@ def _refunder(phone="+22670900003"):
     return User.objects.get(pk=agent.pk)  # cache des droits vidé
 
 
+def _validate_pending(order, phone="+22670900004"):
+    """RG-ACC-04 (lot 8) : une seconde personne valide les remboursements demandés."""
+    from django.contrib.auth.models import Permission
+
+    from apps.paiements import operations
+
+    checker = User.objects.create_user(phone=phone, role=User.Role.MANAGER, is_staff=True)
+    checker.user_permissions.add(Permission.objects.get(codename="peut_valider_remboursement"))
+    checker = User.objects.get(pk=checker.pk)
+    for op in order.manual_operations.filter(status="requested"):
+        operations.approve(op, by=checker)
+
+
 def test_refund_as_credit(paid_order, shopper):
     agent = _refunder()
     amount = services.cancel_and_refund(
@@ -397,6 +410,10 @@ def test_refund_as_credit(paid_order, shopper):
     )
     paid_order.refresh_from_db()
     assert amount == 12_005
+    # Lot 8 (RG-ACC-04) : « En remboursement » jusqu'à la validation par une autre personne.
+    assert paid_order.status == OS.REFUNDING and Credit.balance(shopper) == 0
+    _validate_pending(paid_order)
+    paid_order.refresh_from_db()
     assert paid_order.status == OS.REFUNDED  # « En remboursement » puis « Remboursée »
     assert Credit.balance(shopper) == 12_005
     note = paid_order.invoice.credit_notes.get()
@@ -410,6 +427,7 @@ def test_manual_refund_requires_a_proof(paid_order):
     with pytest.raises(services.PaymentError, match="preuve"):
         services.cancel_and_refund(paid_order, by=agent, mode="manual", reason="Rupture")
     services.cancel_and_refund(paid_order, by=agent, mode="manual", reason="Rupture", proof="OM-REF-778899")
+    _validate_pending(paid_order)
     refund = paid_order.payments.get(kind="refund")
     assert refund.amount_xof == 12_005 and refund.provider_reference == "OM-REF-778899"
 
@@ -488,6 +506,9 @@ def test_admin_cancel_and_refund_as_credit(paid_order, shopper, team):
     assert team.post("/admin/orders/order/", data).status_code == 200  # formulaire
     data.update({"apply": "1", "mode": "credit", "reason": "Rupture de stock", "proof": ""})
     assert team.post("/admin/orders/order/", data).status_code == 302
+    paid_order.refresh_from_db()
+    assert paid_order.status == OS.REFUNDING and Credit.balance(shopper) == 0  # RG-ACC-04
+    _validate_pending(paid_order)
     paid_order.refresh_from_db()
     assert paid_order.status == OS.REFUNDED
     assert Credit.balance(shopper) == 12_005
