@@ -156,19 +156,31 @@ def _backups_block():
     }
 
 
+def _without_admin_links(value):
+    """Retire les liens vers l'administration Django, fermée à l'équipe (RG-ACC-04) : sinon une 404."""
+    if isinstance(value, dict):
+        return {key: _without_admin_links(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_without_admin_links(item) for item in value]
+    if isinstance(value, str) and value.startswith(reverse("admin:index")):
+        return ""
+    return value
+
+
 def blocks(user) -> dict:
     """Blocs du tableau de bord, chacun réservé à qui a le droit d'en voir les données."""
-    return {
+    found = {
         "orders": _orders_block() if user.has_perm("orders.view_order") else None,
         # Montants encaissés : réservés à qui voit les paiements.
         "money": user.has_perm("payments.view_payment"),
         "catalog": _catalog_block() if user.has_perm("catalog.view_product") else None,
         "payments": _payments_block() if user.has_perm("payments.view_paymentalert") else None,
         "backups": _backups_block() if user.has_perm("backups.view_backuprun") else None,
-        "journal": (
-            AuditLog.objects.select_related("actor")[:10] if user.has_perm("audit.view_auditlog") else None
-        ),
+        "journal": (AuditLog.objects.select_related("actor")[:10] if user.is_superuser else None),
     }
+    if user.is_superuser:
+        return found
+    return _without_admin_links(found)
 
 
 def dashboard(request):

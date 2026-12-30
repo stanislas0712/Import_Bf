@@ -49,12 +49,14 @@ def test_wrong_password_is_refused_with_a_neutral_message(client, admin_user):
     assert "_auth_user_id" not in client.session
 
 
-def test_manager_logs_in_with_email_and_sees_orders_only(client, db):
-    """Fonction « Commandes » (cahier v2, § 2) : commandes oui, paiements non."""
+def test_a_manager_never_opens_the_admin(client, db):
+    """L'administration est réservée à l'administrateur ; l'équipe passe par la connexion commune."""
     entreprise("+22670888002", COMMANDES, email="gest@example.com", password=PASSWORD)
-    assert _login(client, "gest@example.com").status_code == 302
-    assert client.get("/admin/orders/order/").status_code == 200
-    assert client.get("/admin/payments/payment/").status_code == 403
+    _login(client, "gest@example.com")
+    assert "_auth_user_id" not in client.session
+    response = client.post("/connexion/", {"username": "gest@example.com", "password": PASSWORD})
+    assert response.url == "/entreprise/"
+    assert client.get("/admin/orders/order/").status_code == 404
 
 
 def test_a_client_email_never_opens_the_admin(client, db):

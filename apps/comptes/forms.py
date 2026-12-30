@@ -210,6 +210,11 @@ class AdminEmailLoginForm(AdminAuthenticationForm):
         field.max_length = 254
         field.widget.attrs.update({"maxlength": 254, "autocomplete": "email"})
 
+    def confirm_login_allowed(self, user):
+        super().confirm_login_allowed(user)
+        if not user.is_superuser:
+            raise self.get_invalid_login_error()
+
 
 def _check_team_email(form):
     data = form.cleaned_data

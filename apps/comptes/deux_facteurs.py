@@ -39,11 +39,16 @@ def admin_prefix() -> str:
     return f"/{settings.ADMIN_URL}"
 
 
+def _home(user) -> str:
+    """Après le code : l'administration pour l'administrateur, l'espace entreprise pour l'équipe."""
+    return reverse("admin:index" if user.is_superuser else "company:dashboard")
+
+
 def _next_url(request):
     url = request.POST.get("next") or request.GET.get("next") or ""
     if url and url_has_allowed_host_and_scheme(url, {request.get_host()}, require_https=request.is_secure()):
         return url
-    return reverse("admin:index")
+    return _home(request.user)
 
 
 def _clean_token(raw) -> str:
@@ -62,7 +67,7 @@ def setup(request):
     if not is_team_member(user):
         return redirect("catalog:home")
     if not enabled():
-        return redirect("admin:index")
+        return redirect(_home(user))
     if user_has_device(user):
         return redirect("deux_facteurs:verifier")
     device, _ = TOTPDevice.objects.get_or_create(user=user, confirmed=False, defaults={"name": DEVICE_NAME})
@@ -98,7 +103,7 @@ def verify(request):
     if not is_team_member(user):
         return redirect("catalog:home")
     if not enabled():
-        return redirect("admin:index")
+        return redirect(_home(user))
     if not user_has_device(user):
         return redirect("deux_facteurs:activer")
     if user.is_verified():

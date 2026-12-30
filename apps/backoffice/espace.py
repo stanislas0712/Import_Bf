@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from apps.comptes import verification
-from apps.comptes.acces import company_required
+from apps.comptes.acces import admin_required, company_required
 from apps.comptes.forms import CompanyUserCreateForm, UserAccessForm
 from apps.comptes.groupes import DESCRIPTIONS, FUNCTIONS
 from apps.comptes.models import User
@@ -248,7 +248,7 @@ def dashboard(request):
     return render(request, "entreprise/tableau_de_bord.html", context)
 
 
-@company_required("accounts.view_user")
+@admin_required
 def users(request):
     q = request.GET.get("q", "").strip()
     role = request.GET.get("role", "")
@@ -286,7 +286,7 @@ def _functions():
     ]
 
 
-@company_required("accounts.add_user")
+@admin_required
 def user_create(request):
     form = CompanyUserCreateForm(request.POST or None, actor=request.user)
     if request.method == "POST" and form.is_valid():
@@ -310,10 +310,10 @@ def _group_names(user):
     return sorted(user.groups.values_list("name", flat=True))
 
 
-@company_required("accounts.view_user")
+@admin_required
 def user_detail(request, pk):
     target = get_object_or_404(User, pk=pk)
-    can_edit = request.user.has_perm("accounts.change_user") and target.role != User.Role.CLIENT
+    can_edit = target.role != User.Role.CLIENT
     form = None
     if can_edit:
         form = UserAccessForm(request.POST or None, actor=request.user, target=target)
@@ -357,7 +357,7 @@ def user_detail(request, pk):
     )
 
 
-@company_required("audit.view_auditlog")
+@admin_required
 def audit_log(request):
     action = request.GET.get("action", "")
     entries = AuditLog.objects.select_related("actor")

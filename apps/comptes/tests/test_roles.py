@@ -58,28 +58,6 @@ def test_manager_rights():
 
 
 @pytest.mark.django_db
-def test_manager_in_the_admin_sees_orders_not_money(client):
-    login_team(client, entreprise("+22670977004", COMMANDES))
-    assert client.get("/admin/orders/order/").status_code == 200
-    actions = {
-        name for name, _ in client.get("/admin/orders/order/").context["action_form"].fields["action"].choices
-    }
-    # E3 (lot 6) : les étapes logistiques passent par les expéditions ; il reste « Terminée ».
-    # Lot 8 : « Annuler et rembourser » crée une demande (matrice « Demande »), validée par une autre
-    # personne ; la liste des demandes est visible, l'action de validation ne l'est pas (RG-ACC-04).
-    assert "to_completed" in actions and "cancel_and_refund" in actions
-    assert client.get("/admin/payments/payment/").status_code == 403
-    page = client.get("/admin/payments/manualoperation/")
-    assert page.status_code == 200
-    form = page.context["action_form"]  # None : aucune action permise
-    assert form is None or "approve" not in {name for name, _ in form.fields["action"].choices}
-    assert client.get("/admin/accounts/user/").status_code == 403
-    html = client.get("/admin/tableau-de-bord/").content.decode()
-    assert "Commandes par statut" in html
-    assert "Encaissements" not in html and "Alertes de paiement" not in html
-
-
-@pytest.mark.django_db
 def test_admin_sees_payments_and_can_settle(client):
     admin = User.objects.create_superuser(phone="+22670977005", password="pw-solide-123")
     login_team(client, admin)

@@ -168,3 +168,23 @@ class PhoneOTP(models.Model):
 
     def __str__(self):
         return f"OTP {self.phone} ({self.created_at:%d/%m %H:%M})"
+
+
+class OfferedRight(models.Model):
+    """Droit déjà donné à une fonction par la matrice de départ (apps/comptes/groupes.py).
+
+    `sync_groups` ne redonne jamais un droit noté ici : un droit retiré par l'administrateur dans
+    « Fonctions et droits » reste retiré après les migrations suivantes.
+    """
+
+    group = models.ForeignKey("auth.Group", on_delete=models.CASCADE, related_name="+")
+    permission = models.ForeignKey("auth.Permission", on_delete=models.CASCADE, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _("droit proposé à une fonction")
+        verbose_name_plural = _("droits proposés aux fonctions")
+        constraints = [models.UniqueConstraint(fields=["group", "permission"], name="droit_propose_unique")]
+
+    def __str__(self):
+        return f"{self.group} : {self.permission.codename}"

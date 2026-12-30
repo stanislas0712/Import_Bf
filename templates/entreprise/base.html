@@ -19,8 +19,10 @@
   {% if perms.backoffice.view_pricingsettings %}<a href="{% url 'company:pricing' %}"{% if here == "pricing" or here == "simulation" %} aria-current="page"{% endif %}>{% icon "percent" %}<span>Prix et paramètres</span></a>{% endif %}
   {# Saisie directe par l'équipe : même condition que apps/gestionnaire (manager_required). #}
   {% if user.role == "manager" and perms.catalog.change_product %}<a href="{% url 'manager:dashboard' %}">{% icon "tags" %}<span>Mes saisies</span></a>{% endif %}
-  <span class="esp-groupe">Gestion</span>
-  {% if perms.accounts.view_user %}<a href="{% url 'company:users' %}"{% if here == "users" or here == "user" or here == "user_create" %} aria-current="page"{% endif %}>{% icon "user" %}<span>Utilisateurs</span></a>{% endif %}
-  {% if perms.audit.view_auditlog %}<a href="{% url 'company:audit' %}"{% if here == "audit" %} aria-current="page"{% endif %}>{% icon "shield-halved" %}<span>Journal d'audit</span></a>{% endif %}
-  <a href="{% url 'admin:index' %}">{% icon "sliders" %}<span>Administration</span></a>
+  {# Réservé à l'administrateur, côté serveur aussi : apps/comptes/acces.py (admin_required). #}
+  {% if user.is_superuser %}<span class="esp-groupe">Administrateur</span>
+  <a href="{% url 'company:users' %}"{% if here == "users" or here == "user" or here == "user_create" %} aria-current="page"{% endif %}>{% icon "user" %}<span>Utilisateurs</span></a>
+  <a href="{% url 'company:functions' %}"{% if here == "functions" %} aria-current="page"{% endif %}>{% icon "circle-check" %}<span>Fonctions et droits</span></a>
+  <a href="{% url 'company:audit' %}"{% if here == "audit" %} aria-current="page"{% endif %}>{% icon "shield-halved" %}<span>Journal d'audit</span></a>
+  <a href="{% url 'admin:index' %}">{% icon "sliders" %}<span>Administration</span></a>{% endif %}
 {% endwith %}{% endblock %}

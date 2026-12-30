@@ -6,6 +6,7 @@ from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 
 from apps.backoffice.tableau_de_bord import dashboard
+from apps.comptes.acces import is_admin
 from apps.comptes.forms import AdminEmailLoginForm
 
 
@@ -16,8 +17,10 @@ def healthcheck(request):
 
 admin.site.site_header = "Import Chine – Burkina · Back-office"
 admin.site.site_title = "Back-office"
-# Connexion de l'équipe : e-mail + mot de passe.
+# Connexion de l'administrateur : e-mail + mot de passe (l'équipe passe par /connexion/).
 admin.site.login_form = AdminEmailLoginForm
+# Un compte « entreprise » a is_staff, mais l'administration est réservée à l'administrateur.
+admin.site.has_permission = lambda request: is_admin(request.user)
 
 urlpatterns = [
     # Double authentification de l'équipe, déclarée avant l'admin pour ne pas être capturée par lui.

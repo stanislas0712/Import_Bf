@@ -69,6 +69,8 @@ MIDDLEWARE = [
     # Double authentification de l'équipe : code TOTP exigé pour toute page de l'administration.
     "django_otp.middleware.OTPMiddleware",
     "apps.comptes.deux_facteurs.StaffTwoFactorMiddleware",
+    # Administration Django : l'administrateur seul.
+    "apps.comptes.acces.AdminOnlyMiddleware",
     "apps.comptes.confidentialite.PrivatePagesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

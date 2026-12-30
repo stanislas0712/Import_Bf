@@ -1,0 +1,60 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Fonctions et droits{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Fonctions et droits</h1>
+    <p class="muted note">Ce que chaque fonction de l'équipe peut faire, domaine par domaine. Une personne cumule les droits de toutes ses fonctions ; on lui donne ses fonctions dans <a class="link" href="{% url 'company:users' %}">Utilisateurs</a>. Les utilisateurs, le journal d'audit et l'administration restent réservés à l'administrateur, quoi qu'indique ce tableau.</p>
+  </div>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <section class="card esp-liste" aria-labelledby="titre-matrice">
+    <div class="esp-liste-tete"><h2 id="titre-matrice">Matrice des droits</h2></div>
+    <div class="table-wrap ent-defile">
+    <table class="table sc-table ent-table ent-matrice">
+      <thead>
+        <tr>
+          <th scope="col">Domaine</th>
+          {% for f in functions %}<th scope="col"><span title="{{ f.description }}">{{ f.name }}</span><br><small class="muted">{{ f.members }} personne{{ f.members|pluriel }}</small></th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <th scope="row" class="name">{{ row.label }}</th>
+          {% for cell in row.cells %}
+          <td data-label="{{ cell.function }}">
+            <label class="sr-only" for="c-{{ cell.field }}">{{ cell.function }} : {{ row.label }}</label>
+            <select class="field" id="c-{{ cell.field }}" name="{{ cell.field }}">
+              {% if cell.level == "custom" %}<option value="custom" selected>Personnalisé</option>{% endif %}
+              {% for value, label in row.choices %}<option value="{{ value }}"{% if value == cell.level %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  <div class="form-actions spaced">
+    <button class="btn btn-primary" type="submit">Enregistrer les droits</button>
+    <span class="help">Chaque changement est noté au journal d'audit. Un droit retiré ici ne revient pas aux mises à jour suivantes.</span>
+  </div>
+</form>
+
+<section class="card ent-bloc spaced">
+  <h2>Niveaux</h2>
+  <dl class="ent-chiffres">
+    <div><dt>—</dt><dd>aucun accès</dd></div>
+    <div><dt>Lecture</dt><dd>voir, sans rien modifier</dd></div>
+    <div><dt>Écriture</dt><dd>voir, créer et modifier</dd></div>
+    <div><dt>Écriture + V</dt><dd>en plus : supprimer et valider (prix au-delà de la tolérance, clôture d'un lot…)</dd></div>
+    <div><dt>Demande</dt><dd>remboursements : demander, sans valider</dd></div>
+    <div><dt>Validation</dt><dd>remboursements : valider la demande d'une autre personne, sans en créer</dd></div>
+    <div><dt>Personnalisé</dt><dd>droits réglés un à un dans l'administration ; laissez la case telle quelle pour les garder</dd></div>
+  </dl>
+</section>
+{% endblock %}

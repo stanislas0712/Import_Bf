@@ -52,7 +52,8 @@ def test_blocks_follow_the_permissions(client, orders):
     agent = User.objects.create_user(phone="+22670888003", password="pw-solide-123", role=User.Role.MANAGER)
     agent.user_permissions.add(Permission.objects.get(codename="view_product"))
     login_team(client, agent)
-    html = client.get(URL).content.decode()
+    assert client.get(URL).status_code == 404  # version de l'administration : administrateur seul
+    html = client.get("/entreprise/").content.decode()
     assert "Catalogue" in html
     assert "Encaissements" not in html
     assert "Activité récente" not in html
@@ -61,8 +62,7 @@ def test_blocks_follow_the_permissions(client, orders):
 def test_dashboard_is_closed_to_clients_and_anonymous(client, db):
     assert client.get(URL).status_code == 302
     client.force_login(User.objects.create_user(phone="+22670888004"))
-    response = client.get(URL)
-    assert response.status_code == 302 and "/admin/login/" in response.url
+    assert client.get(URL).status_code == 404
 
 
 def test_dashboard_requires_the_2fa_code_when_enabled(client, db, settings):

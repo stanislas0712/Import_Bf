@@ -109,7 +109,7 @@ def test_client_cannot_open_another_clients_order(client):
 @pytest.mark.django_db
 def test_supplier_cannot_open_the_admin_nor_the_manager_space(client):
     client.force_login(User.objects.create_user(phone="+8613800100014", role=R.SUPPLIER))
-    assert client.get("/admin/").status_code == 302  # page de connexion de l'admin
+    assert client.get("/admin/").status_code == 404
     assert client.get("/gestionnaire/").status_code == 403
     assert client.get("/fournisseur/").status_code == 200
 
@@ -124,17 +124,50 @@ def test_supplier_space_is_closed_to_others(client, chef):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url", COMPANY_URLS[1:])
-def test_team_member_without_the_function_gets_403(client, url):
+def test_team_member_without_the_function_gets_403(client):
     login_team(client, entreprise("+22670100016", CATALOGUE))
-    assert client.get(url).status_code == 403
+    assert client.get("/entreprise/missions/").status_code == 403
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url", COMPANY_URLS)
-def test_administration_function_opens_every_company_screen(client, chef, url):
+def test_administration_function_opens_the_company_space_but_not_the_accounts(client, chef):
     login_team(client, chef)
-    assert client.get(url).status_code == 200
+    assert client.get("/entreprise/").status_code == 200
+    assert "Activité récente" not in client.get("/entreprise/").content.decode()
+    for url in (
+        "/entreprise/journal/",
+        "/entreprise/utilisateurs/",
+        "/entreprise/utilisateurs/nouveau/",
+        "/admin/",
+    ):
+        assert client.get(url).status_code == 404
+
+
+@pytest.mark.django_db
+def test_only_the_administrator_reaches_accounts_and_the_admin(client, chef, boss):
+    """Utilisateurs et administration : ni lien ni accès pour l'équipe, quelle que soit la fonction."""
+    member = entreprise("+22670100017", CATALOGUE, email="m@agence.test")
+    links = ('href="/entreprise/utilisateurs/"', 'href="/entreprise/journal/"', 'href="/admin/')
+    login_team(client, chef)
+    html = client.get("/entreprise/").content.decode()
+    assert not any(link in html for link in links)
+    page = f"/entreprise/utilisateurs/{member.pk}/"
+    assert client.get(page).status_code == 404
+    assert client.post(page, {"role": R.MANAGER, "is_active": "on"}).status_code == 404
+    assert (
+        _create(client).status_code == 404 and not User.objects.filter(email="li@fournisseur.test").exists()
+    )
+    for url in (
+        "/admin/accounts/user/",
+        "/admin/orders/order/",
+        "/admin/tableau-de-bord/",
+        "/admin/inconnue/",
+    ):
+        assert client.get(url).status_code == 404, url
+    login_team(client, boss)
+    html = client.get("/entreprise/").content.decode()
+    assert all(link in html for link in links)
+    assert client.get(page).status_code == client.get("/admin/accounts/user/").status_code == 200
 
 
 @pytest.mark.django_db
@@ -454,8 +487,8 @@ def _create(client, **overrides):
 
 
 @pytest.mark.django_db
-def test_administration_creates_a_supplier_who_chooses_a_password(client, chef, on_commit):
-    login_team(client, chef)
+def test_administration_creates_a_supplier_who_chooses_a_password(client, boss, on_commit):
+    login_team(client, boss)
     with on_commit():
         response = _create(client)
     supplier = User.objects.get(email="li@fournisseur.test")
@@ -463,7 +496,7 @@ def test_administration_creates_a_supplier_who_chooses_a_password(client, chef, 
     assert supplier.role == R.SUPPLIER and not supplier.has_usable_password() and not supplier.groups.exists()
     assert "Choisissez votre mot de passe" in mail.outbox[0].subject
     entry = AuditLog.objects.get(action=AuditLog.Action.USER_RIGHTS, object_id=str(supplier.pk))
-    assert entry.actor == chef and entry.note == "Création du compte"
+    assert entry.actor == boss and entry.note == "Création du compte"
     # Le lien d'activation fixe le mot de passe ; le fournisseur arrive dans son espace.
     client.logout()
     page = client.get(_link(mail.outbox[0]), follow=True)
@@ -473,8 +506,8 @@ def test_administration_creates_a_supplier_who_chooses_a_password(client, chef, 
 
 
 @pytest.mark.django_db
-def test_company_account_needs_a_function(client, chef):
-    login_team(client, chef)
+def test_company_account_needs_a_function(client, boss):
+    login_team(client, boss)
     response = _create(client, role=R.MANAGER)
     assert "Choisissez au moins une fonction" in response.content.decode()
     comptable = Group.objects.get(name=COMPTABLE)
@@ -483,59 +516,44 @@ def test_company_account_needs_a_function(client, chef):
 
 
 @pytest.mark.django_db
-def test_only_a_superuser_names_an_admin_or_gives_the_administration_function(client, chef, boss):
-    login_team(client, chef)
+def test_the_administrator_gives_the_administration_function(client, boss):
     admin_group = Group.objects.get(name=ADMINISTRATION)
-    response = _create(client, role=R.ADMIN)
-    assert response.status_code == 200 and not User.objects.filter(email="li@fournisseur.test").exists()
-    response = _create(client, role=R.MANAGER, functions=[admin_group.pk])
-    assert response.status_code == 200 and not User.objects.filter(email="li@fournisseur.test").exists()
-    client.logout()
     login_team(client, boss)
     _create(client, role=R.MANAGER, functions=[admin_group.pk])
     assert User.objects.get(email="li@fournisseur.test").groups.get() == admin_group
 
 
 @pytest.mark.django_db
-def test_nobody_changes_their_own_rights(client, chef):
-    login_team(client, chef)
-    assert "vous ne pouvez pas modifier vos propres droits" in unescape(
-        client.get(f"/entreprise/utilisateurs/{chef.pk}/").content.decode()
-    )
+def test_nobody_changes_their_own_rights(client, boss):
+    login_team(client, boss)
+    page = f"/entreprise/utilisateurs/{boss.pk}/"
+    assert "vous ne pouvez pas modifier vos propres droits" in unescape(client.get(page).content.decode())
     comptable = Group.objects.get(name=COMPTABLE)
-    response = client.post(
-        f"/entreprise/utilisateurs/{chef.pk}/",
-        {"role": R.MANAGER, "functions": [comptable.pk], "is_active": "on"},
-    )
+    response = client.post(page, {"role": R.MANAGER, "functions": [comptable.pk], "is_active": "on"})
     assert "pas modifier vos propres droits" in response.content.decode()
-    assert set(chef.groups.values_list("name", flat=True)) == {ADMINISTRATION}
+    boss.refresh_from_db()
+    assert boss.role == R.ADMIN and boss.is_superuser
 
 
 @pytest.mark.django_db
-def test_rights_change_is_logged_and_keeps_functions_the_author_cannot_give(client, chef, boss):
+def test_rights_change_is_logged(client, boss):
     member = entreprise("+22670100110", ADMINISTRATION, CATALOGUE, email="m@agence.test")
-    login_team(client, chef)
+    login_team(client, boss)
     logistique = Group.objects.get(name=LOGISTIQUE)
     client.post(
         f"/entreprise/utilisateurs/{member.pk}/",
         {"role": R.MANAGER, "functions": [logistique.pk], "is_active": "on"},
     )
-    assert set(member.groups.values_list("name", flat=True)) == {ADMINISTRATION, LOGISTIQUE}
+    assert set(member.groups.values_list("name", flat=True)) == {LOGISTIQUE}
     entry = AuditLog.objects.filter(action=AuditLog.Action.USER_RIGHTS, object_id=str(member.pk)).get()
-    assert entry.actor == chef and entry.changes["groups"][1] == sorted([ADMINISTRATION, LOGISTIQUE])
-    response = client.post(
-        f"/entreprise/utilisateurs/{boss.pk}/", {"role": R.MANAGER, "functions": [logistique.pk]}
-    )
-    assert "Seul un administrateur" in response.content.decode()
-    boss.refresh_from_db()
-    assert boss.role == R.ADMIN
+    assert entry.actor == boss and entry.changes["groups"][1] == [LOGISTIQUE]
 
 
 @pytest.mark.django_db
-def test_disabling_an_account_blocks_its_login(client, chef):
+def test_disabling_an_account_blocks_its_login(client, boss):
     member = entreprise("+22670100111", CATALOGUE, email="m@agence.test", password=PASSWORD)
     catalogue = Group.objects.get(name=CATALOGUE)
-    login_team(client, chef)
+    login_team(client, boss)
     client.post(f"/entreprise/utilisateurs/{member.pk}/", {"role": R.MANAGER, "functions": [catalogue.pk]})
     client.logout()
     client.post("/connexion/", {"username": "m@agence.test", "password": PASSWORD})
@@ -543,8 +561,8 @@ def test_disabling_an_account_blocks_its_login(client, chef):
 
 
 @pytest.mark.django_db
-def test_user_list_has_an_empty_state_and_filters(client, chef):
-    login_team(client, chef)
+def test_user_list_has_an_empty_state_and_filters(client, boss):
+    login_team(client, boss)
     html = client.get("/entreprise/utilisateurs/?q=personne").content.decode()
     assert "Aucun compte ne correspond" in html and "Effacer les filtres" in html
 
@@ -553,7 +571,7 @@ def test_user_list_has_an_empty_state_and_filters(client, chef):
 
 
 @pytest.mark.django_db
-def test_audit_entries_cannot_be_changed_or_deleted(client, chef):
+def test_audit_entries_cannot_be_changed_or_deleted(client, boss):
     entry = AuditLog.objects.create(action=AuditLog.Action.USER_RIGHTS, note="trace")
     entry.note = "réécrite"
     with pytest.raises(AuditLogLocked):
@@ -561,14 +579,14 @@ def test_audit_entries_cannot_be_changed_or_deleted(client, chef):
     with pytest.raises(AuditLogLocked):
         entry.delete()
     assert AuditLog.objects.get(pk=entry.pk).note == "trace"
-    login_team(client, chef)
+    login_team(client, boss)
     html = client.get("/entreprise/journal/").content.decode()
     assert "trace" in html
 
 
 @pytest.mark.django_db
-def test_audit_screen_filters_and_explains_an_empty_list(client, chef):
-    login_team(client, chef)
+def test_audit_screen_filters_and_explains_an_empty_list(client, boss):
+    login_team(client, boss)
     html = client.get("/entreprise/journal/?action=refund").content.decode()
     assert "Aucune entrée pour cette action" in html
 

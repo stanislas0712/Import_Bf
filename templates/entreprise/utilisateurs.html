@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <div><h1 class="page-title">Utilisateurs</h1><p class="muted note">Comptes de l'équipe et des fournisseurs. Les clients s'inscrivent eux-mêmes ; ils n'apparaissent qu'avec le filtre « Client ».</p></div>
-  {% if perms.accounts.add_user %}<div class="actions"><a class="btn btn-primary" href="{% url 'company:user_create' %}">+ Nouveau compte</a></div>{% endif %}
+  <div class="actions"><a class="btn btn-outline" href="{% url 'company:functions' %}">Fonctions et droits</a><a class="btn btn-primary" href="{% url 'company:user_create' %}">+ Nouveau compte</a></div>
 </div>
 
 <section class="card esp-liste" aria-labelledby="titre-liste">

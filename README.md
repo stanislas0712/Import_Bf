@@ -49,18 +49,29 @@ Sans `DJANGO_SETTINGS_MODULE`, le serveur web et Celery démarrent en **producti
 | `apps/notifications` | SMS (console en local, Orange en production) et journal des envois |
 | `apps/journal` | Journal d'audit en lecture seule |
 
-## Rôles
+## Rôles et droits
 
 | Rôle | Où | Peut |
 |---|---|---|
-| Client | le site | acheter, payer, suivre ses commandes (connexion par code SMS) |
-| Gestionnaire | `/gestionnaire/` et l'administration | saisir les fiches et les photos, faire avancer les commandes, remettre au client ; ni paiements, ni remboursements, ni journal |
-| Administrateur | l'administration | tout : vérifier, fixer le prix et publier les fiches, paiements, alertes, remboursements et régularisations |
+| Client | le site | acheter, payer, suivre ses commandes |
+| Fournisseur | `/fournisseur/` | proposer des produits, confirmer la disponibilité, exécuter ses missions d'achat, préparer ses colis ; ne voit ni les clients, ni les prix de vente, ni les marges |
+| Entreprise | `/entreprise/` (et `/gestionnaire/` pour la saisie des fiches) | ce que lui donnent ses fonctions ; jamais les utilisateurs, le journal d'audit ni l'administration |
+| Administrateur | `/entreprise/`, plus les utilisateurs, « Fonctions et droits », le journal d'audit et l'administration, réservés à lui seul | tout |
 
 Les accès à l'administration (`is_staff`, `is_superuser`) découlent du rôle : on change le rôle,
-jamais ces cases. Droits du gestionnaire : `apps/comptes/roles.py`. Remboursements, avoirs et
-encaissements manuels : toujours demandés par une personne et validés par une autre (RG-ACC-04),
-dans l'espace entreprise, « Paiements et remboursements ». Il faut donc deux comptes habilités.
+jamais ces cases. Un compte « entreprise » reçoit une ou plusieurs **fonctions** (Catalogue,
+Commandes, Logistique, Comptable, Responsable commercial, Administration) ; il cumule leurs droits.
+
+La matrice des droits (`apps/comptes/groupes.py`) sert de départ. L'administrateur la règle
+ensuite dans l'espace entreprise, « Fonctions et droits » : un niveau par fonction et par domaine
+(aucun, lecture, écriture, écriture et validation ; demande ou validation pour les
+remboursements). Chaque changement est noté au journal d'audit, et un droit retiré ne revient pas
+au `migrate` suivant. Remboursements, avoirs et encaissements manuels sont toujours demandés par
+une personne et validés par une autre (RG-ACC-04) : il faut donc deux comptes habilités.
+
+Côté serveur, chaque vue des espaces porte un contrôle d'accès (404 hors de l'espace, 403 sans le
+droit) ; `apps/comptes/tests/test_acces_vues.py` parcourt toutes les routes et échoue si une vue
+en manque.
 
 ## Front (CSS et JavaScript)
 

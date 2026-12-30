@@ -54,6 +54,7 @@ def manager_required(view):
             return HttpResponse("Réservé aux membres de l'entreprise chargés du catalogue.", status=403)
         return view(request, *args, **kwargs)
 
+    wrapper.access = ("manager", "catalog.change_product")
     return wrapper
 
 

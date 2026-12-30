@@ -5,7 +5,7 @@ from apps.expeditions import entreprise as expeditions
 from apps.finance import entreprise as finance
 from apps.reclamations import entreprise as reclamations
 
-from . import devis, espace, fiches, parametres
+from . import devis, espace, fiches, fonctions, parametres
 
 app_name = "company"
 
@@ -15,6 +15,7 @@ urlpatterns = [
     path("utilisateurs/nouveau/", espace.user_create, name="user_create"),
     path("utilisateurs/<int:pk>/", espace.user_detail, name="user"),
     path("journal/", espace.audit_log, name="audit"),
+    path("fonctions/", fonctions.functions, name="functions"),
     path("devis/", devis.quotations, name="quotations"),
     path("devis/<str:number>/", devis.quotation_detail, name="quotation"),
     path("devis/<str:number>/action/", devis.quotation_action, name="quotation_action"),

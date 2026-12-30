@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">Tableau de bord</h1>
-  {% if orders and orders.to_handle_count %}<div class="actions"><a class="btn btn-primary" href="{{ handle_url }}">Traiter les commandes payées</a></div>{% endif %}
+  {% if orders and orders.to_handle_count and handle_url %}<div class="actions"><a class="btn btn-primary" href="{{ handle_url }}">Traiter les commandes payées</a></div>{% endif %}
 </div>
 
 {% if nothing %}
@@ -24,7 +24,7 @@
           <b class="ra-nombre">{{ row.count|nombre }}</b>
           <span class="ra-libelle">{{ row.label }}</span>
           {% if row.badge %}<span class="ra-etat ra-{{ row.ton }}">{{ row.badge }}</span>{% endif %}
-          <a class="ra-aller" href="{{ row.url }}">{{ row.action }}<span class="sr-only"> : {{ row.label|lower }}</span> {% icon "chevron-right" "icon-sm" %}</a>
+          {% if row.url %}<a class="ra-aller" href="{{ row.url }}">{{ row.action }}<span class="sr-only"> : {{ row.label|lower }}</span> {% icon "chevron-right" "icon-sm" %}</a>{% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -89,7 +89,7 @@
         <div><dt>Fiches publiées</dt><dd>{{ catalog.published|nombre }}</dd></div>
         <div><dt>Fiches suspendues</dt><dd>{{ catalog.suspended|nombre }}</dd></div>
         <div><dt>Disponibilités à reconfirmer</dt><dd>{{ catalog.stale|nombre }}</dd></div>
-        <div><dt><a class="link" href="{{ catalog.price_alerts_url }}">Alertes de prix</a></dt><dd>{{ catalog.price_alerts|nombre }}</dd></div>
+        <div><dt>{% if user.is_superuser %}<a class="link" href="{{ catalog.price_alerts_url }}">Alertes de prix</a>{% else %}Alertes de prix{% endif %}</dt><dd>{{ catalog.price_alerts|nombre }}</dd></div>
       </dl>
     </section>
 
@@ -104,7 +104,7 @@
 
     {% if backups %}
     <section class="ra-encart">
-      <h2><a href="{{ backups.url }}">Sauvegardes</a></h2>
+      <h2>{% if user.is_superuser %}<a href="{{ backups.url }}">Sauvegardes</a>{% else %}Sauvegardes{% endif %}</h2>
       {% for problem in backups.problems %}<p class="ent-alerte" role="status">{{ problem }}</p>{% endfor %}
       <dl class="ra-chiffres">
         <div><dt>Dernière sauvegarde</dt><dd>{% if backups.database %}{{ backups.database.finished_at|date:"d/m/Y H:i" }}{% else %}aucune{% endif %}</dd></div>
