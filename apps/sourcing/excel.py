@@ -5,6 +5,7 @@ invalide, rien n'est importé. Les photos s'ajoutent ensuite proposition par pro
 """
 
 from django.db import transaction
+from django.utils.translation import gettext as _
 
 from apps.gestionnaire.excel import ImportError_, parse_rows, template_workbook  # noqa: F401
 
@@ -29,7 +30,10 @@ def import_proposals(uploaded, supplier):
         else:
             for field, messages in form.errors.items():
                 label = form.fields[field].label if field in form.fields else field
-                errors.append(f"Ligne {index} — {label} : {' '.join(messages)}")
+                errors.append(
+                    _("Ligne %(row)s — %(field)s : %(errors)s")
+                    % {"row": index, "field": label, "errors": " ".join(messages)}
+                )
     if errors:
         raise ImportError_(errors)
     created = []

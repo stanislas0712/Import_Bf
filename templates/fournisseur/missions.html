@@ -1,25 +1,25 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Missions d’achat{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% translate "Missions d’achat" %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Missions d’achat</h1><p class="muted note">Ce que l’équipe vous demande d’acheter : articles, quantités, prix de référence, consignes et date limite.</p></div>
+  <div><h1 class="page-title">{% translate "Missions d’achat" %}</h1><p class="muted note">{% translate "Ce que l’équipe vous demande d’acheter : articles, quantités, prix de référence, consignes et date limite." %}</p></div>
 </div>
 <section class="card esp-liste" aria-labelledby="titre-cours">
-  <div class="esp-liste-tete"><h2 id="titre-cours">En cours</h2></div>
+  <div class="esp-liste-tete"><h2 id="titre-cours">{% translate "En cours" %}</h2></div>
   <div class="table-wrap">
   <table class="table sc-table ent-table">
-    <thead><tr><th>Mission</th><th>Articles</th><th>Date limite</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <thead><tr><th>{% translate "Mission" %}</th><th>{% translate "Articles" %}</th><th>{% translate "Date limite" %}</th><th>{% translate "Statut" %}</th><th><span class="sr-only">{% translate "Action" %}</span></th></tr></thead>
     <tbody>
       {% for m in to_do %}
         <tr>
           <td class="name"><a href="{% url 'supplier:mission' m.pk %}">{{ m.number }}</a></td>
-          <td data-label="Articles">{{ m.lines.count }}</td>
-          <td data-label="Date limite">{{ m.deadline|date:"d/m/Y" }}</td>
-          <td data-label="Statut"><span class="st st-mis-{{ m.status }}">{{ m.get_status_display }}</span></td>
-          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:mission' m.pk %}" aria-label="Ouvrir la mission {{ m.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+          <td data-label="{% translate "Articles" %}">{{ m.lines.count }}</td>
+          <td data-label="{% translate "Date limite" %}">{{ m.deadline|date:_("d/m/Y") }}</td>
+          <td data-label="{% translate "Statut" %}"><span class="st st-mis-{{ m.status }}">{{ m.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:mission' m.pk %}" aria-label="{% blocktranslate with number=m.number %}Ouvrir la mission {{ number }}{% endblocktranslate %}">{% icon "chevron-right" "icon-sm" %}</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="vide-cellule">Aucune mission en cours. Vous serez prévenu par e-mail dès qu’une mission vous sera envoyée.</td></tr>
+        <tr><td colspan="5" class="vide-cellule">{% translate "Aucune mission en cours. Vous serez prévenu par e-mail dès qu’une mission vous sera envoyée." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -27,8 +27,8 @@
 </section>
 {% if done %}
 <section class="card esp-liste spaced" aria-labelledby="titre-fini">
-  <div class="esp-liste-tete"><h2 id="titre-fini">Terminées</h2></div>
-  <ul class="ent-liste">{% for m in done %}<li><a class="link" href="{% url 'supplier:mission' m.pk %}">{{ m.number }}</a><span class="muted">{{ m.get_status_display }} · {{ m.updated_at|date:"d/m/Y" }}</span></li>{% endfor %}</ul>
+  <div class="esp-liste-tete"><h2 id="titre-fini">{% translate "Terminées" %}</h2></div>
+  <ul class="ent-liste">{% for m in done %}<li><a class="link" href="{% url 'supplier:mission' m.pk %}">{{ m.number }}</a><span class="muted">{{ m.get_status_display }} · {{ m.updated_at|date:_("d/m/Y") }}</span></li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% endblock %}

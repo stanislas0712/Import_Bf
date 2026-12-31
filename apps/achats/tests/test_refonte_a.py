@@ -109,18 +109,19 @@ def test_display_filters():
 def test_supplier_mission_explains_what_is_missing(client, accepted, supplier):
     client.force_login(supplier)
     url = reverse("supplier:mission", args=[accepted.pk])
+    # Espace fournisseur en anglais (cahier v2, § 10).
     page = _text(client.get(url))
-    assert "Avant de confirmer, il manque :" in page and "le prix de « Coque (origine) »" in page
-    assert "0 prix sur 1" in page and "0 preuve sur 2" in page
+    assert "Before confirming, you still need:" in page and "the price of “Coque (origine)”" in page
+    assert "0/1 prices" in page and "0/2 proofs" in page
     assert _confirm_button(page).group(1) == " disabled"
-    assert "Accord nécessaire au-dessus de ¥ 20,60" in page  # 20 ¥ + 3 %
+    assert "Approval needed above ¥ 20,60" in page  # 20 ¥ + 3 %
 
     line = accepted.lines.get()
     services.report_price(line, supplier, Decimal("20"))
     services.add_proof(accepted, supplier, "invoice", SimpleUploadedFile("f.pdf", b"%PDF"))
     services.add_proof(accepted, supplier, "photo", photo())
     page = _text(client.get(url))
-    assert "Avant de confirmer" not in page and "1 prix sur 1" in page and "2 preuves sur 2" in page
+    assert "Before confirming" not in page and "1/1 prices" in page and "2/2 proofs" in page
     assert _confirm_button(page).group(1) is None
     assert 'data-prix-ok="1"' in page and 'data-preuves="1"' in page
 
@@ -129,7 +130,8 @@ def test_supplier_mission_shows_the_pending_price(client, accepted, supplier):
     services.report_price(accepted.lines.get(), supplier, Decimal("25"))
     client.force_login(supplier)
     page = _text(client.get(reverse("supplier:mission", args=[accepted.pk])))
-    assert "À valider par l’entreprise" in page and 'data-prix-ok="0"' in page
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Awaiting the company's approval" in page and 'data-prix-ok="0"' in page
 
 
 # --- A1 : accueil du fournisseur -------------------------------------------------------------------
@@ -151,14 +153,15 @@ def test_supplier_home_lists_his_tasks_only(client, accepted, supplier, other_su
     AvailabilityConfirmation.objects.create(supplier=supplier, product=product)
     client.force_login(supplier)
     page = _text(client.get(reverse("supplier:home")))
-    assert f"Mission {accepted.number} à acheter" in page and "0 prix sur 1, 0 preuve sur 2" in page
-    assert "1 confirmation de disponibilité demandée" in page and "Répondre" in page
-    assert "Proposition « Casque » à compléter" in page and "« Photo du carton et poids exact »" in page
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert f"Mission {accepted.number} to buy" in page and "0/1 prices, 0/2 proofs" in page
+    assert "1 availability check requested" in page and "Reply" in page
+    assert "Proposal “Casque” to complete" in page and "“Photo du carton et poids exact”" in page
     assert re.search(r'esp-pastille">1<', page)  # pastilles : mission, confirmation, proposition
     client.force_login(other_supplier)
     page = _text(client.get(reverse("supplier:home")))
     assert accepted.number not in page and "Casque" not in page
-    assert "Rien à faire pour l’instant." in page and "esp-pastille" not in page
+    assert "Nothing to do for now." in page and "esp-pastille" not in page
 
 
 # --- A4 : mission côté entreprise -----------------------------------------------------------------

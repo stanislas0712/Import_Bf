@@ -6,6 +6,7 @@ de sa saisie (nom d'origine, prix d'achat en CNY, données physiques, stock) son
 
 from django import forms
 from django.forms import inlineformset_factory
+from django.utils.translation import gettext_lazy
 
 from apps.catalogue.models import Product, ProductVariant
 
@@ -71,12 +72,12 @@ VariantFormSet = inlineformset_factory(
 
 
 class ImportForm(forms.Form):
-    file = forms.FileField(label="Fichier Excel (.xlsx)")
+    file = forms.FileField(label=gettext_lazy("Fichier Excel (.xlsx)"))
 
     def clean_file(self):
         f = self.cleaned_data["file"]
         if not f.name.lower().endswith(".xlsx"):
-            raise forms.ValidationError("Envoyez un fichier .xlsx.")
+            raise forms.ValidationError(gettext_lazy("Envoyez un fichier .xlsx."))
         if f.size > 5 * 1024 * 1024:
-            raise forms.ValidationError("Fichier trop lourd (5 Mo au maximum).")
+            raise forms.ValidationError(gettext_lazy("Fichier trop lourd (5 Mo au maximum)."))
         return f

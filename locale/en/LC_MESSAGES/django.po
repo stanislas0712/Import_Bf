@@ -1,0 +1,1660 @@
+# Traductions de l'espace fournisseur (cahier v2, § 10). Textes source en français.
+# Après modification : python manage.py compiler_traductions
+msgid ""
+msgstr ""
+"Project-Id-Version: ImportFaso\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/notifications/views.py
+msgid "%(count)d message marqué comme lu."
+msgid_plural "%(count)d messages marqués comme lus."
+msgstr[0] "%(count)d message marked as read."
+msgstr[1] "%(count)d messages marked as read."
+
+#: templates/fournisseur/mission.html
+msgid "%(done)s prix sur %(total)s"
+msgstr "%(done)s/%(total)s prices"
+
+#: apps/sourcing/views.py
+msgid "%(done)s prix sur %(total)s, %(proofs)s"
+msgstr "%(done)s/%(total)s prices, %(proofs)s"
+
+#: templates/fournisseur/proposition_form.html
+msgid "%(field)s – option %(n)s"
+msgstr "%(field)s – option %(n)s"
+
+#: templates/fournisseur/mission.html
+msgid "%(kind)s du %(date)s"
+msgstr "%(kind)s of %(date)s"
+
+#: apps/expeditions/services.py
+msgid "%(label)s : fichier trop lourd, 10 Mo au plus."
+msgstr "%(label)s: file too large, 10 MB maximum."
+
+#: apps/expeditions/services.py
+msgid "%(label)s : format refusé. Formats acceptés : %(formats)s."
+msgstr "%(label)s: format not accepted. Accepted formats: %(formats)s."
+
+#: apps/sourcing/views.py
+msgid "%(max)s photos au maximum : supprimez-en avant d'en ajouter."
+msgstr "%(max)s photos maximum: delete some before adding more."
+
+#: apps/achats/services.py apps/sourcing/views.py
+msgid "%(n)s article"
+msgid_plural "%(n)s articles"
+msgstr[0] "%(n)s item"
+msgstr[1] "%(n)s items"
+
+#: apps/sourcing/views.py
+msgid "%(n)s confirmation de disponibilité demandée"
+msgid_plural "%(n)s confirmations de disponibilité demandées"
+msgstr[0] "%(n)s availability check requested"
+msgstr[1] "%(n)s availability checks requested"
+
+#: templates/notifications/messages.html
+msgid "%(n)s non lu."
+msgid_plural "%(n)s non lus."
+msgstr[0] "%(n)s unread."
+msgstr[1] "%(n)s unread."
+
+#: apps/sourcing/views.py
+msgid "%(n)s pièce à mettre en colis"
+msgid_plural "%(n)s pièces à mettre en colis"
+msgstr[0] "%(n)s piece to pack"
+msgstr[1] "%(n)s pieces to pack"
+
+#: apps/sourcing/views.py templates/fournisseur/mission.html
+msgid "%(n)s preuve sur 2"
+msgid_plural "%(n)s preuves sur 2"
+msgstr[0] "%(n)s/2 proofs"
+msgstr[1] "%(n)s/2 proofs"
+
+#: apps/sourcing/views.py
+msgid "%(n)s proposition importée. Ajoutez maintenant ses photos."
+msgid_plural "%(n)s propositions importées. Ajoutez maintenant leurs photos."
+msgstr[0] "%(n)s proposal imported. Now add its photos."
+msgstr[1] "%(n)s proposals imported. Now add their photos."
+
+#: templates/entreprise/_pages.html
+msgid "%(start)s–%(end)s sur %(total)s"
+msgstr "%(start)s–%(end)s of %(total)s"
+
+#: templates/fournisseur/proposition_form.html
+msgid "(JPG, PNG ou WebP, 5 Mo et %(max_photos)s photos au maximum)"
+msgstr "(JPG, PNG or WebP, 5 MB and %(max_photos)s photos maximum)"
+
+#: templates/fournisseur/proposition_form.html
+msgid "1. Produit"
+msgstr "1. Product"
+
+#: templates/fournisseur/proposition_form.html
+msgid "2. Vraies photos"
+msgstr "2. Real photos"
+
+#: templates/fournisseur/proposition_form.html
+msgid "3. Options (couleur, taille…)"
+msgstr "3. Options (colour, size…)"
+
+#: templates/fournisseur/mission.html
+msgid "Accepter la mission"
+msgstr "Accept the mission"
+
+#: templates/fournisseur/mission.html
+msgid "Acceptez pour commencer. Sinon, refusez en expliquant pourquoi : l’équipe trouvera une autre solution."
+msgstr "Accept to get started. Otherwise, decline and explain why: the team will find another solution."
+
+#: apps/achats/models.py
+msgid "Accepté"
+msgstr "Accepted"
+
+#: apps/achats/models.py
+msgid "Acceptée"
+msgstr "Accepted"
+
+#: templates/fournisseur/mission.html
+msgid "Accord nécessaire au-dessus de %(ceiling)s"
+msgstr "Approval needed above %(ceiling)s"
+
+#: templates/fournisseur/accueil.html templates/fournisseur/base.html
+msgid "Accueil"
+msgstr "Home"
+
+#: apps/achats/models.py
+msgid "Achat confirmé"
+msgstr "Purchase confirmed"
+
+#: apps/achats/fournisseur.py
+msgid "Achat confirmé. Merci !"
+msgstr "Purchase confirmed. Thank you!"
+
+#: templates/fournisseur/mission.html
+msgid "Achetée"
+msgstr "Purchased"
+
+#: templates/fournisseur/accueil.html templates/fournisseur/colis.html templates/fournisseur/missions.html templates/fournisseur/propositions.html
+msgid "Action"
+msgstr "Action"
+
+#: apps/comptes/models.py
+msgid "Administrateur"
+msgstr "Administrator"
+
+#: templates/fournisseur/base.html
+msgid "Ajouter"
+msgstr "Add"
+
+#: templates/fournisseur/colis_detail.html
+msgid "Ajouter la photo"
+msgstr "Add the photo"
+
+#: templates/fournisseur/mission.html
+msgid "Ajouter les preuves"
+msgstr "Add the proofs"
+
+#: templates/fournisseur/mission.html
+msgid "Ajouter un autre"
+msgstr "Add another"
+
+#: templates/fournisseur/mission.html
+msgid "Ajouter un fichier"
+msgstr "Add a file"
+
+#: apps/sourcing/views.py
+msgid "Ajoutez au moins une vraie photo du produit."
+msgstr "Add at least one real photo of the product."
+
+#: templates/fournisseur/import.html
+msgid "Ajoutez ensuite les vraies photos de chaque proposition : sans photo, elle ne peut pas être acceptée."
+msgstr "Then add the real photos of each proposal: without a photo, it cannot be accepted."
+
+#: apps/achats/services.py
+msgid "Ajoutez la facture ou le reçu, et au moins une photo ou une vidéo des articles achetés."
+msgstr "Add the invoice or receipt, and at least one photo or video of the purchased items."
+
+#: templates/fournisseur/mission.html
+msgid "Ajoutée"
+msgstr "Added"
+
+#: templates/espaces/base.html
+msgid "Aller au contenu"
+msgstr "Skip to content"
+
+#: templates/fournisseur/mission.html
+msgid "Annoncer le prix réel"
+msgstr "Enter the actual price"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Annuler"
+msgstr "Cancel"
+
+#: apps/achats/models.py
+msgid "Annulée"
+msgstr "Cancelled"
+
+#: apps/expeditions/models.py
+msgid "Arrivée au Burkina"
+msgstr "Arrived in Burkina Faso"
+
+#: templates/fournisseur/colis.html templates/fournisseur/mission.html
+msgid "Article"
+msgstr "Item"
+
+#: templates/fournisseur/mission.html templates/fournisseur/missions.html
+msgid "Articles"
+msgstr "Items"
+
+#: templates/fournisseur/mission.html
+msgid "Aucun article dans cette mission : prévenez l’équipe."
+msgstr "No items in this mission: let the team know."
+
+#: templates/fournisseur/colis.html
+msgid "Aucun colis pour l’instant."
+msgstr "No parcels yet."
+
+#: templates/notifications/messages.html
+msgid "Aucun message"
+msgstr "No messages"
+
+#: templates/fournisseur/confirmations.html
+msgid "Aucune confirmation demandée."
+msgstr "No checks requested."
+
+#: templates/fournisseur/missions.html
+msgid "Aucune mission en cours. Vous serez prévenu par e-mail dès qu’une mission vous sera envoyée."
+msgstr "No mission in progress. You will be notified by email as soon as a mission is sent to you."
+
+#: templates/fournisseur/colis_detail.html
+msgid "Aucune photo : ajoutez-en au moins une, le colis ne part pas sans."
+msgstr "No photo: add at least one, the parcel cannot leave without it."
+
+#: templates/fournisseur/proposition.html
+msgid "Aucune photo : ajoutez-en en modifiant la proposition."
+msgstr "No photo: add some by editing the proposal."
+
+#: templates/fournisseur/propositions.html
+msgid "Aucune proposition ne correspond."
+msgstr "No proposal matches."
+
+#: templates/fournisseur/propositions.html
+msgid "Aucune proposition pour le moment."
+msgstr "No proposals yet."
+
+#: templates/fournisseur/proposition.html
+msgid "Aucune étape."
+msgstr "No steps."
+
+#: templates/fournisseur/mission.html
+msgid "Avant de confirmer, il manque :"
+msgstr "Before confirming, you still need:"
+
+#: apps/achats/models.py
+msgid "Avoir"
+msgstr "Credit note"
+
+#: apps/expeditions/models.py
+msgid "Bloquée en douane"
+msgstr "Held at customs"
+
+#: apps/notifications/services.py
+msgid "Bonjour"
+msgstr "Hello"
+
+#: templates/fournisseur/accueil.html
+msgid "Bonjour %(name)s"
+msgstr "Hello %(name)s"
+
+#: apps/sourcing/services.py
+msgid ""
+"Bonjour %(name)s,\n"
+"\n"
+"%(intro)s\n"
+"\n"
+"Voir la proposition : %(url)s\n"
+"\n"
+"%(site)s"
+msgstr ""
+"Hello %(name)s,\n"
+"\n"
+"%(intro)s\n"
+"\n"
+"View the proposal: %(url)s\n"
+"\n"
+"%(site)s"
+
+#: apps/sourcing/services.py
+msgid ""
+"Bonjour %(name)s,\n"
+"\n"
+"Merci de confirmer la disponibilité, le stock et le prix d'achat de : %(what)s.\n"
+"\n"
+"%(url)s\n"
+"\n"
+"%(site)s"
+msgstr ""
+"Hello %(name)s,\n"
+"\n"
+"Please confirm the availability, stock and purchase price of: %(what)s.\n"
+"\n"
+"%(url)s\n"
+"\n"
+"%(site)s"
+
+#: apps/achats/services.py
+msgid ""
+"Bonjour %(name)s,\n"
+"\n"
+"Une mission d'achat vous attend : %(articles)s, à acheter avant le %(deadline)s.\n"
+"\n"
+"%(url)s\n"
+"\n"
+"%(site)s"
+msgstr ""
+"Hello %(name)s,\n"
+"\n"
+"A purchase mission is waiting for you: %(articles)s, to buy before %(deadline)s.\n"
+"\n"
+"%(url)s\n"
+"\n"
+"%(site)s"
+
+#: apps/achats/models.py
+msgid "Brouillon"
+msgstr "Draft"
+
+#: templates/fournisseur/missions.html
+msgid "Ce que l’équipe vous demande d’acheter : articles, quantités, prix de référence, consignes et date limite."
+msgstr "What the team asks you to buy: items, quantities, reference prices, instructions and deadline."
+
+#: apps/sourcing/services.py
+msgid "Cette fiche n'est pas la vôtre."
+msgstr "This product is not yours."
+
+#: apps/achats/services.py
+msgid "Cette mission n'est pas la vôtre."
+msgstr "This mission is not yours."
+
+#: apps/sourcing/services.py
+msgid "Cette option n'appartient pas à la fiche."
+msgstr "This option does not belong to the product."
+
+#: apps/sourcing/views.py
+msgid "Cette proposition est en cours d'examen ou déjà acceptée : elle ne se modifie plus."
+msgstr "This proposal is under review or already accepted: it can no longer be edited."
+
+#: templates/fournisseur/proposition_form.html
+msgid "Choisir des photos"
+msgstr "Choose photos"
+
+#: apps/expeditions/fournisseur.py
+msgid "Choisissez la photo à envoyer."
+msgstr "Choose the photo to send."
+
+#: apps/achats/fournisseur.py
+msgid "Choisissez le fichier à envoyer."
+msgstr "Choose the file to send."
+
+#: apps/comptes/models.py
+msgid "Client"
+msgstr "Customer"
+
+#: apps/achats/models.py
+msgid "Clôturée"
+msgstr "Closed"
+
+#: templates/fournisseur/base.html templates/fournisseur/colis.html templates/fournisseur/colis_detail.html
+msgid "Colis"
+msgstr "Parcels"
+
+#: templates/fournisseur/colis_detail.html
+msgid "Colis %(number)s"
+msgstr "Parcel %(number)s"
+
+#: apps/expeditions/fournisseur.py
+msgid "Colis %(number)s créé : ajoutez au moins une photo."
+msgstr "Parcel %(number)s created: add at least one photo."
+
+#: apps/expeditions/fournisseur.py
+msgid "Colis supprimé : ses pièces sont de nouveau à mettre en colis."
+msgstr "Parcel deleted: its pieces are back in the list to pack."
+
+#: templates/fournisseur/proposition.html
+msgid "Commande minimum"
+msgstr "Minimum order"
+
+#: apps/sourcing/forms.py
+msgid "Commande minimum (pièces)"
+msgstr "Minimum order (pieces)"
+
+#: apps/gestionnaire/excel.py
+msgid "Commande minimum *"
+msgstr "Minimum order *"
+
+#: templates/fournisseur/mission.html
+msgid "Commencer la préparation"
+msgstr "Start preparation"
+
+#: templates/fournisseur/import.html
+msgid "Comment ça marche"
+msgstr "How it works"
+
+#: apps/sourcing/models.py apps/sourcing/services.py apps/sourcing/views.py
+msgid "Complément demandé"
+msgstr "More information requested"
+
+#: apps/sourcing/views.py
+msgid "Compléter"
+msgstr "Complete"
+
+#: templates/fournisseur/base.html
+msgid "Confirmations"
+msgstr "Checks"
+
+#: templates/fournisseur/confirmations.html
+msgid "Confirmations demandées"
+msgstr "Checks requested"
+
+#: templates/fournisseur/proposition.html
+msgid "Confirmer"
+msgstr "Confirm"
+
+#: templates/fournisseur/mission.html
+msgid "Confirmer les quantités achetées"
+msgstr "Confirm the quantities purchased"
+
+#: templates/fournisseur/mission.html
+msgid "Confirmer l’achat"
+msgstr "Confirm the purchase"
+
+#: templates/fournisseur/proposition.html
+msgid "Confirmez la disponibilité au moins tous les %(days)s jours : au-delà, la commande passe par un devis. Une rupture arrête aussitôt la vente."
+msgstr "Confirm availability at least every %(days)s days: after that, orders go through a quote. Out of stock stops sales immediately."
+
+#: templates/fournisseur/proposition.html
+msgid "Confirmée le %(date)s"
+msgstr "Confirmed on %(date)s"
+
+#: templates/fournisseur/mission.html
+msgid "Consignes"
+msgstr "Instructions"
+
+#: templates/fournisseur/colis.html templates/fournisseur/colis_detail.html
+msgid "Contenu"
+msgstr "Contents"
+
+#: templates/fournisseur/colis.html
+msgid "Créer le colis"
+msgstr "Create the parcel"
+
+#: templates/fournisseur/colis.html
+msgid "Dans ce colis"
+msgstr "In this parcel"
+
+#: templates/fournisseur/accueil.html templates/fournisseur/missions.html
+msgid "Date limite"
+msgstr "Deadline"
+
+#: apps/sourcing/models.py templates/fournisseur/mission.html
+msgid "Demandée"
+msgstr "Requested"
+
+#: templates/fournisseur/confirmations.html
+msgid "Demandée le %(date)s"
+msgstr "Requested on %(date)s"
+
+#: apps/gestionnaire/excel.py apps/sourcing/forms.py
+msgid "Description"
+msgstr "Description"
+
+#: templates/notifications/messages.html
+msgid "Devis, paiements, expéditions et réponses de l’équipe s’afficheront ici."
+msgstr "Quotes, payments, shipments and replies from the team will appear here."
+
+#: templates/fournisseur/colis_detail.html templates/fournisseur/proposition.html
+msgid "Dimensions"
+msgstr "Dimensions"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Dimensions d'une unité emballée, utilisées pour calculer le transport."
+msgstr "Dimensions of one packed unit, used to calculate shipping."
+
+#: apps/sourcing/forms.py templates/fournisseur/_confirmer.html templates/fournisseur/proposition.html
+msgid "Disponibilité"
+msgstr "Availability"
+
+#: apps/sourcing/views.py
+msgid "Disponibilité confirmée, merci."
+msgstr "Availability confirmed, thank you."
+
+#: templates/fournisseur/_confirmer.html
+msgid "Disponibilité de %(option)s"
+msgstr "Availability of %(option)s"
+
+#: apps/sourcing/services.py
+msgid "Disponibilité à confirmer – %(site)s"
+msgstr "Availability to confirm – %(site)s"
+
+#: apps/sourcing/forms.py apps/sourcing/models.py templates/fournisseur/_confirmer.html
+msgid "Disponible"
+msgstr "Available"
+
+#: apps/expeditions/models.py
+msgid "Dédouanée"
+msgstr "Cleared"
+
+#: templates/fournisseur/accueil.html
+msgid "Détail"
+msgstr "Details"
+
+#: apps/sourcing/views.py
+msgid "Emballer"
+msgstr "Pack"
+
+#: templates/fournisseur/colis.html
+msgid "Emballez les articles achetés, puis créez un colis : poids, dimensions et contenu. Ajoutez ensuite au moins une photo : sans photo, le colis ne peut pas partir."
+msgstr "Pack the purchased items, then create a parcel: weight, dimensions and contents. Then add at least one photo: without a photo, the parcel cannot leave."
+
+#: apps/expeditions/models.py
+msgid "En attente"
+msgstr "Pending"
+
+#: apps/sourcing/views.py
+msgid "En attente d'examen"
+msgstr "Awaiting review"
+
+#: apps/expeditions/models.py
+msgid "En constitution"
+msgstr "Being assembled"
+
+#: apps/expeditions/models.py templates/fournisseur/missions.html
+msgid "En cours"
+msgstr "In progress"
+
+#: apps/expeditions/models.py
+msgid "En dédouanement"
+msgstr "In customs clearance"
+
+#: apps/gestionnaire/views.py
+msgid "En ligne"
+msgstr "Online"
+
+#: apps/achats/models.py
+msgid "En préparation"
+msgstr "In preparation"
+
+#: apps/expeditions/models.py
+msgid "En préparation en Chine"
+msgstr "Being prepared in China"
+
+#: apps/sourcing/views.py
+msgid "En retard"
+msgstr "Late"
+
+#: apps/sourcing/forms.py templates/fournisseur/_confirmer.html
+msgid "En rupture"
+msgstr "Out of stock"
+
+#: apps/gestionnaire/views.py apps/sourcing/models.py
+msgid "En révision"
+msgstr "Under review"
+
+#: apps/expeditions/models.py
+msgid "En transit"
+msgstr "In transit"
+
+#: templates/fournisseur/mission.html
+msgid "Enregistrer"
+msgstr "Save"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Enregistrer et renvoyer"
+msgstr "Save and resend"
+
+#: apps/comptes/models.py
+msgid "Entreprise"
+msgstr "Company"
+
+#: templates/fournisseur/_confirmer.html templates/fournisseur/mission.html
+msgid "Envoyer"
+msgstr "Send"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Envoyer la proposition"
+msgstr "Send the proposal"
+
+#: templates/fournisseur/import.html
+msgid "Envoyer le fichier"
+msgstr "Send the file"
+
+#: templates/fournisseur/import.html
+msgid "Envoyez le fichier : si une seule ligne contient une erreur, rien n'est importé."
+msgstr "Send the file: if a single row contains an error, nothing is imported."
+
+#: apps/gestionnaire/forms.py
+msgid "Envoyez un fichier .xlsx."
+msgstr "Send an .xlsx file."
+
+#: apps/achats/models.py
+msgid "Envoyée"
+msgstr "Sent"
+
+#: templates/fournisseur/base.html
+msgid "Espace fournisseur"
+msgstr "Supplier space"
+
+#: templates/fournisseur/colis_detail.html
+msgid "Expédition"
+msgstr "Shipment"
+
+#: apps/expeditions/models.py
+msgid "Expédiée"
+msgstr "Shipped"
+
+#: apps/achats/models.py templates/fournisseur/mission.html
+msgid "Facture ou reçu"
+msgstr "Invoice or receipt"
+
+#: templates/fournisseur/mission.html
+msgid "Facture ou reçu (PDF ou photo, 10 Mo)"
+msgstr "Invoice or receipt (PDF or photo, 10 MB)"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Facultatif"
+msgstr "Optional"
+
+#: apps/sourcing/models.py
+msgid "Fiche créée"
+msgstr "Product page created"
+
+#: templates/fournisseur/proposition.html
+msgid "Fiche produit"
+msgstr "Product page"
+
+#: apps/sourcing/views.py
+msgid "Fiches créées"
+msgstr "Product pages created"
+
+#: templates/fournisseur/mission.html
+msgid "Fichier"
+msgstr "File"
+
+#: apps/gestionnaire/forms.py
+msgid "Fichier Excel (.xlsx)"
+msgstr "Excel file (.xlsx)"
+
+#: apps/gestionnaire/excel.py
+msgid "Fichier Excel illisible."
+msgstr "Unreadable Excel file."
+
+#: apps/gestionnaire/excel.py
+msgid "Fichier Excel trop lourd une fois décompressé."
+msgstr "Excel file too large once decompressed."
+
+#: apps/gestionnaire/forms.py
+msgid "Fichier trop lourd (5 Mo au maximum)."
+msgstr "File too large (5 MB maximum)."
+
+#: apps/achats/services.py
+msgid "Fichier trop lourd : %(mb)s Mo au plus."
+msgstr "File too large: %(mb)s MB maximum."
+
+#: templates/fournisseur/propositions.html
+msgid "Filtrer"
+msgstr "Filter"
+
+#: apps/achats/services.py
+msgid "Format refusé pour « %(kind)s » : %(formats)s."
+msgstr "Format not accepted for “%(kind)s”: %(formats)s."
+
+#: apps/comptes/models.py
+msgid "Fournisseur"
+msgstr "Supplier"
+
+#: apps/sourcing/forms.py templates/fournisseur/colis.html
+msgid "Hauteur (cm)"
+msgstr "Height (cm)"
+
+#: apps/gestionnaire/excel.py
+msgid "Hauteur cm *"
+msgstr "Height cm *"
+
+#: templates/fournisseur/proposition.html
+msgid "Historique"
+msgstr "History"
+
+#: templates/fournisseur/mission.html
+msgid "Il en faut une"
+msgstr "One is needed"
+
+#: templates/fournisseur/base.html templates/fournisseur/import.html templates/fournisseur/propositions.html
+msgid "Import Excel"
+msgstr "Excel import"
+
+#: templates/fournisseur/import.html
+msgid "Importer"
+msgstr "Import"
+
+#: apps/expeditions/services.py
+msgid "Indiquez le poids du colis en kg, par exemple 12,5."
+msgstr "Enter the parcel weight in kg, for example 12.5."
+
+#: apps/achats/services.py
+msgid "Indiquez le prix réel, en CNY."
+msgstr "Enter the actual price, in CNY."
+
+#: apps/sourcing/forms.py apps/sourcing/services.py
+msgid "Indiquez le stock disponible."
+msgstr "Enter the available stock."
+
+#: apps/expeditions/services.py
+msgid "Indiquez les trois dimensions du colis en centimètres."
+msgstr "Enter the three dimensions of the parcel in centimetres."
+
+#: apps/achats/services.py
+msgid "Indiquez pourquoi vous refusez : l'entreprise en a besoin pour réorganiser l'achat."
+msgstr "Explain why you are declining: the company needs it to reorganise the purchase."
+
+#: apps/achats/services.py
+msgid "L'achat se confirme sur une mission acceptée."
+msgstr "The purchase is confirmed on an accepted mission."
+
+#: templates/fournisseur/confirmations.html
+msgid "L'équipe a besoin de savoir si ces produits sont toujours disponibles, en quelle quantité et à quel prix d'achat. Un prix différent ne change rien tout de suite : l'équipe le valide d'abord."
+msgstr "The team needs to know whether these products are still available, in what quantity and at what purchase price. A different price changes nothing right away: the team approves it first."
+
+#: templates/fournisseur/mission.html
+msgid "La facture ou le reçu, et au moins une photo ou une vidéo."
+msgstr "The invoice or receipt, and at least one photo or video."
+
+#: apps/achats/services.py
+msgid ""
+"La mission %(number)s est annulée : %(reason)s. N'achetez pas ces articles.\n"
+"\n"
+"%(url)s"
+msgstr ""
+"Mission %(number)s is cancelled: %(reason)s. Do not buy these items.\n"
+"\n"
+"%(url)s"
+
+#: apps/sourcing/forms.py
+msgid "Laissez vide si le prix n'a pas changé."
+msgstr "Leave blank if the price has not changed."
+
+#: apps/sourcing/forms.py templates/fournisseur/colis.html
+msgid "Largeur (cm)"
+msgstr "Width (cm)"
+
+#: apps/gestionnaire/excel.py
+msgid "Largeur cm *"
+msgstr "Width cm *"
+
+#: templates/fournisseur/mission.html
+msgid "Le bouton s’active quand chaque article acheté a un prix accepté et que les deux preuves sont ajoutées."
+msgstr "The button becomes active when every purchased item has an accepted price and both proofs are added."
+
+#: apps/expeditions/services.py
+msgid "Le colis est parti : ses photos ne changent plus."
+msgstr "The parcel has left: its photos can no longer change."
+
+#: apps/expeditions/services.py
+msgid "Le colis est vide : indiquez au moins une quantité."
+msgstr "The parcel is empty: enter at least one quantity."
+
+#: apps/gestionnaire/excel.py
+msgid "Le fichier ne contient aucune ligne de produit."
+msgstr "The file contains no product rows."
+
+#: apps/achats/services.py
+msgid "Le prix réel s'annonce sur une mission acceptée, avant l'achat."
+msgstr "The actual price is entered on an accepted mission, before purchase."
+
+#: templates/fournisseur/import.html
+msgid "Les colonnes marquées * sont obligatoires. Séparez les options par « ; »."
+msgstr "Columns marked * are required. Separate options with “;”."
+
+#: templates/fournisseur/accueil.html
+msgid "Les missions d’achat, les colis à préparer et les demandes de l’équipe apparaîtront ici. En attendant, vous pouvez proposer un nouveau produit."
+msgstr "Purchase missions, parcels to prepare and requests from the team will appear here. In the meantime, you can propose a new product."
+
+#: templates/notifications/messages.html
+msgid "Les mêmes messages vous arrivent par e-mail."
+msgstr "The same messages are also sent to you by email."
+
+#: apps/achats/services.py
+msgid "Les preuves s'ajoutent pendant l'achat."
+msgstr "Proofs are added during the purchase."
+
+#: templates/fournisseur/propositions.html
+msgid "Les produits proposés à l'équipe et leur avancement."
+msgstr "Products proposed to the team and their progress."
+
+#: apps/sourcing/excel.py
+msgid "Ligne %(row)s — %(field)s : %(errors)s"
+msgstr "Row %(row)s — %(field)s: %(errors)s"
+
+#: templates/fournisseur/propositions.html
+msgid "Liste des produits"
+msgstr "Product list"
+
+#: apps/expeditions/models.py
+msgid "Livrée"
+msgstr "Delivered"
+
+#: apps/sourcing/forms.py templates/fournisseur/colis.html
+msgid "Longueur (cm)"
+msgstr "Length (cm)"
+
+#: apps/gestionnaire/excel.py
+msgid "Longueur cm *"
+msgstr "Length cm *"
+
+#: apps/expeditions/models.py
+msgid "Manquant à la réception"
+msgstr "Missing on receipt"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Matière, taille, contenu du carton…"
+msgstr "Material, size, carton contents…"
+
+#: templates/espaces/base.html
+msgid "Menu de l’espace"
+msgstr "Space menu"
+
+#: templates/fournisseur/mission.html
+msgid "Merci : les articles sont partis vers l’entreprise."
+msgstr "Thank you: the items have left for the company."
+
+#: templates/fournisseur/colis.html
+msgid "Mes colis"
+msgstr "My parcels"
+
+#: templates/fournisseur/base.html templates/fournisseur/propositions.html
+msgid "Mes produits"
+msgstr "My products"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Message de l'équipe :"
+msgstr "Message from the team:"
+
+#: templates/fournisseur/base.html templates/notifications/messages.html
+msgid "Messages"
+msgstr "Messages"
+
+#: templates/fournisseur/propositions.html
+msgid "Mise à jour"
+msgstr "Updated"
+
+#: templates/fournisseur/colis.html templates/fournisseur/missions.html
+msgid "Mission"
+msgstr "Mission"
+
+#: templates/fournisseur/mission.html
+msgid "Mission %(number)s"
+msgstr "Mission %(number)s"
+
+#: apps/achats/services.py
+msgid "Mission %(number)s annulée – %(site)s"
+msgstr "Mission %(number)s cancelled – %(site)s"
+
+#: apps/sourcing/views.py
+msgid "Mission %(number)s à accepter"
+msgstr "Mission %(number)s to accept"
+
+#: apps/sourcing/views.py
+msgid "Mission %(number)s à acheter"
+msgstr "Mission %(number)s to buy"
+
+#: apps/sourcing/views.py
+msgid "Mission %(number)s à remettre au transporteur"
+msgstr "Mission %(number)s to hand over to the carrier"
+
+#: templates/fournisseur/mission.html
+msgid "Mission %(status)s :"
+msgstr "Mission %(status)s:"
+
+#: apps/achats/fournisseur.py
+msgid "Mission acceptée. Annoncez le prix réel de chaque article avant d’acheter."
+msgstr "Mission accepted. Enter the actual price of each item before buying."
+
+#: apps/achats/fournisseur.py
+msgid "Mission en préparation."
+msgstr "Mission in preparation."
+
+#: apps/achats/fournisseur.py
+msgid "Mission refusée. L’entreprise est prévenue."
+msgstr "Mission declined. The company has been notified."
+
+#: templates/fournisseur/base.html templates/fournisseur/mission.html templates/fournisseur/missions.html
+msgid "Missions d’achat"
+msgstr "Purchase missions"
+
+#: templates/fournisseur/mission.html
+msgid "Modifier"
+msgstr "Edit"
+
+#: templates/fournisseur/proposition.html
+msgid "Modifier et renvoyer"
+msgstr "Edit and resend"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Modifier la proposition"
+msgstr "Edit the proposal"
+
+#: templates/espaces/base.html
+msgid "Mon profil"
+msgstr "My profile"
+
+#: templates/fournisseur/mission.html
+msgid "Motif : %(reason)s"
+msgstr "Reason: %(reason)s"
+
+#: templates/fournisseur/mission.html
+msgid "Motif du refus"
+msgstr "Reason for declining"
+
+#: apps/sourcing/forms.py templates/fournisseur/propositions.html
+msgid "Nom du produit"
+msgstr "Product name"
+
+#: apps/gestionnaire/excel.py
+msgid "Nom du produit *"
+msgstr "Product name *"
+
+#: templates/notifications/messages.html
+msgid "Non lu :"
+msgstr "Unread:"
+
+#: templates/fournisseur/colis.html
+msgid "Nouveau colis"
+msgstr "New parcel"
+
+#: apps/sourcing/models.py
+msgid "Nouveau prix accepté"
+msgstr "New price accepted"
+
+#: templates/fournisseur/mission.html
+msgid "Nouveau prix d’une pièce (¥)"
+msgstr "New price per piece (¥)"
+
+#: apps/sourcing/models.py
+msgid "Nouveau prix à examiner"
+msgstr "New price to review"
+
+#: apps/sourcing/models.py
+msgid "Nouveau prix écarté"
+msgstr "New price rejected"
+
+#: apps/achats/services.py
+msgid "Nouvelle mission d'achat %(number)s – %(site)s"
+msgstr "New purchase mission %(number)s – %(site)s"
+
+#: templates/fournisseur/proposition.html
+msgid "Option"
+msgstr "Option"
+
+#: apps/sourcing/forms.py
+msgid "Option (couleur, taille…)"
+msgstr "Option (colour, size…)"
+
+#: apps/gestionnaire/excel.py
+msgid "Options, séparées par ;"
+msgstr "Options, separated by ;"
+
+#: apps/achats/models.py
+msgid "Ouvert"
+msgstr "Open"
+
+#: apps/sourcing/views.py
+msgid "Ouvrir"
+msgstr "Open"
+
+#: templates/fournisseur/propositions.html
+msgid "Ouvrir %(name)s"
+msgstr "Open %(name)s"
+
+#: templates/fournisseur/missions.html
+msgid "Ouvrir la mission %(number)s"
+msgstr "Open mission %(number)s"
+
+#: templates/fournisseur/colis.html
+msgid "Ouvrir le colis %(number)s"
+msgstr "Open parcel %(number)s"
+
+#: templates/fournisseur/colis.html templates/fournisseur/colis_detail.html
+msgid "Où en est-il"
+msgstr "Where is it"
+
+#: templates/fournisseur/mission.html
+msgid "PDF ou photo, 10 Mo au plus"
+msgstr "PDF or photo, 10 MB maximum"
+
+#: templates/entreprise/_pages.html
+msgid "Page %(n)s"
+msgstr "Page %(n)s"
+
+#: templates/notifications/messages.html
+msgid "Page %(number)s sur %(total)s"
+msgstr "Page %(number)s of %(total)s"
+
+#: templates/entreprise/_pages.html
+msgid "Page précédente"
+msgstr "Previous page"
+
+#: templates/entreprise/_pages.html
+msgid "Page suivante"
+msgstr "Next page"
+
+#: templates/entreprise/_pages.html templates/notifications/messages.html
+msgid "Pages"
+msgstr "Pages"
+
+#: apps/achats/services.py
+msgid "Passage impossible de « %(from)s » à « %(to)s »."
+msgstr "Cannot move from “%(from)s” to “%(to)s”."
+
+#: apps/achats/models.py apps/expeditions/services.py templates/fournisseur/mission.html templates/fournisseur/propositions.html
+msgid "Photo"
+msgstr "Photo"
+
+#: templates/fournisseur/colis_detail.html
+msgid "Photo %(n)s"
+msgstr "Photo %(n)s"
+
+#: templates/fournisseur/mission.html
+msgid "Photo (10 Mo) ou vidéo (50 Mo)"
+msgstr "Photo (10 MB) or video (50 MB)"
+
+#: templates/fournisseur/mission.html
+msgid "Photo 10 Mo, vidéo 50 Mo au plus"
+msgstr "Photo 10 MB, video 50 MB maximum"
+
+#: apps/expeditions/fournisseur.py
+msgid "Photo ajoutée."
+msgstr "Photo added."
+
+#: templates/fournisseur/colis_detail.html
+msgid "Photo du colis (JPG, PNG ou WebP, 10 Mo au plus)"
+msgstr "Parcel photo (JPG, PNG or WebP, 10 MB maximum)"
+
+#: templates/fournisseur/mission.html
+msgid "Photo ou vidéo"
+msgstr "Photo or video"
+
+#: apps/sourcing/views.py
+msgid "Photo supprimée."
+msgstr "Photo deleted."
+
+#: templates/fournisseur/colis.html templates/fournisseur/colis_detail.html
+msgid "Photos"
+msgstr "Photos"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Photos carrées, 800 × 800 px ou plus, produit centré. La première sert de couverture."
+msgstr "Square photos, 800 × 800 px or more, product centred. The first one is the cover."
+
+#: templates/fournisseur/colis.html
+msgid "Pièces de %(product)s dans ce colis"
+msgstr "Pieces of %(product)s in this parcel"
+
+#: templates/notifications/messages.html
+msgid "Plus anciens"
+msgstr "Older"
+
+#: templates/fournisseur/mission.html
+msgid "Plus de %(tolerance)s au-dessus du prix de référence : l’entreprise doit donner son accord."
+msgstr "More than %(tolerance)s above the reference price: the company must approve."
+
+#: templates/fournisseur/colis_detail.html templates/fournisseur/proposition.html
+msgid "Poids"
+msgstr "Weight"
+
+#: templates/fournisseur/colis.html
+msgid "Poids (kg)"
+msgstr "Weight (kg)"
+
+#: apps/sourcing/forms.py
+msgid "Poids d'une unité (kg)"
+msgstr "Weight of one unit (kg)"
+
+#: apps/gestionnaire/excel.py
+msgid "Poids kg *"
+msgstr "Weight kg *"
+
+#: apps/sourcing/forms.py
+msgid "Poids propre en kg (facultatif)"
+msgstr "Own weight in kg (optional)"
+
+#: apps/sourcing/views.py
+msgid "Poids, dimensions et au moins une photo par colis"
+msgstr "Weight, dimensions and at least one photo per parcel"
+
+#: apps/sourcing/services.py
+msgid ""
+"Pour « %(product)s », il nous manque :\n"
+"%(note)s"
+msgstr ""
+"For “%(product)s”, we still need:\n"
+"%(note)s"
+
+#: templates/fournisseur/mission.html
+msgid "Pouvez-vous acheter ces articles avant le %(date)s ?"
+msgstr "Can you buy these items before %(date)s?"
+
+#: templates/fournisseur/mission.html
+msgid "Pouvez-vous acheter ces articles avant le délai indiqué ?"
+msgstr "Can you buy these items before the stated deadline?"
+
+#: templates/fournisseur/mission.html
+msgid "Preuve"
+msgstr "Proof"
+
+#: apps/achats/fournisseur.py
+msgid "Preuve ajoutée."
+msgstr "Proof added."
+
+#: templates/fournisseur/mission.html
+msgid "Preuves d’achat"
+msgstr "Proofs of purchase"
+
+#: templates/fournisseur/base.html
+msgid "Principal"
+msgstr "Main"
+
+#: templates/fournisseur/mission.html
+msgid "Prix accepté"
+msgstr "Price accepted"
+
+#: apps/achats/fournisseur.py
+msgid "Prix au-delà de la tolérance : attendez l’accord de l’entreprise avant d’acheter."
+msgstr "Price above the tolerance: wait for the company's approval before buying."
+
+#: templates/fournisseur/proposition.html
+msgid "Prix d'achat"
+msgstr "Purchase price"
+
+#: apps/sourcing/forms.py
+msgid "Prix d'achat (CNY)"
+msgstr "Purchase price (CNY)"
+
+#: templates/fournisseur/proposition.html templates/fournisseur/propositions.html
+msgid "Prix d'achat CNY"
+msgstr "Purchase price CNY"
+
+#: apps/gestionnaire/excel.py
+msgid "Prix d'achat CNY *"
+msgstr "Purchase price CNY *"
+
+#: apps/sourcing/forms.py templates/fournisseur/_confirmer.html
+msgid "Prix d'achat actuel (CNY)"
+msgstr "Current purchase price (CNY)"
+
+#: templates/fournisseur/mission.html
+msgid "Prix de référence"
+msgstr "Reference price"
+
+#: templates/fournisseur/mission.html
+msgid "Prix d’une pièce (¥)"
+msgstr "Price per piece (¥)"
+
+#: templates/fournisseur/mission.html
+msgid "Prix enregistré"
+msgstr "Price saved"
+
+#: apps/achats/fournisseur.py
+msgid "Prix enregistré."
+msgstr "Price saved."
+
+#: apps/sourcing/models.py
+msgid "Prix inchangé"
+msgstr "Price unchanged"
+
+#: apps/sourcing/forms.py
+msgid "Prix propre en CNY (facultatif)"
+msgstr "Own price in CNY (optional)"
+
+#: templates/fournisseur/mission.html
+msgid "Prix refusé"
+msgstr "Price rejected"
+
+#: templates/fournisseur/mission.html
+msgid "Prix réel"
+msgstr "Actual price"
+
+#: templates/fournisseur/mission.html
+msgid "Prix à saisir"
+msgstr "Price to enter"
+
+#: templates/fournisseur/propositions.html
+msgid "Produit"
+msgstr "Product"
+
+#: apps/gestionnaire/excel.py
+msgid "Produits"
+msgstr "Products"
+
+#: apps/sourcing/views.py
+msgid "Produits proposés"
+msgstr "Proposed products"
+
+#: templates/fournisseur/propositions.html
+msgid "Proposer un premier produit"
+msgstr "Propose a first product"
+
+#: templates/fournisseur/accueil.html templates/fournisseur/base.html templates/fournisseur/proposition_form.html templates/fournisseur/propositions.html
+msgid "Proposer un produit"
+msgstr "Propose a product"
+
+#: templates/fournisseur/proposition.html
+msgid "Proposition"
+msgstr "Proposal"
+
+#: apps/sourcing/services.py
+msgid "Proposition acceptée"
+msgstr "Proposal accepted"
+
+#: apps/sourcing/views.py
+msgid "Proposition envoyée à l'équipe pour examen."
+msgstr "Proposal sent to the team for review."
+
+#: apps/sourcing/services.py
+msgid "Proposition refusée"
+msgstr "Proposal declined"
+
+#: apps/sourcing/views.py
+msgid "Proposition « %(name)s » à compléter"
+msgstr "Proposal “%(name)s” to complete"
+
+#: apps/gestionnaire/views.py apps/sourcing/models.py
+msgid "Proposée"
+msgstr "Proposed"
+
+#: templates/notifications/messages.html
+msgid "Précédents"
+msgstr "Newer"
+
+#: templates/fournisseur/mission.html
+msgid "Préparez les colis dans « Colis », puis indiquez ici quand tout est parti."
+msgstr "Prepare the parcels in “Parcels”, then indicate here when everything has left."
+
+#: apps/expeditions/models.py
+msgid "Prêt"
+msgstr "Ready"
+
+#: templates/fournisseur/mission.html
+msgid "Quantité"
+msgstr "Quantity"
+
+#: templates/fournisseur/mission.html
+msgid "Quantité achetée de %(product)s"
+msgstr "Quantity purchased of %(product)s"
+
+#: apps/expeditions/fournisseur.py
+msgid "Quantité invalide : indiquez un nombre entier de pièces."
+msgstr "Invalid quantity: enter a whole number of pieces."
+
+#: templates/fournisseur/propositions.html
+msgid "Rechercher"
+msgstr "Search"
+
+#: templates/fournisseur/mission.html
+msgid "Refuser la mission"
+msgstr "Decline the mission"
+
+#: apps/achats/models.py
+msgid "Refusé"
+msgstr "Declined"
+
+#: apps/achats/models.py apps/gestionnaire/views.py apps/sourcing/models.py
+msgid "Refusée"
+msgstr "Declined"
+
+#: apps/sourcing/forms.py
+msgid "Remarque"
+msgstr "Note"
+
+#: apps/achats/models.py
+msgid "Remboursement"
+msgstr "Refund"
+
+#: templates/fournisseur/mission.html
+msgid "Remis au transporteur"
+msgstr "Handed over to the carrier"
+
+#: apps/achats/models.py templates/fournisseur/mission.html
+msgid "Remise au transporteur"
+msgstr "Handover to the carrier"
+
+#: apps/achats/fournisseur.py
+msgid "Remise au transporteur enregistrée."
+msgstr "Handover to the carrier recorded."
+
+#: apps/expeditions/services.py
+msgid "Retirez d'abord le colis de son expédition."
+msgstr "First remove the parcel from its shipment."
+
+#: apps/gestionnaire/views.py
+msgid "Retirée"
+msgstr "Withdrawn"
+
+#: templates/fournisseur/proposition.html
+msgid "Retour à la liste"
+msgstr "Back to the list"
+
+#: templates/fournisseur/mission.html
+msgid "Reçu du %(date)s"
+msgstr "Receipt of %(date)s"
+
+#: templates/fournisseur/import.html
+msgid "Rien n'a été importé. Corrigez :"
+msgstr "Nothing was imported. Please correct:"
+
+#: templates/fournisseur/accueil.html
+msgid "Rien à faire pour l’instant."
+msgstr "Nothing to do for now."
+
+#: templates/fournisseur/colis.html
+msgid "Rien à mettre en colis : les articles apparaissent ici une fois l’achat d’une mission confirmé."
+msgstr "Nothing to pack: items appear here once a mission's purchase is confirmed."
+
+#: apps/sourcing/models.py templates/fournisseur/proposition.html
+msgid "Rupture"
+msgstr "Out of stock"
+
+#: apps/sourcing/views.py
+msgid "Rupture enregistrée : la vente est arrêtée et l'équipe est prévenue."
+msgstr "Out of stock recorded: sales are stopped and the team has been notified."
+
+#: apps/expeditions/models.py
+msgid "Réceptionné"
+msgstr "Received"
+
+#: apps/expeditions/models.py
+msgid "Réceptionnée"
+msgstr "Received"
+
+#: apps/achats/models.py
+msgid "Réglé"
+msgstr "Settled"
+
+#: apps/sourcing/views.py
+msgid "Répondre"
+msgstr "Reply"
+
+#: templates/fournisseur/propositions.html
+msgid "Sans photo"
+msgstr "No photo"
+
+#: templates/espaces/base.html
+msgid "Se déconnecter"
+msgstr "Log out"
+
+#: templates/fournisseur/missions.html templates/fournisseur/propositions.html
+msgid "Statut"
+msgstr "Status"
+
+#: apps/sourcing/forms.py templates/fournisseur/proposition.html templates/fournisseur/propositions.html
+msgid "Stock"
+msgstr "Stock"
+
+#: templates/fournisseur/_confirmer.html
+msgid "Stock (pièces)"
+msgstr "Stock (pieces)"
+
+#: apps/gestionnaire/excel.py
+msgid "Stock *"
+msgstr "Stock *"
+
+#: templates/fournisseur/proposition.html
+msgid "Stock :"
+msgstr "Stock:"
+
+#: apps/sourcing/forms.py
+msgid "Stock disponible (pièces)"
+msgstr "Available stock (pieces)"
+
+#: templates/fournisseur/proposition.html
+msgid "Stock déclaré"
+msgstr "Declared stock"
+
+#: templates/fournisseur/mission.html
+msgid "Suite"
+msgstr "What's next"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Supprimer"
+msgstr "Delete"
+
+#: templates/fournisseur/colis_detail.html
+msgid "Supprimer ce colis"
+msgstr "Delete this parcel"
+
+#: templates/fournisseur/proposition_form.html
+msgid "Supprimer l'option %(n)s"
+msgstr "Delete option %(n)s"
+
+#: apps/gestionnaire/views.py
+msgid "Suspendue"
+msgstr "Suspended"
+
+#: templates/fournisseur/missions.html
+msgid "Terminées"
+msgstr "Completed"
+
+#: templates/fournisseur/propositions.html
+msgid "Tous les statuts"
+msgstr "All statuses"
+
+#: templates/notifications/messages.html
+msgid "Tout est lu."
+msgstr "All read."
+
+#: templates/notifications/messages.html
+msgid "Tout marquer comme lu"
+msgstr "Mark all as read"
+
+#: templates/fournisseur/mission.html
+msgid "Transporteur et référence (facultatif)"
+msgstr "Carrier and reference (optional)"
+
+#: apps/gestionnaire/excel.py
+msgid "Trop de lignes (%(max)s au maximum)."
+msgstr "Too many rows (%(max)s maximum)."
+
+#: templates/fournisseur/mission.html
+msgid "Type"
+msgstr "Type"
+
+#: apps/achats/services.py
+msgid "Type de preuve inconnu."
+msgstr "Unknown proof type."
+
+#: templates/fournisseur/accueil.html
+msgid "Tâche"
+msgstr "Task"
+
+#: templates/fournisseur/import.html
+msgid "Télécharger le modèle"
+msgstr "Download the template"
+
+#: templates/fournisseur/import.html
+msgid "Téléchargez le modèle et remplissez une ligne par produit."
+msgstr "Download the template and fill in one row per product."
+
+#: templates/fournisseur/mission.html
+msgid "Un article manque ? Écrivez le nombre vraiment acheté, ou 0."
+msgstr "An item is missing? Enter the number actually purchased, or 0."
+
+#: apps/expeditions/services.py
+msgid "Un article ne peut pas être mis en colis : sa mission n'est pas achetée."
+msgstr "An item cannot be packed: its mission has not been purchased."
+
+#: apps/gestionnaire/views.py
+msgid "Validée"
+msgstr "Approved"
+
+#: apps/achats/models.py templates/fournisseur/mission.html
+msgid "Vidéo"
+msgstr "Video"
+
+#: templates/fournisseur/propositions.html
+msgid "Voir toutes"
+msgstr "See all"
+
+#: templates/fournisseur/confirmations.html
+msgid "Vous serez prévenu par e-mail dès qu'une confirmation sera demandée."
+msgstr "You will be notified by email as soon as a check is requested."
+
+#: templates/fournisseur/mission.html
+msgid "aucune"
+msgstr "none"
+
+#: templates/fournisseur/proposition.html
+msgid "confirmée le %(date)s"
+msgstr "confirmed on %(date)s"
+
+#: templates/fournisseur/mission.html
+msgid "d/m H:i"
+msgstr "m-d H:i"
+
+#: apps/achats/services.py templates/fournisseur/accueil.html templates/fournisseur/mission.html templates/fournisseur/missions.html templates/fournisseur/proposition.html templates/fournisseur/propositions.html
+msgid "d/m/Y"
+msgstr "Y-m-d"
+
+#: templates/fournisseur/colis_detail.html templates/fournisseur/confirmations.html templates/fournisseur/proposition.html
+msgid "d/m/Y H:i"
+msgstr "Y-m-d H:i"
+
+#: templates/notifications/messages.html
+msgid "d/m/Y à H:i"
+msgstr "Y-m-d H:i"
+
+#: templates/fournisseur/proposition.html
+msgid "disponibilité à confirmer"
+msgstr "availability to confirm"
+
+#: templates/espaces/_pastille.html
+msgid "en attente"
+msgstr "pending"
+
+#: apps/sourcing/views.py
+msgid "en attente d’examen"
+msgid_plural "en attente d’examen"
+msgstr[0] "awaiting review"
+msgstr[1] "awaiting review"
+
+#: templates/fournisseur/mission.html
+msgid "facture ou reçu"
+msgstr "invoice or receipt"
+
+#: apps/sourcing/views.py
+msgid "fiche créée"
+msgid_plural "fiches créées"
+msgstr[0] "product page created"
+msgstr[1] "product pages created"
+
+#: apps/achats/services.py
+msgid "la facture ou le reçu"
+msgstr "the invoice or receipt"
+
+#: templates/fournisseur/mission.html
+msgid "le %(date)s"
+msgstr "on %(date)s"
+
+#: apps/achats/services.py
+msgid "le prix de « %(product)s »"
+msgstr "the price of “%(product)s”"
+
+#: apps/achats/services.py
+msgid "l’accord de l’entreprise pour « %(product)s »"
+msgstr "the company's approval for “%(product)s”"
+
+#: apps/sourcing/views.py
+msgid "modele-propositions.xlsx"
+msgstr "proposals-template.xlsx"
+
+#: templates/fournisseur/mission.html
+msgid "n’achetez pas ces articles."
+msgstr "do not buy these items."
+
+#: templates/fournisseur/mission.html
+msgid "photo ou vidéo"
+msgstr "photo or video"
+
+#: templates/fournisseur/confirmations.html
+msgid "prix d'achat actuel de la fiche :"
+msgstr "current purchase price on the product page:"
+
+#: apps/sourcing/views.py
+msgid "produit proposé"
+msgid_plural "produits proposés"
+msgstr[0] "product proposed"
+msgstr[1] "products proposed"
+
+#: apps/achats/services.py
+msgid "un nouveau prix pour « %(product)s » (prix refusé)"
+msgstr "a new price for “%(product)s” (price rejected)"
+
+#: apps/achats/services.py
+msgid "une photo ou une vidéo des articles"
+msgstr "a photo or video of the items"
+
+#: templates/fournisseur/_confirmer.html
+msgid "vide si inchangé"
+msgstr "blank if unchanged"
+
+#: apps/sourcing/views.py templates/fournisseur/mission.html
+msgid "« %(note)s »"
+msgstr "“%(note)s”"
+
+#: apps/expeditions/services.py
+msgid "« %(product)s » : %(n)s pièce achetée reste à mettre en colis."
+msgid_plural "« %(product)s » : %(n)s pièces achetées restent à mettre en colis."
+msgstr[0] "“%(product)s”: %(n)s purchased piece still to pack."
+msgstr[1] "“%(product)s”: %(n)s purchased pieces still to pack."
+
+#: apps/achats/services.py
+msgid "« %(product)s » : attendez l'accord de l'entreprise sur le prix."
+msgstr "“%(product)s”: wait for the company's approval of the price."
+
+#: apps/achats/services.py
+msgid "« %(product)s » : indiquez d'abord le prix réel."
+msgstr "“%(product)s”: enter the actual price first."
+
+#: apps/achats/services.py
+msgid "« %(product)s » : prix au-delà de la tolérance, accord requis."
+msgstr "“%(product)s”: price above the tolerance, approval required."
+
+#: apps/achats/services.py
+msgid "« %(product)s » : prix refusé par l'entreprise, n'achetez pas."
+msgstr "“%(product)s”: price rejected by the company, do not buy."
+
+#: apps/achats/services.py
+msgid "« %(product)s » : quantité achetée entre 0 et %(max)s."
+msgstr "“%(product)s”: quantity purchased between 0 and %(max)s."
+
+#: apps/sourcing/services.py
+msgid "« %(product)s » est acceptée : l'équipe prépare la fiche avant la mise en ligne."
+msgstr "“%(product)s” is accepted: the team is preparing the product page before it goes online."
+
+#: apps/sourcing/services.py
+msgid ""
+"« %(product)s » n'est pas retenue. Motif :\n"
+"%(note)s"
+msgstr ""
+"“%(product)s” was not selected. Reason:\n"
+"%(note)s"
+
+#: apps/sourcing/views.py
+msgid "À accepter"
+msgstr "To accept"
+
+#: apps/sourcing/views.py
+msgid "À acheter"
+msgstr "To buy"
+
+#: templates/fournisseur/mission.html
+msgid "À acheter avant le"
+msgstr "To buy before"
+
+#: templates/fournisseur/colis.html
+msgid "À ajouter"
+msgstr "To add"
+
+#: apps/sourcing/views.py templates/fournisseur/mission.html templates/fournisseur/proposition.html
+msgid "À confirmer"
+msgstr "To confirm"
+
+#: apps/sourcing/views.py
+msgid "À emballer"
+msgstr "To pack"
+
+#: templates/fournisseur/accueil.html
+msgid "À faire"
+msgstr "To do"
+
+#: templates/fournisseur/colis.html
+msgid "À mettre en colis"
+msgstr "To pack"
+
+#: apps/achats/models.py templates/fournisseur/mission.html
+msgid "À valider par l’entreprise"
+msgstr "Awaiting the company's approval"
+
+#: apps/expeditions/models.py
+msgid "Échec, à replanifier"
+msgstr "Failed, to reschedule"
+
+#: templates/fournisseur/mission.html
+msgid "Étapes de la mission"
+msgstr "Mission steps"
+
+#: templates/fournisseur/accueil.html templates/fournisseur/mission.html
+msgid "État"
+msgstr "Status"
+
+#: apps/achats/models.py
+msgid "—"
+msgstr "—"

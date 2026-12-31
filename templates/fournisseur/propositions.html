@@ -1,11 +1,11 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Mes produits{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% translate "Mes produits" %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Mes produits</h1><p class="muted note">Les produits proposés à l'équipe et leur avancement.</p></div>
+  <div><h1 class="page-title">{% translate "Mes produits" %}</h1><p class="muted note">{% translate "Les produits proposés à l'équipe et leur avancement." %}</p></div>
   <div class="actions">
-    <a class="btn btn-outline" href="{% url 'supplier:import' %}">{% icon "download" "icon-sm" %}Import Excel</a>
-    <a class="btn btn-primary" href="{% url 'supplier:new' %}">+ Proposer un produit</a>
+    <a class="btn btn-outline" href="{% url 'supplier:import' %}">{% icon "download" "icon-sm" %}{% translate "Import Excel" %}</a>
+    <a class="btn btn-primary" href="{% url 'supplier:new' %}">+ {% translate "Proposer un produit" %}</a>
   </div>
 </div>
 
@@ -13,38 +13,38 @@
 
 <section class="card esp-liste" aria-labelledby="titre-liste">
   <div class="esp-liste-tete">
-    <h2 id="titre-liste">Liste des produits</h2>
+    <h2 id="titre-liste">{% translate "Liste des produits" %}</h2>
     <form class="ent-filtres" method="get" role="search">
-      <label class="sr-only" for="q">Rechercher</label>
-      <input class="field" id="q" name="q" value="{{ q }}" placeholder="Nom du produit">
-      <label class="sr-only" for="statut">Statut</label>
+      <label class="sr-only" for="q">{% translate "Rechercher" %}</label>
+      <input class="field" id="q" name="q" value="{{ q }}" placeholder="{% translate "Nom du produit" %}">
+      <label class="sr-only" for="statut">{% translate "Statut" %}</label>
       <select class="field" id="statut" name="statut">
-        <option value="">Tous les statuts</option>
+        <option value="">{% translate "Tous les statuts" %}</option>
         {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
-      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}{% translate "Filtrer" %}</button>
     </form>
   </div>
   <div class="table-wrap">
   <table class="table sc-table ent-table">
-    <thead><tr><th><span class="sr-only">Photo</span></th><th>Produit</th><th>Mise à jour</th><th>Prix d'achat CNY</th><th>Stock</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <thead><tr><th><span class="sr-only">{% translate "Photo" %}</span></th><th>{% translate "Produit" %}</th><th>{% translate "Mise à jour" %}</th><th>{% translate "Prix d'achat CNY" %}</th><th>{% translate "Stock" %}</th><th>{% translate "Statut" %}</th><th><span class="sr-only">{% translate "Action" %}</span></th></tr></thead>
     <tbody>
       {% for p in page %}
         {% with cover=p.photos.all|first %}
         <tr>
-          <td class="cell-photo">{% if cover %}<img src="{{ cover.image.url }}" alt="" width="52" height="52" loading="lazy">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}Sans photo</span>{% endif %}</td>
+          <td class="cell-photo">{% if cover %}<img src="{{ cover.image.url }}" alt="" width="52" height="52" loading="lazy">{% else %}<span class="no-photo">{% icon "image" "icon-sm" %}{% translate "Sans photo" %}</span>{% endif %}</td>
           <td class="name"><a href="{% url 'supplier:proposal' p.pk %}">{{ p.name }}</a>{% if p.review_note and p.editable %}<div class="reason">{{ p.review_note }}</div>{% endif %}</td>
-          <td data-label="Mise à jour">{{ p.updated_at|date:"d/m/Y" }}</td>
-          <td data-label="Prix d'achat CNY">¥ {{ p.price_cny }}</td>
-          <td data-label="Stock">{{ p.stock }}</td>
-          <td data-label="Statut"><span class="st st-{{ p.status }}">{{ p.get_status_display }}</span></td>
-          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:proposal' p.pk %}" aria-label="Ouvrir {{ p.name }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+          <td data-label="{% translate "Mise à jour" %}">{{ p.updated_at|date:_("d/m/Y") }}</td>
+          <td data-label="{% translate "Prix d'achat CNY" %}">¥ {{ p.price_cny }}</td>
+          <td data-label="{% translate "Stock" %}">{{ p.stock }}</td>
+          <td data-label="{% translate "Statut" %}"><span class="st st-{{ p.status }}">{{ p.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:proposal' p.pk %}" aria-label="{% blocktranslate with name=p.name %}Ouvrir {{ name }}{% endblocktranslate %}">{% icon "chevron-right" "icon-sm" %}</a></td>
         </tr>
         {% endwith %}
       {% empty %}
         <tr><td colspan="7" class="vide-cellule">
-          {% if status or q %}Aucune proposition ne correspond. <a class="link" href="?">Voir toutes</a>
-          {% else %}<b>Aucune proposition pour le moment.</b><br><a class="btn btn-primary spaced" href="{% url 'supplier:new' %}">Proposer un premier produit</a>{% endif %}
+          {% if status or q %}{% translate "Aucune proposition ne correspond." %} <a class="link" href="?">{% translate "Voir toutes" %}</a>
+          {% else %}<b>{% translate "Aucune proposition pour le moment." %}</b><br><a class="btn btn-primary spaced" href="{% url 'supplier:new' %}">{% translate "Proposer un premier produit" %}</a>{% endif %}
         </td></tr>
       {% endfor %}
     </tbody>

@@ -66,6 +66,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Langue selon le rôle : anglais pour le fournisseur, français pour les autres (§ 10).
+    "apps.comptes.langue.UserLanguageMiddleware",
     # Double authentification de l'équipe : code TOTP exigé pour toute page de l'administration.
     "django_otp.middleware.OTPMiddleware",
     "apps.comptes.deux_facteurs.StaffTwoFactorMiddleware",
@@ -250,6 +252,8 @@ LANGUAGES = [
     ("zh-hans", "简体中文"),
 ]
 LOCALE_PATHS = [BASE_DIR / "locale"]
+# Langue de l'espace fournisseur et des messages qui lui sont envoyés (cahier v2, § 10).
+SUPPLIER_LANGUAGE = "en"
 TIME_ZONE = "Africa/Ouagadougou"
 USE_I18N = True
 USE_TZ = True

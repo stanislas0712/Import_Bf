@@ -1,1 +1,1 @@
-{% load store %}{% if value %}<span class="esp-pastille">{{ value|nombre }}<span class="sr-only"> en attente</span></span>{% endif %}
+{% load i18n store %}{% if value %}<span class="esp-pastille">{{ value|nombre }}<span class="sr-only"> {% translate "en attente" %}</span></span>{% endif %}

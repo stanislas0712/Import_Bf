@@ -16,6 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import RedirectView
 
@@ -31,14 +32,14 @@ from .forms import MAX_PHOTOS, ImportForm, ProductForm, VariantFormSet
 S = Product.Status
 
 # Libellés vus par le gestionnaire : « Prix calculé » devient « Validée » (il ne voit pas le prix).
-STATUS_LABELS = {
-    S.PROPOSED: "Proposée",
-    S.IN_REVIEW: "En révision",
-    S.PRICED: "Validée",
-    S.PUBLISHED: "En ligne",
-    S.SUSPENDED: "Suspendue",
-    S.REJECTED: "Refusée",
-    S.WITHDRAWN: "Retirée",
+STATUS_LABELS = {  # traduits : l'espace fournisseur les affiche aussi
+    S.PROPOSED: gettext_lazy("Proposée"),
+    S.IN_REVIEW: gettext_lazy("En révision"),
+    S.PRICED: gettext_lazy("Validée"),
+    S.PUBLISHED: gettext_lazy("En ligne"),
+    S.SUSPENDED: gettext_lazy("Suspendue"),
+    S.REJECTED: gettext_lazy("Refusée"),
+    S.WITHDRAWN: gettext_lazy("Retirée"),
 }
 EDITABLE = (S.PROPOSED, S.REJECTED)
 

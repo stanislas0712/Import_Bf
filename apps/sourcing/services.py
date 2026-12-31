@@ -12,6 +12,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from apps.catalogue.models import Product, ProductImage, ProductStatusLog, ProductVariant
 from apps.catalogue.pricing import PricingContext, PricingError
@@ -22,6 +23,7 @@ from apps.catalogue.services import (
     change_status,
     record_price,
 )
+from apps.comptes.langue import speaking_to
 from apps.journal import services as journal
 from apps.notifications import services as notifications
 
@@ -62,14 +64,23 @@ def _set_status(proposal, to_status, by, note=""):
     )
 
 
-def _tell_supplier(proposal, subject, intro):
-    notifications.email_user(
-        proposal.supplier.email,
-        f"{subject} – {settings.SITE_NAME}",
-        f"Bonjour {proposal.supplier.get_short_name()},\n\n{intro}\n\n"
-        f"Voir la proposition : {_url('supplier:proposal', proposal.pk)}\n\n{settings.SITE_NAME}",
-        user=proposal.supplier,
-    )
+def _tell_supplier(proposal, subject, intro, **values):
+    """E-mail au fournisseur, dans sa langue (§ 10) : `subject` et `intro` sont des textes à traduire."""
+    supplier = proposal.supplier
+    with speaking_to(supplier):
+        values = {"product": proposal.name, **values}
+        notifications.email_user(
+            supplier.email,
+            f"{subject} – {settings.SITE_NAME}",
+            gettext("Bonjour %(name)s,\n\n%(intro)s\n\nVoir la proposition : %(url)s\n\n%(site)s")
+            % {
+                "name": supplier.get_short_name(),
+                "intro": str(intro) % values,
+                "url": _url("supplier:proposal", proposal.pk),
+                "site": settings.SITE_NAME,
+            },
+            user=supplier,
+        )
 
 
 # --- Fournisseur ---------------------------------------------------------------------------------
@@ -127,7 +138,12 @@ def request_info(proposal, by, note):
     _check_decidable(proposal)
     proposal.review_note, proposal.reviewed_by, proposal.reviewed_at = note, by, timezone.now()
     _set_status(proposal, P.NEEDS_INFO, by, note)
-    _tell_supplier(proposal, "Complément demandé", f"Pour « {proposal.name} », il nous manque :\n{note}")
+    _tell_supplier(
+        proposal,
+        gettext_lazy("Complément demandé"),
+        gettext_lazy("Pour « %(product)s », il nous manque :\n%(note)s"),
+        note=note,
+    )
     return proposal
 
 
@@ -140,7 +156,12 @@ def reject(proposal, by, note):
     _check_decidable(proposal)
     proposal.review_note, proposal.reviewed_by, proposal.reviewed_at = note, by, timezone.now()
     _set_status(proposal, P.REJECTED, by, note)
-    _tell_supplier(proposal, "Proposition refusée", f"« {proposal.name} » n'est pas retenue. Motif :\n{note}")
+    _tell_supplier(
+        proposal,
+        gettext_lazy("Proposition refusée"),
+        gettext_lazy("« %(product)s » n'est pas retenue. Motif :\n%(note)s"),
+        note=note,
+    )
     return proposal
 
 
@@ -210,8 +231,8 @@ def accept_proposal(proposal, by) -> Product:
     _set_status(proposal, P.ACCEPTED, by)
     _tell_supplier(
         proposal,
-        "Proposition acceptée",
-        f"« {proposal.name} » est acceptée : l'équipe prépare la fiche avant la mise en ligne.",
+        gettext_lazy("Proposition acceptée"),
+        gettext_lazy("« %(product)s » est acceptée : l'équipe prépare la fiche avant la mise en ligne."),
     )
     return product
 
@@ -242,13 +263,23 @@ def request_confirmation(product, variant, by):
         product=product, variant=variant, supplier=supplier, requested_by=by
     )
     what = f"{product.name_original}" + (f" ({variant.label_original})" if variant else "")
-    notifications.email_user(
-        supplier.email,
-        f"Disponibilité à confirmer – {settings.SITE_NAME}",
-        f"Bonjour {supplier.get_short_name()},\n\nMerci de confirmer la disponibilité, le stock et le prix "
-        f"d'achat de : {what}.\n\n{_url('supplier:confirmations')}\n\n{settings.SITE_NAME}",
-        user=supplier,
-    )
+    with speaking_to(supplier):  # en anglais pour le fournisseur (§ 10)
+        values = {
+            "name": supplier.get_short_name(),
+            "what": what,
+            "url": _url("supplier:confirmations"),
+            "site": settings.SITE_NAME,
+        }
+        notifications.email_user(
+            supplier.email,
+            gettext("Disponibilité à confirmer – %(site)s") % values,
+            gettext(
+                "Bonjour %(name)s,\n\nMerci de confirmer la disponibilité, le stock et le prix "
+                "d'achat de : %(what)s.\n\n%(url)s\n\n%(site)s"
+            )
+            % values,
+            user=supplier,
+        )
     return confirmation
 
 
@@ -267,11 +298,11 @@ def confirm_availability(product, variant, supplier, *, available, stock=None, p
     (RG-CAT-02). Rupture : la vente de la variante s'arrête aussitôt (RG-CAT-05).
     """
     if product.supplier_id != supplier.pk:
-        raise SourcingError("Cette fiche n'est pas la vôtre.")
+        raise SourcingError(gettext("Cette fiche n'est pas la vôtre."))
     if variant is not None and variant.product_id != product.pk:
-        raise SourcingError("Cette option n'appartient pas à la fiche.")
+        raise SourcingError(gettext("Cette option n'appartient pas à la fiche."))
     if available and stock is None:
-        raise SourcingError("Indiquez le stock disponible.")
+        raise SourcingError(gettext("Indiquez le stock disponible."))
     now = timezone.now()
     confirmation = (
         AvailabilityConfirmation.objects.select_for_update()

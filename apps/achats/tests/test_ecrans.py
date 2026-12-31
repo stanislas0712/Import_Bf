@@ -185,7 +185,8 @@ def test_supplier_runs_the_whole_mission(client, supplier, sent):
     client.post(url, {"action": "preuve", "kind": "invoice", "file": SimpleUploadedFile("f.pdf", b"%PDF")})
     client.post(url, {"action": "preuve", "kind": "photo", "file": SimpleUploadedFile("p.jpg", b"\xff\xd8")})
     response = client.post(url, {"action": "achat", f"qty-{line.pk}": "2"}, follow=True)
-    assert "Achat confirmé" in response.content.decode()
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Purchase confirmed" in response.content.decode()
     line.refresh_from_db()
     assert (line.real_price_cny, line.quantity_purchased) == (Decimal("20.40"), 2)
     client.post(url, {"action": "preparation"})
@@ -198,7 +199,8 @@ def test_supplier_refusal_needs_a_reason(client, supplier, sent):
     client.force_login(supplier)
     url = reverse("supplier:mission_action", args=[sent.pk])
     response = client.post(url, {"action": "refuser", "reason": " "}, follow=True)
-    assert "Indiquez pourquoi" in response.content.decode()
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Explain why you are declining" in response.content.decode()
     client.post(url, {"action": "refuser", "reason": "Rupture chez l'usine"})
     sent.refresh_from_db()
     assert sent.status == S.REFUSED

@@ -10,6 +10,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.comptes.acces import supplier_required
@@ -87,11 +88,11 @@ def mission_action(request, pk):
         if action == "accepter":
             services.accept_mission(mission, request.user)
             messages.success(
-                request, "Mission acceptée. Annoncez le prix réel de chaque article avant d’acheter."
+                request, _("Mission acceptée. Annoncez le prix réel de chaque article avant d’acheter.")
             )
         elif action == "refuser":
             services.refuse_mission(mission, request.user, request.POST.get("reason", ""))
-            messages.info(request, "Mission refusée. L’entreprise est prévenue.")
+            messages.info(request, _("Mission refusée. L’entreprise est prévenue."))
         elif action == "prix":
             line = get_object_or_404(MissionLine, pk=request.POST.get("line"), mission=mission)
             line = services.report_price(
@@ -100,27 +101,27 @@ def mission_action(request, pk):
             if line.price_review == MissionLine.PriceReview.PENDING:
                 messages.warning(
                     request,
-                    "Prix au-delà de la tolérance : attendez l’accord de l’entreprise avant d’acheter.",
+                    _("Prix au-delà de la tolérance : attendez l’accord de l’entreprise avant d’acheter."),
                 )
             else:
-                messages.success(request, "Prix enregistré.")
+                messages.success(request, _("Prix enregistré."))
         elif action == "preuve":
             upload = request.FILES.get("file")
             if upload is None:
-                messages.error(request, "Choisissez le fichier à envoyer.")
+                messages.error(request, _("Choisissez le fichier à envoyer."))
             else:
                 services.add_proof(mission, request.user, request.POST.get("kind", ""), upload)
-                messages.success(request, "Preuve ajoutée.")
+                messages.success(request, _("Preuve ajoutée."))
         elif action == "achat":
             quantities = {line.pk: _int(request.POST.get(f"qty-{line.pk}")) for line in mission.lines.all()}
             services.confirm_purchase(mission, request.user, quantities)
-            messages.success(request, "Achat confirmé. Merci !")
+            messages.success(request, _("Achat confirmé. Merci !"))
         elif action == "preparation":
             services.mark_preparing(mission, request.user)
-            messages.success(request, "Mission en préparation.")
+            messages.success(request, _("Mission en préparation."))
         elif action == "remise":
             services.hand_over(mission, request.user, request.POST.get("note", ""))
-            messages.success(request, "Remise au transporteur enregistrée.")
+            messages.success(request, _("Remise au transporteur enregistrée."))
         else:
             raise Http404
     except services.MissionError as exc:

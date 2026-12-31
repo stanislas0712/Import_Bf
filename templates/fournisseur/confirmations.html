@@ -1,16 +1,16 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Confirmations demandées{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% translate "Confirmations demandées" %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Confirmations demandées</h1><p class="muted note">L'équipe a besoin de savoir si ces produits sont toujours disponibles, en quelle quantité et à quel prix d'achat. Un prix différent ne change rien tout de suite : l'équipe le valide d'abord.</p></div>
+  <div><h1 class="page-title">{% translate "Confirmations demandées" %}</h1><p class="muted note">{% translate "L'équipe a besoin de savoir si ces produits sont toujours disponibles, en quelle quantité et à quel prix d'achat. Un prix différent ne change rien tout de suite : l'équipe le valide d'abord." %}</p></div>
 </div>
 {% for c in confirmations %}
   <section class="card ent-bloc spaced">
     <h2>{{ c.product.name_original }}{% if c.variant %} – {{ c.variant.label_original }}{% endif %}</h2>
-    <p class="muted">Demandée le {{ c.requested_at|date:"d/m/Y H:i" }} · prix d'achat actuel de la fiche : ¥ {% if c.variant and c.variant.price_cny is not None %}{{ c.variant.price_cny }}{% else %}{{ c.product.price_cny }}{% endif %}</p>
+    <p class="muted">{% blocktranslate with date=c.requested_at|date:_("d/m/Y H:i") %}Demandée le {{ date }}{% endblocktranslate %} · {% translate "prix d'achat actuel de la fiche :" %} ¥ {% if c.variant and c.variant.price_cny is not None %}{{ c.variant.price_cny }}{% else %}{{ c.product.price_cny }}{% endif %}</p>
     {% include "fournisseur/_confirmer.html" with product=c.product variant=c.variant back="confirmations" %}
   </section>
 {% empty %}
-  <div class="card vide"><p><b>Aucune confirmation demandée.</b></p><p class="muted">Vous serez prévenu par e-mail dès qu'une confirmation sera demandée.</p></div>
+  <div class="card vide"><p><b>{% translate "Aucune confirmation demandée." %}</b></p><p class="muted">{% translate "Vous serez prévenu par e-mail dès qu'une confirmation sera demandée." %}</p></div>
 {% endfor %}
 {% endblock %}

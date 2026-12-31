@@ -1,23 +1,23 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Accueil{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% translate "Accueil" %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1 class="page-title">Bonjour {{ user.get_short_name }}</h1>
-  <div class="actions"><a class="btn btn-primary" href="{% url 'supplier:new' %}">Proposer un produit</a></div>
+  <h1 class="page-title">{% blocktranslate with name=user.get_short_name %}Bonjour {{ name }}{% endblocktranslate %}</h1>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'supplier:new' %}">{% translate "Proposer un produit" %}</a></div>
 </div>
 
-<h2 class="ra-titre">À faire</h2>
+<h2 class="ra-titre">{% translate "À faire" %}</h2>
 {% if todo %}
 <div class="card ra-carte">
   <table class="table ra-table">
-    <thead><tr><th>Tâche</th><th>Détail</th><th>Date limite</th><th>État</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <thead><tr><th>{% translate "Tâche" %}</th><th>{% translate "Détail" %}</th><th>{% translate "Date limite" %}</th><th>{% translate "État" %}</th><th><span class="sr-only">{% translate "Action" %}</span></th></tr></thead>
     <tbody>
       {% for row in todo %}
       <tr>
         <td class="ra-tache"><a href="{{ row.url }}">{{ row.task }}</a></td>
-        <td data-label="Détail">{{ row.detail|default:"—" }}</td>
-        <td data-label="Date limite" class="ra-date">{{ row.deadline|date:"d/m/Y"|default:"—" }}</td>
-        <td data-label="État"><span class="ra-etat ra-{{ row.ton }}">{{ row.state }}</span></td>
+        <td data-label="{% translate "Détail" %}">{{ row.detail|default:"—" }}</td>
+        <td data-label="{% translate "Date limite" %}" class="ra-date">{{ row.deadline|date:_("d/m/Y")|default:"—" }}</td>
+        <td data-label="{% translate "État" %}"><span class="ra-etat ra-{{ row.ton }}">{{ row.state }}</span></td>
         <td class="ra-action"><a class="btn btn-sm" href="{{ row.url }}">{{ row.action }}</a></td>
       </tr>
       {% endfor %}
@@ -26,12 +26,12 @@
 </div>
 {% else %}
 <div class="card vide">
-  <p><b>Rien à faire pour l’instant.</b></p>
-  <p class="muted">Les missions d’achat, les colis à préparer et les demandes de l’équipe apparaîtront ici. En attendant, vous pouvez proposer un nouveau produit.</p>
+  <p><b>{% translate "Rien à faire pour l’instant." %}</b></p>
+  <p class="muted">{% translate "Les missions d’achat, les colis à préparer et les demandes de l’équipe apparaîtront ici. En attendant, vous pouvez proposer un nouveau produit." %}</p>
 </div>
 {% endif %}
 
 <ul class="ra-stats">
-  {% for value, plural, singular in stats %}<li><b>{{ value|nombre }}</b> {% if value > 1 %}{{ plural }}{% else %}{{ singular }}{% endif %}</li>{% endfor %}
+  {% for value, label in stats %}<li><b>{{ value|nombre }}</b> {{ label }}</li>{% endfor %}
 </ul>
 {% endblock %}

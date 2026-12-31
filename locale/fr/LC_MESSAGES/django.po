@@ -1,0 +1,76 @@
+# Traductions de l'espace fournisseur (cahier v2, § 10). Textes source en français.
+# Après modification : python manage.py compiler_traductions
+msgid ""
+msgstr ""
+"Project-Id-Version: ImportFaso\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: apps/notifications/views.py
+msgid "%(count)d message marqué comme lu."
+msgid_plural "%(count)d messages marqués comme lus."
+msgstr[0] "%(count)d message marqué comme lu."
+msgstr[1] "%(count)d messages marqués comme lus."
+
+#: apps/achats/services.py apps/sourcing/views.py
+msgid "%(n)s article"
+msgid_plural "%(n)s articles"
+msgstr[0] "%(n)s article"
+msgstr[1] "%(n)s articles"
+
+#: apps/sourcing/views.py
+msgid "%(n)s confirmation de disponibilité demandée"
+msgid_plural "%(n)s confirmations de disponibilité demandées"
+msgstr[0] "%(n)s confirmation de disponibilité demandée"
+msgstr[1] "%(n)s confirmations de disponibilité demandées"
+
+#: templates/notifications/messages.html
+msgid "%(n)s non lu."
+msgid_plural "%(n)s non lus."
+msgstr[0] "%(n)s non lu."
+msgstr[1] "%(n)s non lus."
+
+#: apps/sourcing/views.py
+msgid "%(n)s pièce à mettre en colis"
+msgid_plural "%(n)s pièces à mettre en colis"
+msgstr[0] "%(n)s pièce à mettre en colis"
+msgstr[1] "%(n)s pièces à mettre en colis"
+
+#: apps/sourcing/views.py templates/fournisseur/mission.html
+msgid "%(n)s preuve sur 2"
+msgid_plural "%(n)s preuves sur 2"
+msgstr[0] "%(n)s preuve sur 2"
+msgstr[1] "%(n)s preuves sur 2"
+
+#: apps/sourcing/views.py
+msgid "%(n)s proposition importée. Ajoutez maintenant ses photos."
+msgid_plural "%(n)s propositions importées. Ajoutez maintenant leurs photos."
+msgstr[0] "%(n)s proposition importée. Ajoutez maintenant ses photos."
+msgstr[1] "%(n)s propositions importées. Ajoutez maintenant leurs photos."
+
+#: apps/sourcing/views.py
+msgid "en attente d’examen"
+msgid_plural "en attente d’examen"
+msgstr[0] "en attente d’examen"
+msgstr[1] "en attente d’examen"
+
+#: apps/sourcing/views.py
+msgid "fiche créée"
+msgid_plural "fiches créées"
+msgstr[0] "fiche créée"
+msgstr[1] "fiches créées"
+
+#: apps/sourcing/views.py
+msgid "produit proposé"
+msgid_plural "produits proposés"
+msgstr[0] "produit proposé"
+msgstr[1] "produits proposés"
+
+#: apps/expeditions/services.py
+msgid "« %(product)s » : %(n)s pièce achetée reste à mettre en colis."
+msgid_plural "« %(product)s » : %(n)s pièces achetées restent à mettre en colis."
+msgstr[0] "« %(product)s » : %(n)s pièce achetée reste à mettre en colis."
+msgstr[1] "« %(product)s » : %(n)s pièces achetées restent à mettre en colis."

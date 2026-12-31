@@ -10,6 +10,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from .models import Notification
@@ -62,5 +63,9 @@ def read_all(request):
         read_at=timezone.now()
     )
     if count:
-        messages.success(request, f"{count} message(s) marqué(s) comme lu(s).")
+        messages.success(
+            request,
+            ngettext("%(count)d message marqué comme lu.", "%(count)d messages marqués comme lus.", count)
+            % {"count": count},
+        )
     return redirect("notifications:inbox")

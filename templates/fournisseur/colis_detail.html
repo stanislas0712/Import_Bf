@@ -1,32 +1,32 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Colis {{ parcel.number }}{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% blocktranslate with number=parcel.number %}Colis {{ number }}{% endblocktranslate %}{% endblock %}
 {% block content %}
-<p><a class="link" href="{% url 'supplier:parcels' %}">← Colis</a></p>
-<div class="page-head"><h1 class="page-title">Colis {{ parcel.number }}</h1></div>
+<p><a class="link" href="{% url 'supplier:parcels' %}">← {% translate "Colis" %}</a></p>
+<div class="page-head"><h1 class="page-title">{% blocktranslate with number=parcel.number %}Colis {{ number }}{% endblocktranslate %}</h1></div>
 <div class="ent-deux">
   <section class="card ent-bloc">
-    <h2>Colis</h2>
+    <h2>{% translate "Colis" %}</h2>
     <dl class="ent-chiffres">
-      <div><dt>Où en est-il</dt><dd>{{ parcel.stage }}</dd></div>
-      <div><dt>Poids</dt><dd>{{ parcel.weight_kg }} kg</dd></div>
-      <div><dt>Dimensions</dt><dd>{{ parcel.length_cm }} × {{ parcel.width_cm }} × {{ parcel.height_cm }} cm</dd></div>
-      {% if parcel.shipment %}<div><dt>Expédition</dt><dd>{{ parcel.shipment.number }}</dd></div>{% endif %}
+      <div><dt>{% translate "Où en est-il" %}</dt><dd>{{ parcel.stage }}</dd></div>
+      <div><dt>{% translate "Poids" %}</dt><dd>{{ parcel.weight_kg }} kg</dd></div>
+      <div><dt>{% translate "Dimensions" %}</dt><dd>{{ parcel.length_cm }} × {{ parcel.width_cm }} × {{ parcel.height_cm }} cm</dd></div>
+      {% if parcel.shipment %}<div><dt>{% translate "Expédition" %}</dt><dd>{{ parcel.shipment.number }}</dd></div>{% endif %}
     </dl>
-    <h3 class="spaced">Contenu</h3>
+    <h3 class="spaced">{% translate "Contenu" %}</h3>
     <ul class="ent-liste">{% for item in items %}<li><span>{{ item.mission_line.product_label }}{% if item.mission_line.variant_label %} – {{ item.mission_line.variant_label }}{% endif %}</span><span>{{ item.quantity }}</span></li>{% endfor %}</ul>
     {% if not parcel.shipment %}
-      <form class="spaced" method="post" action="{% url 'supplier:parcel_action' parcel.pk %}">{% csrf_token %}<button class="btn" name="action" value="supprimer">Supprimer ce colis</button></form>
+      <form class="spaced" method="post" action="{% url 'supplier:parcel_action' parcel.pk %}">{% csrf_token %}<button class="btn" name="action" value="supprimer">{% translate "Supprimer ce colis" %}</button></form>
     {% endif %}
   </section>
   <section class="card ent-bloc">
-    <h2>Photos</h2>
-    <ul class="ent-liste">{% for photo in photos %}<li><a class="link" href="{% url 'supplier:parcel_photo' parcel.pk photo.pk %}">Photo {{ forloop.counter }}</a><span class="muted">{{ photo.created_at|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="muted">Aucune photo : ajoutez-en au moins une, le colis ne part pas sans.</li>{% endfor %}</ul>
+    <h2>{% translate "Photos" %}</h2>
+    <ul class="ent-liste">{% for photo in photos %}<li><a class="link" href="{% url 'supplier:parcel_photo' parcel.pk photo.pk %}">{% blocktranslate with n=forloop.counter %}Photo {{ n }}{% endblocktranslate %}</a><span class="muted">{{ photo.created_at|date:_("d/m/Y H:i") }}</span></li>{% empty %}<li class="muted">{% translate "Aucune photo : ajoutez-en au moins une, le colis ne part pas sans." %}</li>{% endfor %}</ul>
     {% if not parcel.shipment or parcel.shipment.status == "building" %}
     <form class="ent-form spaced" method="post" enctype="multipart/form-data" action="{% url 'supplier:parcel_action' parcel.pk %}">{% csrf_token %}
       <input type="hidden" name="action" value="photo">
-      <label class="field-label" for="file">Photo du colis (JPG, PNG ou WebP, 10 Mo au plus)</label>
+      <label class="field-label" for="file">{% translate "Photo du colis (JPG, PNG ou WebP, 10 Mo au plus)" %}</label>
       <input class="field" id="file" name="file" type="file" accept=".jpg,.jpeg,.png,.webp" required>
-      <button class="btn btn-primary" type="submit">Ajouter la photo</button>
+      <button class="btn btn-primary" type="submit">{% translate "Ajouter la photo" %}</button>
     </form>
     {% endif %}
   </section>

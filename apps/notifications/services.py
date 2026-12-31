@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
+from django.utils.translation import gettext
 
 from apps.catalogue.formats import fcfa_sms
 from apps.comptes.confidentialite import mask_phone
@@ -218,7 +219,8 @@ def post(user, subject: str, body: str = "", url: str = "") -> Notification:
         bare = _LINK.sub("", line).strip()
         if bare != line and bare.endswith(":"):  # « Voir la proposition : <lien> »
             bare = ""
-        if bare and not bare.startswith("Bonjour") and bare != settings.SITE_NAME:
+        # Salutation de l'e-mail : en français, ou dans la langue du destinataire (§ 10).
+        if bare and not bare.startswith(("Bonjour", gettext("Bonjour"))) and bare != settings.SITE_NAME:
             kept.append(bare)
     return Notification.objects.create(
         user=user, title=title[:200], body="\n".join(kept)[:2000], url=_internal_path(url) if url else ""

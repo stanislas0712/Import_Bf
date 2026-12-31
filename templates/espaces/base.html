@@ -1,5 +1,5 @@
-{% load static store %}<!DOCTYPE html>
-<html lang="fr">
+{% load i18n static store %}<!DOCTYPE html>{% get_current_language as LANGUE %}
+<html lang="{{ LANGUE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,16 +13,16 @@
   <script src="{% static 'js/dist/site.js' %}" defer></script>
 </head>
 <body class="esp"{% block body_attrs %}{% endblock %}>
-  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <a class="skip-link" href="#contenu">{% translate "Aller au contenu" %}</a>
   {# Barre latérale sur ordinateur ; bandeau et menu défilable sur téléphone, sans JavaScript. #}
   <header class="esp-cote">
     <a class="esp-marque" href="{% block home_url %}/{% endblock %}"><span class="logo-mark">{{ SITE_NAME|first }}</span><span><b>{{ SITE_NAME }}</b><small>{% block espace_titre %}{% endblock %}</small></span></a>
     {% if user.is_authenticated %}
-    <nav class="esp-nav" aria-label="Menu de l'espace">{% block nav %}{% endblock %}</nav>
+    <nav class="esp-nav" aria-label="{% translate "Menu de l’espace" %}">{% block nav %}{% endblock %}</nav>
     <div class="esp-compte">
-      <a class="esp-profil" href="{% url 'accounts:profile' %}" title="Mon profil"><span class="esp-avatar" aria-hidden="true">{{ user.get_short_name|first|upper }}</span><span class="esp-qui"><b>{{ user.get_short_name }}</b><small>{{ user.get_role_display }}</small></span></a>
+      <a class="esp-profil" href="{% url 'accounts:profile' %}" title="{% translate "Mon profil" %}"><span class="esp-avatar" aria-hidden="true">{{ user.get_short_name|first|upper }}</span><span class="esp-qui"><b>{{ user.get_short_name }}</b><small>{{ user.get_role_display }}</small></span></a>
       <button class="sc-theme theme-toggle" type="button" hidden x-data="theme" x-on:click="toggle" :aria-pressed="dark" :aria-label="label" :title="label">{% icon "moon" "icon-dark" %}{% icon "sun" "icon-light" %}</button>
-      <form method="post" action="{% block logout_url %}{% url 'accounts:logout' %}{% endblock %}">{% csrf_token %}<button class="link-btn" type="submit">Se déconnecter</button></form>
+      <form method="post" action="{% block logout_url %}{% url 'accounts:logout' %}{% endblock %}">{% csrf_token %}<button class="link-btn" type="submit">{% translate "Se déconnecter" %}</button></form>
     </div>
     {% endif %}
   </header>

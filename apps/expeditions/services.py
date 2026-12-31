@@ -13,6 +13,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy, ngettext
 
 from apps.achats.models import MissionLine, PurchaseMission, StockoutCase
 from apps.achats.services import _paid_at
@@ -84,9 +85,12 @@ def received(item: OrderItem) -> int:
 def _check_file(upload, extensions, label):
     extension = upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
     if extension not in extensions:
-        raise ShipmentError(f"{label} : format refusé. Formats acceptés : {', '.join(extensions)}.")
+        raise ShipmentError(
+            gettext("%(label)s : format refusé. Formats acceptés : %(formats)s.")
+            % {"label": label, "formats": ", ".join(extensions)}
+        )
     if upload.size > PHOTO_MAX_BYTES:
-        raise ShipmentError(f"{label} : fichier trop lourd, 10 Mo au plus.")
+        raise ShipmentError(gettext("%(label)s : fichier trop lourd, 10 Mo au plus.") % {"label": label})
 
 
 def _decimal(value) -> Decimal | None:
@@ -113,16 +117,16 @@ def create_parcel(by, *, supplier, quantities: dict, weight_kg, length_cm, width
     """Colis d'un fournisseur. `quantities` : {ligne de mission : quantité}."""
     weight = _decimal(weight_kg)
     if weight is None or weight <= 0:
-        raise ShipmentError("Indiquez le poids du colis en kg, par exemple 12,5.")
+        raise ShipmentError(gettext("Indiquez le poids du colis en kg, par exemple 12,5."))
     try:
         dims = [int(value) for value in (length_cm, width_cm, height_cm)]
     except (TypeError, ValueError):
         dims = []
     if len(dims) != 3 or min(dims) <= 0 or max(dims) > 1000:
-        raise ShipmentError("Indiquez les trois dimensions du colis en centimètres.")
+        raise ShipmentError(gettext("Indiquez les trois dimensions du colis en centimètres."))
     wanted = {int(pk): int(qty) for pk, qty in quantities.items() if qty}
     if not wanted:
-        raise ShipmentError("Le colis est vide : indiquez au moins une quantité.")
+        raise ShipmentError(gettext("Le colis est vide : indiquez au moins une quantité."))
     lines = {
         line.pk: line
         for line in MissionLine.objects.select_for_update().filter(
@@ -130,12 +134,19 @@ def create_parcel(by, *, supplier, quantities: dict, weight_kg, length_cm, width
         )
     }
     if set(lines) != set(wanted):
-        raise ShipmentError("Un article ne peut pas être mis en colis : sa mission n'est pas achetée.")
+        raise ShipmentError(
+            gettext("Un article ne peut pas être mis en colis : sa mission n'est pas achetée.")
+        )
     for pk, quantity in wanted.items():
         free = packable(lines[pk])
         if quantity < 0 or quantity > free:
             raise ShipmentError(
-                f"« {lines[pk].product_label} » : {free} pièce(s) achetée(s) restent à mettre en colis."
+                ngettext(
+                    "« %(product)s » : %(n)s pièce achetée reste à mettre en colis.",
+                    "« %(product)s » : %(n)s pièces achetées restent à mettre en colis.",
+                    free,
+                )
+                % {"product": lines[pk].product_label, "n": free}
             )
     parcel = Parcel.objects.create(
         supplier=supplier,
@@ -155,8 +166,8 @@ def create_parcel(by, *, supplier, quantities: dict, weight_kg, length_cm, width
 
 def add_parcel_photo(parcel, by, upload) -> ParcelPhoto:
     if parcel.shipment_id and parcel.shipment.status != S.BUILDING:
-        raise ShipmentError("Le colis est parti : ses photos ne changent plus.")
-    _check_file(upload, PHOTO_EXTENSIONS, "Photo")
+        raise ShipmentError(gettext("Le colis est parti : ses photos ne changent plus."))
+    _check_file(upload, PHOTO_EXTENSIONS, gettext_lazy("Photo"))
     return ParcelPhoto.objects.create(parcel=parcel, file=upload, uploaded_by=by)
 
 
@@ -164,7 +175,7 @@ def add_parcel_photo(parcel, by, upload) -> ParcelPhoto:
 def delete_parcel(parcel, by):
     parcel = Parcel.objects.select_for_update().get(pk=parcel.pk)
     if parcel.shipment_id:
-        raise ShipmentError("Retirez d'abord le colis de son expédition.")
+        raise ShipmentError(gettext("Retirez d'abord le colis de son expédition."))
     for photo in parcel.photos.all():
         photo.file.delete(save=False)
     journal.record(journal.Action.SHIPMENT, actor=by, obj=parcel, note="Colis supprimé avant expédition")

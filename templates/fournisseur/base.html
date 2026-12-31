@@ -1,16 +1,16 @@
-{% extends "espaces/base.html" %}{% load store espaces %}
-{% block espace %}Espace fournisseur{% endblock %}
-{% block espace_titre %}Espace fournisseur{% endblock %}
+{% extends "espaces/base.html" %}{% load i18n store espaces %}
+{% block espace %}{% translate "Espace fournisseur" %}{% endblock %}
+{% block espace_titre %}{% translate "Espace fournisseur" %}{% endblock %}
 {% block home_url %}{% url 'supplier:home' %}{% endblock %}
 {% block nav %}{% menu_badges "supplier" as badges %}{% with here=request.resolver_match.url_name %}
-  <span class="esp-groupe">Principal</span>
-  <a href="{% url 'supplier:home' %}"{% if here == "home" %} aria-current="page"{% endif %}>{% icon "table-cells-large" %}<span>Accueil</span></a>
-  <a href="{% url 'supplier:proposals' %}"{% if here == "proposals" or here == "proposal" or here == "edit" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>Mes produits</span>{% pastille badges.proposals %}</a>
-  <a href="{% url 'supplier:confirmations' %}"{% if here == "confirmations" %} aria-current="page"{% endif %}>{% icon "circle-check" %}<span>Confirmations</span>{% pastille badges.confirmations %}</a>
-  <a href="{% url 'supplier:missions' %}"{% if here == "missions" or here == "mission" %} aria-current="page"{% endif %}>{% icon "cart-shopping" %}<span>Missions d’achat</span>{% pastille badges.missions %}</a>
-  <a href="{% url 'supplier:parcels' %}"{% if here == "parcels" or here == "parcel" %} aria-current="page"{% endif %}>{% icon "box-open" %}<span>Colis</span></a>
-  <a href="{% url 'notifications:inbox' %}"{% if here == "inbox" %} aria-current="page"{% endif %}>{% icon "comment-dots" %}<span>Messages</span>{% pastille badges.messages %}</a>
-  <span class="esp-groupe">Ajouter</span>
-  <a href="{% url 'supplier:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>{% icon "camera" %}<span>Proposer un produit</span></a>
-  <a href="{% url 'supplier:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>{% icon "download" %}<span>Import Excel</span></a>
+  <span class="esp-groupe">{% translate "Principal" %}</span>
+  <a href="{% url 'supplier:home' %}"{% if here == "home" %} aria-current="page"{% endif %}>{% icon "table-cells-large" %}<span>{% translate "Accueil" %}</span></a>
+  <a href="{% url 'supplier:proposals' %}"{% if here == "proposals" or here == "proposal" or here == "edit" %} aria-current="page"{% endif %}>{% icon "boxes-stacked" %}<span>{% translate "Mes produits" %}</span>{% pastille badges.proposals %}</a>
+  <a href="{% url 'supplier:confirmations' %}"{% if here == "confirmations" %} aria-current="page"{% endif %}>{% icon "circle-check" %}<span>{% translate "Confirmations" %}</span>{% pastille badges.confirmations %}</a>
+  <a href="{% url 'supplier:missions' %}"{% if here == "missions" or here == "mission" %} aria-current="page"{% endif %}>{% icon "cart-shopping" %}<span>{% translate "Missions d’achat" %}</span>{% pastille badges.missions %}</a>
+  <a href="{% url 'supplier:parcels' %}"{% if here == "parcels" or here == "parcel" %} aria-current="page"{% endif %}>{% icon "box-open" %}<span>{% translate "Colis" %}</span></a>
+  <a href="{% url 'notifications:inbox' %}"{% if here == "inbox" %} aria-current="page"{% endif %}>{% icon "comment-dots" %}<span>{% translate "Messages" %}</span>{% pastille badges.messages %}</a>
+  <span class="esp-groupe">{% translate "Ajouter" %}</span>
+  <a href="{% url 'supplier:new' %}"{% if here == "new" %} aria-current="page"{% endif %}>{% icon "camera" %}<span>{% translate "Proposer un produit" %}</span></a>
+  <a href="{% url 'supplier:import' %}"{% if here == "import" %} aria-current="page"{% endif %}>{% icon "download" %}<span>{% translate "Import Excel" %}</span></a>
 {% endwith %}{% endblock %}

@@ -166,7 +166,7 @@ def test_product_sent_back_then_corrected_is_no_longer_to_fix(sclient, product):
 def _xlsx(rows):
     wb = Workbook()
     ws = wb.active
-    ws.append([label for _, label in excel.COLUMNS])
+    ws.append([str(label) for _, label in excel.COLUMNS])  # intitulés traduisibles (gettext_lazy)
     for row in rows:
         ws.append(row)
     buf = io.BytesIO()

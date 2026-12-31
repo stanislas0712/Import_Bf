@@ -1,48 +1,48 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Mission {{ mission.number }}{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% blocktranslate with number=mission.number %}Mission {{ number }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 {% with st=mission.status %}
 <div class="page-head ra-entete">
   <div>
-    <a class="link" href="{% url 'supplier:missions' %}">Missions d’achat</a>
-    <h1 class="page-title">Mission {{ mission.number }} <span class="st st-mis-{{ st }}">{{ mission.get_status_display }}</span></h1>
+    <a class="link" href="{% url 'supplier:missions' %}">{% translate "Missions d’achat" %}</a>
+    <h1 class="page-title">{% blocktranslate with number=mission.number %}Mission {{ number }}{% endblocktranslate %} <span class="st st-mis-{{ st }}">{{ mission.get_status_display }}</span></h1>
   </div>
   <div class="actions">
     {% if st == "sent" %}
-      <form method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="accepter">Accepter la mission</button></form>
+      <form method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="accepter">{% translate "Accepter la mission" %}</button></form>
     {% elif st == "accepted" %}
-      <button class="btn btn-primary" form="achat" type="submit"{% if not check.ready %} disabled{% endif %}>Confirmer l’achat</button>
+      <button class="btn btn-primary" form="achat" type="submit"{% if not check.ready %} disabled{% endif %}>{% translate "Confirmer l’achat" %}</button>
     {% elif st == "purchased" %}
-      <form method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="preparation">Commencer la préparation</button></form>
+      <form method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}<button class="btn btn-primary" name="action" value="preparation">{% translate "Commencer la préparation" %}</button></form>
     {% endif %}
   </div>
 </div>
 
 <p class="ra-meta">
-  <span>À acheter avant le <b>{{ mission.deadline|date:"d/m/Y"|default:"—" }}</b></span>
-  <span>Consignes {% if mission.instructions %}« {{ mission.instructions }} »{% else %}<span class="muted">aucune</span>{% endif %}</span>
+  <span>{% translate "À acheter avant le" %} <b>{{ mission.deadline|date:_("d/m/Y")|default:"—" }}</b></span>
+  <span>{% translate "Consignes" %} {% if mission.instructions %}{% blocktranslate with note=mission.instructions %}« {{ note }} »{% endblocktranslate %}{% else %}<span class="muted">{% translate "aucune" %}</span>{% endif %}</span>
 </p>
 
 {% if st == "refused" or st == "cancelled" %}
-  <div class="ra-bandeau ra-alerte" role="status"><b>Mission {{ mission.get_status_display|lower }} :</b> n’achetez pas ces articles.{% if mission.reason %} Motif : {{ mission.reason }}{% endif %}</div>
+  <div class="ra-bandeau ra-alerte" role="status"><b>{% blocktranslate with status=mission.get_status_display|lower %}Mission {{ status }} :{% endblocktranslate %}</b> {% translate "n’achetez pas ces articles." %}{% if mission.reason %} {% blocktranslate with reason=mission.reason %}Motif : {{ reason }}{% endblocktranslate %}{% endif %}</div>
 {% else %}
-  <ol class="ra-frise" aria-label="Étapes de la mission">
-    {% for step in frieze %}<li class="{% if step.done %}fait{% endif %}{% if step.current %} actuelle{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}{% if step.at %} le {{ step.at|date:"d/m/Y" }}{% endif %}</li>{% endfor %}
+  <ol class="ra-frise" aria-label="{% translate "Étapes de la mission" %}">
+    {% for step in frieze %}<li class="{% if step.done %}fait{% endif %}{% if step.current %} actuelle{% endif %}"{% if step.current %} aria-current="step"{% endif %}>{{ step.label }}{% if step.at %} {% blocktranslate with date=step.at|date:_("d/m/Y") %}le {{ date }}{% endblocktranslate %}{% endif %}</li>{% endfor %}
   </ol>
 {% endif %}
 
 {% if st == "accepted" and check.missing %}
-  <div class="ra-bandeau" role="status"><b>Avant de confirmer, il manque :</b> {{ check.missing|join:", " }}.</div>
+  <div class="ra-bandeau" role="status"><b>{% translate "Avant de confirmer, il manque :" %}</b> {{ check.missing|join:", " }}.</div>
 {% endif %}
 
 {% if st == "sent" %}
 <section class="card ent-bloc">
-  <h2>Pouvez-vous acheter ces articles avant le {{ mission.deadline|date:"d/m/Y"|default:"délai indiqué" }} ?</h2>
-  <p class="muted">Acceptez pour commencer. Sinon, refusez en expliquant pourquoi : l’équipe trouvera une autre solution.</p>
+  <h2>{% if mission.deadline %}{% blocktranslate with date=mission.deadline|date:_("d/m/Y") %}Pouvez-vous acheter ces articles avant le {{ date }} ?{% endblocktranslate %}{% else %}{% translate "Pouvez-vous acheter ces articles avant le délai indiqué ?" %}{% endif %}</h2>
+  <p class="muted">{% translate "Acceptez pour commencer. Sinon, refusez en expliquant pourquoi : l’équipe trouvera une autre solution." %}</p>
   <form class="ent-form" method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
-    <label class="field-label" for="reason">Motif du refus</label>
+    <label class="field-label" for="reason">{% translate "Motif du refus" %}</label>
     <input class="field" id="reason" name="reason" maxlength="255" required>
-    <button class="btn" name="action" value="refuser">Refuser la mission</button>
+    <button class="btn" name="action" value="refuser">{% translate "Refuser la mission" %}</button>
   </form>
 </section>
 {% endif %}
@@ -50,50 +50,50 @@
 {# Étape 1 : prix réels ; hors mission acceptée, simple récapitulatif des articles. #}
 <section class="ra-etape">
   {% if st == "accepted" %}
-    <h2><span class="ra-num" aria-hidden="true">1</span> Annoncer le prix réel <span class="ra-compteur{% if check.prices_done == check.prices_total %} ra-ok{% endif %}">{{ check.prices_done }} prix sur {{ check.prices_total }}</span></h2>
-    <p class="muted">Plus de {{ tolerance|pct }} au-dessus du prix de référence : l’entreprise doit donner son accord.</p>
+    <h2><span class="ra-num" aria-hidden="true">1</span> {% translate "Annoncer le prix réel" %} <span class="ra-compteur{% if check.prices_done == check.prices_total %} ra-ok{% endif %}">{% blocktranslate with done=check.prices_done total=check.prices_total %}{{ done }} prix sur {{ total }}{% endblocktranslate %}</span></h2>
+    <p class="muted">{% blocktranslate with tolerance=tolerance|pct %}Plus de {{ tolerance }} au-dessus du prix de référence : l’entreprise doit donner son accord.{% endblocktranslate %}</p>
   {% else %}
-    <h2>Articles</h2>
+    <h2>{% translate "Articles" %}</h2>
   {% endif %}
   <div class="card ra-carte">
   <table class="table ra-table">
-    <thead><tr><th>Article</th><th class="num">Quantité</th><th class="num">Prix de référence</th><th>Prix réel</th>{% if st == "accepted" %}<th>État</th>{% elif st != "sent" %}<th class="num">Achetée</th>{% endif %}</tr></thead>
+    <thead><tr><th>{% translate "Article" %}</th><th class="num">{% translate "Quantité" %}</th><th class="num">{% translate "Prix de référence" %}</th><th>{% translate "Prix réel" %}</th>{% if st == "accepted" %}<th>{% translate "État" %}</th>{% elif st != "sent" %}<th class="num">{% translate "Achetée" %}</th>{% endif %}</tr></thead>
     <tbody>
       {% for line in lines %}
       <tr>
         <td class="ra-article">{% with cover=line.product.images.all|first %}{% if cover %}<img src="{{ cover.thumb_url }}" alt="" width="44" height="44" loading="lazy">{% else %}<span class="ra-vignette" aria-hidden="true">{% icon "image" "icon-sm" %}</span>{% endif %}{% endwith %}<b>{{ line.product_label }}{% if line.variant_label %}, {{ line.variant_label }}{% endif %}</b></td>
-        <td class="num" data-label="Quantité">{{ line.quantity }}</td>
-        <td class="num" data-label="Prix de référence">{{ line.reference_price_cny|yuan }}</td>
-        <td data-label="Prix réel">
+        <td class="num" data-label="{% translate "Quantité" %}">{{ line.quantity }}</td>
+        <td class="num" data-label="{% translate "Prix de référence" %}">{{ line.reference_price_cny|yuan }}</td>
+        <td data-label="{% translate "Prix réel" %}">
           {% if st == "accepted" and not line.price_ok and line.price_review != "pending" %}
             <form class="ra-prix" method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
               <input type="hidden" name="action" value="prix"><input type="hidden" name="line" value="{{ line.pk }}">
-              <label class="field-label" for="prix-{{ line.pk }}">Prix d’une pièce (¥)</label>
-              <span class="ra-ligne"><input class="field" id="prix-{{ line.pk }}" name="real_price_cny" value="{{ line.real_price_cny|default_if_none:''|num }}" placeholder="0,00" inputmode="decimal" size="7" required><button class="btn btn-primary btn-sm" type="submit">Enregistrer</button></span>
-              <small class="help">Accord nécessaire au-dessus de {{ line.ceiling|yuan }}</small>
+              <label class="field-label" for="prix-{{ line.pk }}">{% translate "Prix d’une pièce (¥)" %}</label>
+              <span class="ra-ligne"><input class="field" id="prix-{{ line.pk }}" name="real_price_cny" value="{{ line.real_price_cny|default_if_none:''|num }}" placeholder="0,00" inputmode="decimal" size="7" required><button class="btn btn-primary btn-sm" type="submit">{% translate "Enregistrer" %}</button></span>
+              <small class="help">{% blocktranslate with ceiling=line.ceiling|yuan %}Accord nécessaire au-dessus de {{ ceiling }}{% endblocktranslate %}</small>
             </form>
           {% elif line.real_price_cny %}
             <b>{{ line.real_price_cny|yuan }}</b>
-            {% if st == "accepted" %}<details class="ra-modifier"><summary>Modifier</summary>
+            {% if st == "accepted" %}<details class="ra-modifier"><summary>{% translate "Modifier" %}</summary>
               <form class="ra-prix" method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
                 <input type="hidden" name="action" value="prix"><input type="hidden" name="line" value="{{ line.pk }}">
-                <label class="sr-only" for="prix-{{ line.pk }}">Nouveau prix d’une pièce (¥)</label>
-                <span class="ra-ligne"><input class="field" id="prix-{{ line.pk }}" name="real_price_cny" value="{{ line.real_price_cny|num }}" inputmode="decimal" size="7" required><button class="btn btn-sm" type="submit">Enregistrer</button></span>
+                <label class="sr-only" for="prix-{{ line.pk }}">{% translate "Nouveau prix d’une pièce (¥)" %}</label>
+                <span class="ra-ligne"><input class="field" id="prix-{{ line.pk }}" name="real_price_cny" value="{{ line.real_price_cny|num }}" inputmode="decimal" size="7" required><button class="btn btn-sm" type="submit">{% translate "Enregistrer" %}</button></span>
               </form></details>{% endif %}
           {% else %}<span class="muted">—</span>{% endif %}
         </td>
         {% if st == "accepted" %}
-        <td data-label="État">
-          {% if line.price_review == "pending" %}<span class="ra-etat ra-attention">À valider par l’entreprise</span>
-          {% elif line.price_review == "refused" %}<span class="ra-etat ra-alerte">Prix refusé</span>{% if line.price_note %}<small class="help">{{ line.price_note }}</small>{% endif %}
-          {% elif line.price_review == "approved" %}<span class="ra-etat ra-ok">Prix accepté</span>
-          {% elif line.price_ok %}<span class="ra-etat ra-ok">Prix enregistré</span>
-          {% else %}<span class="ra-etat ra-info">Prix à saisir</span>{% endif %}
+        <td data-label="{% translate "État" %}">
+          {% if line.price_review == "pending" %}<span class="ra-etat ra-attention">{% translate "À valider par l’entreprise" %}</span>
+          {% elif line.price_review == "refused" %}<span class="ra-etat ra-alerte">{% translate "Prix refusé" %}</span>{% if line.price_note %}<small class="help">{{ line.price_note }}</small>{% endif %}
+          {% elif line.price_review == "approved" %}<span class="ra-etat ra-ok">{% translate "Prix accepté" %}</span>
+          {% elif line.price_ok %}<span class="ra-etat ra-ok">{% translate "Prix enregistré" %}</span>
+          {% else %}<span class="ra-etat ra-info">{% translate "Prix à saisir" %}</span>{% endif %}
         </td>
-        {% elif st != "sent" %}<td class="num" data-label="Achetée">{{ line.quantity_purchased|default_if_none:"—" }}</td>{% endif %}
+        {% elif st != "sent" %}<td class="num" data-label="{% translate "Achetée" %}">{{ line.quantity_purchased|default_if_none:"—" }}</td>{% endif %}
       </tr>
       {% empty %}
-      <tr><td colspan="5" class="vide-cellule">Aucun article dans cette mission : prévenez l’équipe.</td></tr>
+      <tr><td colspan="5" class="vide-cellule">{% translate "Aucun article dans cette mission : prévenez l’équipe." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -103,43 +103,43 @@
 {% if st != "sent" and st != "refused" and st != "cancelled" %}
 <div class="ra-deux">
   <section class="ra-etape">
-    <h2>{% if st == "accepted" %}<span class="ra-num" aria-hidden="true">2</span> Ajouter les preuves{% else %}Preuves d’achat{% endif %} <span class="ra-compteur{% if check.proofs_done == 2 %} ra-ok{% endif %}">{{ check.proofs_done }} preuve{{ check.proofs_done|pluriel }} sur 2</span></h2>
-    <p class="muted">La facture ou le reçu, et au moins une photo ou une vidéo.</p>
+    <h2>{% if st == "accepted" %}<span class="ra-num" aria-hidden="true">2</span> {% translate "Ajouter les preuves" %}{% else %}{% translate "Preuves d’achat" %}{% endif %} <span class="ra-compteur{% if check.proofs_done == 2 %} ra-ok{% endif %}">{% blocktranslate count n=check.proofs_done %}{{ n }} preuve sur 2{% plural %}{{ n }} preuves sur 2{% endblocktranslate %}</span></h2>
+    <p class="muted">{% translate "La facture ou le reçu, et au moins une photo ou une vidéo." %}</p>
     <div class="card ra-carte">
     <table class="table ra-table">
-      <thead><tr><th>Preuve</th><th>Fichier</th><th>État</th></tr></thead>
+      <thead><tr><th>{% translate "Preuve" %}</th><th>{% translate "Fichier" %}</th><th>{% translate "État" %}</th></tr></thead>
       <tbody>
         <tr>
-          <td><b>Facture ou reçu</b></td>
-          <td data-label="Fichier">
-            {% for p in invoices %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">Reçu du {{ p.created_at|date:"d/m H:i" }}</a><br>{% endfor %}
+          <td><b>{% translate "Facture ou reçu" %}</b></td>
+          <td data-label="{% translate "Fichier" %}">
+            {% for p in invoices %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{% blocktranslate with date=p.created_at|date:_("d/m H:i") %}Reçu du {{ date }}{% endblocktranslate %}</a><br>{% endfor %}
             {% if st == "accepted" or st == "purchased" %}
             <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
               <input type="hidden" name="action" value="preuve"><input type="hidden" name="kind" value="invoice">
-              <label class="sr-only" for="facture">Facture ou reçu (PDF ou photo, 10 Mo)</label>
+              <label class="sr-only" for="facture">{% translate "Facture ou reçu (PDF ou photo, 10 Mo)" %}</label>
               <input class="field" id="facture" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
-              <button class="btn btn-sm" type="submit">{% if invoices %}Ajouter un autre{% else %}Ajouter un fichier{% endif %}</button>
+              <button class="btn btn-sm" type="submit">{% if invoices %}{% translate "Ajouter un autre" %}{% else %}{% translate "Ajouter un fichier" %}{% endif %}</button>
             </form>
             {% endif %}
           </td>
-          <td data-label="État">{% if check.has_invoice %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Il en faut une</span>{% endif %}</td>
+          <td data-label="{% translate "État" %}">{% if check.has_invoice %}<span class="ra-etat ra-ok">{% translate "Ajoutée" %}</span>{% else %}<span class="ra-etat ra-attention">{% translate "Il en faut une" %}</span>{% endif %}</td>
         </tr>
         <tr>
-          <td><b>Photo ou vidéo</b></td>
-          <td data-label="Fichier">
-            {% for p in media %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{{ p.get_kind_display }} du {{ p.created_at|date:"d/m H:i" }}</a><br>{% endfor %}
+          <td><b>{% translate "Photo ou vidéo" %}</b></td>
+          <td data-label="{% translate "Fichier" %}">
+            {% for p in media %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{% blocktranslate with kind=p.get_kind_display date=p.created_at|date:_("d/m H:i") %}{{ kind }} du {{ date }}{% endblocktranslate %}</a><br>{% endfor %}
             {% if st == "accepted" or st == "purchased" %}
             <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
               <input type="hidden" name="action" value="preuve">
-              <label class="sr-only" for="media-type">Type</label>
-              <select class="field" id="media-type" name="kind"><option value="photo">Photo</option><option value="video">Vidéo</option></select>
-              <label class="sr-only" for="media">Photo (10 Mo) ou vidéo (50 Mo)</label>
+              <label class="sr-only" for="media-type">{% translate "Type" %}</label>
+              <select class="field" id="media-type" name="kind"><option value="photo">{% translate "Photo" %}</option><option value="video">{% translate "Vidéo" %}</option></select>
+              <label class="sr-only" for="media">{% translate "Photo (10 Mo) ou vidéo (50 Mo)" %}</label>
               <input class="field" id="media" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" required>
-              <button class="btn btn-sm" type="submit">Ajouter un fichier</button>
+              <button class="btn btn-sm" type="submit">{% translate "Ajouter un fichier" %}</button>
             </form>
             {% endif %}
           </td>
-          <td data-label="État">{% if check.has_media %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Il en faut une</span>{% endif %}</td>
+          <td data-label="{% translate "État" %}">{% if check.has_media %}<span class="ra-etat ra-ok">{% translate "Ajoutée" %}</span>{% else %}<span class="ra-etat ra-attention">{% translate "Il en faut une" %}</span>{% endif %}</td>
         </tr>
       </tbody>
     </table>
@@ -148,40 +148,40 @@
 
   {% if st == "accepted" %}
   <section class="ra-etape">
-    <h2><span class="ra-num" aria-hidden="true">3</span> Confirmer les quantités achetées <span class="ra-compteur ra-info">À confirmer</span></h2>
-    <p class="muted">Un article manque ? Écrivez le nombre vraiment acheté, ou 0.</p>
+    <h2><span class="ra-num" aria-hidden="true">3</span> {% translate "Confirmer les quantités achetées" %} <span class="ra-compteur ra-info">{% translate "À confirmer" %}</span></h2>
+    <p class="muted">{% translate "Un article manque ? Écrivez le nombre vraiment acheté, ou 0." %}</p>
     <form id="achat" method="post" action="{% url 'supplier:mission_action' mission.pk %}" data-achat data-preuves="{% if check.has_invoice and check.has_media %}1{% else %}0{% endif %}">{% csrf_token %}<input type="hidden" name="action" value="achat"></form>
     <div class="card ra-carte">
     <table class="table ra-table">
-      <thead><tr><th>Article</th><th class="num">Demandée</th><th class="num">Achetée</th></tr></thead>
+      <thead><tr><th>{% translate "Article" %}</th><th class="num">{% translate "Demandée" %}</th><th class="num">{% translate "Achetée" %}</th></tr></thead>
       <tbody>
         {% for line in lines %}
         <tr>
           <td><b>{{ line.product_label }}{% if line.variant_label %}, {{ line.variant_label }}{% endif %}</b></td>
-          <td class="num" data-label="Demandée">{{ line.quantity }}</td>
-          <td class="num" data-label="Achetée"><label class="sr-only" for="qty-{{ line.pk }}">Quantité achetée de {{ line.product_label }}</label><input class="field ra-qte" form="achat" id="qty-{{ line.pk }}" name="qty-{{ line.pk }}" type="number" min="0" max="{{ line.quantity }}" value="{{ line.quantity }}" inputmode="numeric" data-prix-ok="{% if line.price_ok %}1{% else %}0{% endif %}"></td>
+          <td class="num" data-label="{% translate "Demandée" %}">{{ line.quantity }}</td>
+          <td class="num" data-label="{% translate "Achetée" %}"><label class="sr-only" for="qty-{{ line.pk }}">{% blocktranslate with product=line.product_label %}Quantité achetée de {{ product }}{% endblocktranslate %}</label><input class="field ra-qte" form="achat" id="qty-{{ line.pk }}" name="qty-{{ line.pk }}" type="number" min="0" max="{{ line.quantity }}" value="{{ line.quantity }}" inputmode="numeric" data-prix-ok="{% if line.price_ok %}1{% else %}0{% endif %}"></td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
     <div class="ra-pied">
-      <p class="help" id="achat-aide"{% if check.ready %} hidden{% endif %}>Le bouton s’active quand chaque article acheté a un prix accepté et que les deux preuves sont ajoutées.</p>
-      <button class="btn btn-primary" form="achat" type="submit"{% if not check.ready %} disabled{% endif %}>Confirmer l’achat</button>
+      <p class="help" id="achat-aide"{% if check.ready %} hidden{% endif %}>{% translate "Le bouton s’active quand chaque article acheté a un prix accepté et que les deux preuves sont ajoutées." %}</p>
+      <button class="btn btn-primary" form="achat" type="submit"{% if not check.ready %} disabled{% endif %}>{% translate "Confirmer l’achat" %}</button>
     </div>
   </section>
   {% elif st == "purchased" or st == "preparing" %}
   <section class="ra-etape">
-    <h2>Remise au transporteur</h2>
-    <p class="muted">Préparez les colis dans « Colis », puis indiquez ici quand tout est parti.</p>
+    <h2>{% translate "Remise au transporteur" %}</h2>
+    <p class="muted">{% translate "Préparez les colis dans « Colis », puis indiquez ici quand tout est parti." %}</p>
     <form class="ent-form card ent-bloc" method="post" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
-      <label class="field-label" for="note">Transporteur et référence (facultatif)</label>
+      <label class="field-label" for="note">{% translate "Transporteur et référence (facultatif)" %}</label>
       <input class="field" id="note" name="note" maxlength="255">
-      <button class="btn" name="action" value="remise">Remis au transporteur</button>
+      <button class="btn" name="action" value="remise">{% translate "Remis au transporteur" %}</button>
     </form>
   </section>
   {% elif st == "handed_over" or st == "closed" %}
-  <section class="ra-etape"><h2>Suite</h2><p class="muted">Merci : les articles sont partis vers l’entreprise.</p></section>
+  <section class="ra-etape"><h2>{% translate "Suite" %}</h2><p class="muted">{% translate "Merci : les articles sont partis vers l’entreprise." %}</p></section>
   {% endif %}
 </div>
 {% endif %}

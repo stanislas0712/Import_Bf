@@ -3,6 +3,8 @@
 Le fournisseur ne voit que ses propositions et les fiches créées à partir d'elles, sans
 client, sans prix de vente et sans marge (RG-ACC-02). Une fiche d'un autre fournisseur
 renvoie une 404. Missions d'achat et colis arrivent aux lots 5 et 6.
+
+Les textes sont traduits : le fournisseur lit l'espace en anglais (§ 10, apps.comptes.langue).
 """
 
 from django.contrib import messages
@@ -13,6 +15,8 @@ from django.db.models import Count
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.utils.translation import ngettext
 from django.views.decorators.http import require_POST
 
 from apps.catalogue import disponibilite
@@ -44,19 +48,19 @@ def _proposal_tiles(proposals, url=""):
     counts = dict(proposals.order_by().values_list("status").annotate(n=Count("pk")))
     return [
         {
-            "label": "En attente d'examen",
+            "label": _("En attente d'examen"),
             "value": counts.get(P.PROPOSED, 0) + counts.get(P.IN_REVIEW, 0),
             "icon": "hourglass-half",
         },
         {
-            "label": "Complément demandé",
+            "label": _("Complément demandé"),
             "value": counts.get(P.NEEDS_INFO, 0),
             "icon": "comment-dots",
             "url": f"{url}?statut={P.NEEDS_INFO}",
             "ton": "attention",
         },
         {
-            "label": "Fiches créées",
+            "label": _("Fiches créées"),
             "value": counts.get(P.ACCEPTED, 0),
             "icon": "circle-check",
             "url": f"{url}?statut={P.ACCEPTED}",
@@ -88,66 +92,76 @@ def _todo(user, pending, proposals):
         if mission.status == S.SENT:
             n = len(mission.lines.all())
             row = {
-                "task": f"Mission {mission.number} à accepter",
-                "detail": f"{n} article{'s' if n > 1 else ''}",
-                "state": "À accepter",
+                "task": _("Mission %(number)s à accepter") % {"number": mission.number},
+                "detail": ngettext("%(n)s article", "%(n)s articles", n) % {"n": n},
+                "state": _("À accepter"),
                 "ton": "info",
-                "action": "Ouvrir",
+                "action": _("Ouvrir"),
             }
         elif mission.status == S.ACCEPTED:
             check = missions.purchase_checklist(mission, list(mission.lines.all()))
             row = {
-                "task": f"Mission {mission.number} à acheter",
-                "detail": f"{check['prices_done']} prix sur {check['prices_total']}, "
-                f"{check['proofs_done']} preuve{'s' if check['proofs_done'] > 1 else ''} sur 2",
-                "state": "À acheter",
+                "task": _("Mission %(number)s à acheter") % {"number": mission.number},
+                "detail": _("%(done)s prix sur %(total)s, %(proofs)s")
+                % {
+                    "done": check["prices_done"],
+                    "total": check["prices_total"],
+                    "proofs": ngettext("%(n)s preuve sur 2", "%(n)s preuves sur 2", check["proofs_done"])
+                    % {"n": check["proofs_done"]},
+                },
+                "state": _("À acheter"),
                 "ton": "attention",
-                "action": "Ouvrir",
+                "action": _("Ouvrir"),
             }
         else:
             row = {
-                "task": f"Mission {mission.number} à remettre au transporteur",
+                "task": _("Mission %(number)s à remettre au transporteur") % {"number": mission.number},
                 "detail": "",
                 "state": mission.get_status_display(),
                 "ton": "neutre",
-                "action": "Ouvrir",
+                "action": _("Ouvrir"),
             }
         if late:
-            row.update(state="En retard", ton="alerte")
+            row.update(state=_("En retard"), ton="alerte")
         rows.append({**row, "deadline": mission.deadline, "url": url})
     to_pack = sum(quantity for _, quantity in shipments.lines_to_pack(user))
     if to_pack:
         rows.append(
             {
-                "task": f"{to_pack} pièce{'s' if to_pack > 1 else ''} à mettre en colis",
-                "detail": "Poids, dimensions et au moins une photo par colis",
-                "state": "À emballer",
+                "task": ngettext("%(n)s pièce à mettre en colis", "%(n)s pièces à mettre en colis", to_pack)
+                % {"n": to_pack},
+                "detail": _("Poids, dimensions et au moins une photo par colis"),
+                "state": _("À emballer"),
                 "ton": "attention",
-                "action": "Emballer",
+                "action": _("Emballer"),
                 "url": reverse("supplier:parcels"),
             }
         )
     count = pending.count()
     if count:
-        plural = "s" if count > 1 else ""
         rows.append(
             {
-                "task": f"{count} confirmation{plural} de disponibilité demandée{plural}",
+                "task": ngettext(
+                    "%(n)s confirmation de disponibilité demandée",
+                    "%(n)s confirmations de disponibilité demandées",
+                    count,
+                )
+                % {"n": count},
                 "detail": "",
-                "state": "À confirmer",
+                "state": _("À confirmer"),
                 "ton": "info",
-                "action": "Répondre",
+                "action": _("Répondre"),
                 "url": reverse("supplier:confirmations"),
             }
         )
     for proposal in proposals.filter(status=P.NEEDS_INFO).order_by("-updated_at")[:10]:
         rows.append(
             {
-                "task": f"Proposition « {proposal.name} » à compléter",
-                "detail": f"« {proposal.review_note} »" if proposal.review_note else "",
-                "state": "Complément demandé",
+                "task": _("Proposition « %(name)s » à compléter") % {"name": proposal.name},
+                "detail": _("« %(note)s »") % {"note": proposal.review_note} if proposal.review_note else "",
+                "state": _("Complément demandé"),
                 "ton": "info",
-                "action": "Compléter",
+                "action": _("Compléter"),
                 "url": reverse("supplier:proposal", args=[proposal.pk]),
             }
         )
@@ -159,19 +173,18 @@ def home(request):
     proposals = ProductProposal.objects.filter(supplier=request.user)
     pending = _pending_confirmations(request.user)
     counts = dict(proposals.order_by().values_list("status").annotate(n=Count("pk")))
+    proposed = sum(counts.values())
+    waiting = counts.get(P.PROPOSED, 0) + counts.get(P.IN_REVIEW, 0)
+    accepted = counts.get(P.ACCEPTED, 0)
     return render(
         request,
         "fournisseur/accueil.html",
         {
             "todo": _todo(request.user, pending, proposals),
             "stats": [
-                (sum(counts.values()), "produits proposés", "produit proposé"),
-                (
-                    counts.get(P.PROPOSED, 0) + counts.get(P.IN_REVIEW, 0),
-                    "en attente d’examen",
-                    "en attente d’examen",
-                ),
-                (counts.get(P.ACCEPTED, 0), "fiches créées", "fiche créée"),
+                (proposed, ngettext("produit proposé", "produits proposés", proposed)),
+                (waiting, ngettext("en attente d’examen", "en attente d’examen", waiting)),
+                (accepted, ngettext("fiche créée", "fiches créées", accepted)),
             ],
         },
     )
@@ -190,7 +203,7 @@ def proposals(request):
     if q:
         queryset = queryset.filter(name__icontains=q)
     page = Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page"))
-    total = {"label": "Produits proposés", "value": mine.count(), "icon": "boxes-stacked", "url": "?"}
+    total = {"label": _("Produits proposés"), "value": mine.count(), "icon": "boxes-stacked", "url": "?"}
     return render(
         request,
         "fournisseur/propositions.html",
@@ -212,7 +225,7 @@ def _photos(request, proposal, errors):
     files = request.FILES.getlist("photos")
     existing = proposal.photos.count() if proposal.pk else 0
     if existing + len(files) > MAX_PHOTOS:
-        errors.append(f"{MAX_PHOTOS} photos au maximum : supprimez-en avant d'en ajouter.")
+        errors.append(_("%(max)s photos au maximum : supprimez-en avant d'en ajouter.") % {"max": MAX_PHOTOS})
         return []
     converted = []
     for f in files:
@@ -228,7 +241,7 @@ def proposal_form(request, pk=None):
     proposal = _own_proposal(request, pk) if pk else ProductProposal(supplier=request.user)
     if pk and not proposal.editable:
         messages.info(
-            request, "Cette proposition est en cours d'examen ou déjà acceptée : elle ne se modifie plus."
+            request, _("Cette proposition est en cours d'examen ou déjà acceptée : elle ne se modifie plus.")
         )
         return redirect("supplier:proposal", pk=pk)
     form = ProposalForm(request.POST or None, instance=proposal)
@@ -237,7 +250,7 @@ def proposal_form(request, pk=None):
     if request.method == "POST":
         photos = _photos(request, proposal, errors)
         if not photos and not (proposal.pk and proposal.photos.exists()):
-            errors.append("Ajoutez au moins une vraie photo du produit.")
+            errors.append(_("Ajoutez au moins une vraie photo du produit."))
         if form.is_valid() and formset.is_valid() and not errors:
             with transaction.atomic():
                 created = proposal.pk is None
@@ -248,7 +261,7 @@ def proposal_form(request, pk=None):
                 for i, content in enumerate(photos):
                     ProposalPhoto.objects.create(proposal=proposal, image=content, position=start + i)
                 services.proposal_saved(proposal, request.user, created=created)
-            messages.success(request, "Proposition envoyée à l'équipe pour examen.")
+            messages.success(request, _("Proposition envoyée à l'équipe pour examen."))
             return redirect("supplier:proposal", pk=proposal.pk)
     return render(
         request,
@@ -293,7 +306,7 @@ def delete_photo(request, pk, photo_id):
     if not proposal.editable:
         raise Http404
     get_object_or_404(ProposalPhoto, pk=photo_id, proposal=proposal).delete()
-    messages.success(request, "Photo supprimée.")
+    messages.success(request, _("Photo supprimée."))
     return redirect("supplier:edit", pk=pk)
 
 
@@ -308,7 +321,13 @@ def import_excel(request):
             errors = exc.errors
         else:
             messages.success(
-                request, f"{len(created)} proposition(s) importée(s). Ajoutez maintenant leurs photos."
+                request,
+                ngettext(
+                    "%(n)s proposition importée. Ajoutez maintenant ses photos.",
+                    "%(n)s propositions importées. Ajoutez maintenant leurs photos.",
+                    len(created),
+                )
+                % {"n": len(created)},
             )
             return redirect("supplier:proposals")
     return render(request, "fournisseur/import.html", {"form": form, "errors": errors})
@@ -320,7 +339,8 @@ def excel_template(request):
         excel.template_workbook(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    response["Content-Disposition"] = 'attachment; filename="modele-propositions.xlsx"'
+    name = _("modele-propositions.xlsx")
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
     return response
 
 
@@ -368,9 +388,9 @@ def confirm(request, pk):
         else:
             messages.success(
                 request,
-                "Disponibilité confirmée, merci."
+                _("Disponibilité confirmée, merci.")
                 if data["available"]
-                else "Rupture enregistrée : la vente est arrêtée et l'équipe est prévenue.",
+                else _("Rupture enregistrée : la vente est arrêtée et l'équipe est prévenue."),
             )
     if back:
         return redirect("supplier:confirmations")

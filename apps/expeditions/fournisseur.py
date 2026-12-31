@@ -7,6 +7,7 @@ autre fournisseur donne 404.
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from apps.achats.entreprise import serve_file
@@ -55,11 +56,13 @@ def parcel_create(request):
             height_cm=request.POST.get("height_cm"),
         )
     except ValueError:
-        messages.error(request, "Quantité invalide : indiquez un nombre entier de pièces.")
+        messages.error(request, _("Quantité invalide : indiquez un nombre entier de pièces."))
     except services.ShipmentError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, f"Colis {parcel.number} créé : ajoutez au moins une photo.")
+        messages.success(
+            request, _("Colis %(number)s créé : ajoutez au moins une photo.") % {"number": parcel.number}
+        )
         return redirect("supplier:parcel", pk=parcel.pk)
     return redirect("supplier:parcels")
 
@@ -87,13 +90,13 @@ def parcel_action(request, pk):
         if action == "photo":
             upload = request.FILES.get("file")
             if upload is None:
-                messages.error(request, "Choisissez la photo à envoyer.")
+                messages.error(request, _("Choisissez la photo à envoyer."))
             else:
                 services.add_parcel_photo(parcel, request.user, upload)
-                messages.success(request, "Photo ajoutée.")
+                messages.success(request, _("Photo ajoutée."))
         elif action == "supprimer":
             services.delete_parcel(parcel, request.user)
-            messages.info(request, "Colis supprimé : ses pièces sont de nouveau à mettre en colis.")
+            messages.info(request, _("Colis supprimé : ses pièces sont de nouveau à mettre en colis."))
             return redirect("supplier:parcels")
         else:
             raise Http404

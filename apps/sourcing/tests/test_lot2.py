@@ -192,7 +192,8 @@ def test_a_proposal_becomes_a_product_without_retyping(client, supplier, catalog
         (None, Decimal("28.00"), "proposal", supplier.pk),
         (black.pk, Decimal("30.00"), "proposal", supplier.pk),
     }
-    assert "Proposition acceptée" in mail.outbox[-1].subject and mail.outbox[-1].to == [supplier.email]
+    # E-mail rédigé dans la langue du fournisseur : anglais (cahier v2, § 10).
+    assert "Proposal accepted" in mail.outbox[-1].subject and mail.outbox[-1].to == [supplier.email]
 
 
 @pytest.mark.django_db
@@ -220,7 +221,8 @@ def test_supplier_never_sees_clients_sale_prices_or_margins(client, supplier, ca
             f"{product.price_xof:,}".replace(",", " ") not in html and str(product.price_xof) not in html
         ), url
         assert "marge" not in html.lower() and "client" not in html.lower(), url
-    assert "En ligne" in client.get(f"/fournisseur/propositions/{proposal.pk}/").content.decode()
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Online" in client.get(f"/fournisseur/propositions/{proposal.pk}/").content.decode()
 
 
 # --- Accès (RG-ACC-02, RG-ACC-05) ----------------------------------------------------------------
@@ -344,7 +346,8 @@ def test_proposal_under_review_or_accepted_is_locked(client, supplier, catalogue
 def test_proposal_needs_a_real_photo(client, supplier, catalogue):
     client.force_login(supplier)
     response = client.post("/fournisseur/propositions/nouvelle/", PROPOSAL_FORM)
-    assert "Ajoutez au moins une vraie photo" in response.content.decode()
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Add at least one real photo" in response.content.decode()
     assert not ProductProposal.objects.exists()
     bare = _proposal(supplier)
     bare.photos.all().delete()
@@ -625,4 +628,5 @@ def test_lists_explain_empty_states_and_dashboard_counts_work(client, catalogue,
     assert "Propositions à examiner" in html
     client.force_login(supplier)
     html = client.get("/fournisseur/confirmations/").content.decode()
-    assert "Aucune confirmation demandée" in html
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "No checks requested" in html

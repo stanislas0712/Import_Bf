@@ -1,56 +1,56 @@
-{% extends "fournisseur/base.html" %}{% load store %}
-{% block title %}Colis{% endblock %}
+{% extends "fournisseur/base.html" %}{% load i18n store %}
+{% block title %}{% translate "Colis" %}{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1 class="page-title">Colis</h1><p class="muted note">Emballez les articles achetés, puis créez un colis : poids, dimensions et contenu. Ajoutez ensuite au moins une photo : sans photo, le colis ne peut pas partir.</p></div>
+  <div><h1 class="page-title">{% translate "Colis" %}</h1><p class="muted note">{% translate "Emballez les articles achetés, puis créez un colis : poids, dimensions et contenu. Ajoutez ensuite au moins une photo : sans photo, le colis ne peut pas partir." %}</p></div>
 </div>
 <section class="card ent-bloc">
-  <h2>Nouveau colis</h2>
+  <h2>{% translate "Nouveau colis" %}</h2>
   {% if to_pack %}
   <form class="ent-form" method="post" action="{% url 'supplier:parcel_create' %}">{% csrf_token %}
     <div class="table-wrap">
     <table class="table sc-table ent-table">
-      <thead><tr><th>Article</th><th>Mission</th><th>À mettre en colis</th><th>Dans ce colis</th></tr></thead>
+      <thead><tr><th>{% translate "Article" %}</th><th>{% translate "Mission" %}</th><th>{% translate "À mettre en colis" %}</th><th>{% translate "Dans ce colis" %}</th></tr></thead>
       <tbody>
         {% for line, free in to_pack %}
           <tr>
             <td class="name">{{ line.product_label }}{% if line.variant_label %} – {{ line.variant_label }}{% endif %}</td>
-            <td data-label="Mission">{{ line.mission.number }}</td>
-            <td data-label="À mettre en colis">{{ free }}</td>
-            <td data-label="Dans ce colis"><label class="sr-only" for="qty-{{ line.pk }}">Pièces de {{ line.product_label }} dans ce colis</label><input class="field" id="qty-{{ line.pk }}" name="qty-{{ line.pk }}" type="number" min="0" max="{{ free }}" inputmode="numeric" size="5"></td>
+            <td data-label="{% translate "Mission" %}">{{ line.mission.number }}</td>
+            <td data-label="{% translate "À mettre en colis" %}">{{ free }}</td>
+            <td data-label="{% translate "Dans ce colis" %}"><label class="sr-only" for="qty-{{ line.pk }}">{% blocktranslate with product=line.product_label %}Pièces de {{ product }} dans ce colis{% endblocktranslate %}</label><input class="field" id="qty-{{ line.pk }}" name="qty-{{ line.pk }}" type="number" min="0" max="{{ free }}" inputmode="numeric" size="5"></td>
           </tr>
         {% endfor %}
       </tbody>
     </table>
     </div>
     <div class="ent-option-dims">
-      <div><label class="field-label" for="weight_kg">Poids (kg)</label><input class="field" id="weight_kg" name="weight_kg" inputmode="decimal" required></div>
-      <div><label class="field-label" for="length_cm">Longueur (cm)</label><input class="field" id="length_cm" name="length_cm" type="number" min="1" required></div>
-      <div><label class="field-label" for="width_cm">Largeur (cm)</label><input class="field" id="width_cm" name="width_cm" type="number" min="1" required></div>
-      <div><label class="field-label" for="height_cm">Hauteur (cm)</label><input class="field" id="height_cm" name="height_cm" type="number" min="1" required></div>
+      <div><label class="field-label" for="weight_kg">{% translate "Poids (kg)" %}</label><input class="field" id="weight_kg" name="weight_kg" inputmode="decimal" required></div>
+      <div><label class="field-label" for="length_cm">{% translate "Longueur (cm)" %}</label><input class="field" id="length_cm" name="length_cm" type="number" min="1" required></div>
+      <div><label class="field-label" for="width_cm">{% translate "Largeur (cm)" %}</label><input class="field" id="width_cm" name="width_cm" type="number" min="1" required></div>
+      <div><label class="field-label" for="height_cm">{% translate "Hauteur (cm)" %}</label><input class="field" id="height_cm" name="height_cm" type="number" min="1" required></div>
     </div>
-    <button class="btn btn-primary" type="submit">Créer le colis</button>
+    <button class="btn btn-primary" type="submit">{% translate "Créer le colis" %}</button>
   </form>
   {% else %}
-    <p class="muted">Rien à mettre en colis : les articles apparaissent ici une fois l’achat d’une mission confirmé.</p>
+    <p class="muted">{% translate "Rien à mettre en colis : les articles apparaissent ici une fois l’achat d’une mission confirmé." %}</p>
   {% endif %}
 </section>
 <section class="card esp-liste spaced" aria-labelledby="titre-colis">
-  <div class="esp-liste-tete"><h2 id="titre-colis">Mes colis</h2></div>
+  <div class="esp-liste-tete"><h2 id="titre-colis">{% translate "Mes colis" %}</h2></div>
   <div class="table-wrap">
   <table class="table sc-table ent-table">
-    <thead><tr><th>Colis</th><th>Contenu</th><th>Photos</th><th>Où en est-il</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <thead><tr><th>{% translate "Colis" %}</th><th>{% translate "Contenu" %}</th><th>{% translate "Photos" %}</th><th>{% translate "Où en est-il" %}</th><th><span class="sr-only">{% translate "Action" %}</span></th></tr></thead>
     <tbody>
       {% for p in parcels %}
         <tr>
           <td class="name"><a href="{% url 'supplier:parcel' p.pk %}">{{ p.number }}</a></td>
-          <td class="ent-detail" data-label="Contenu">{% for item in p.items.all %}{{ item.quantity }} × {{ item.mission_line.product_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
-          <td data-label="Photos">{% with n=p.photos.all|length %}{% if n %}{{ n }}{% else %}<span class="st st-prix-pending">À ajouter</span>{% endif %}{% endwith %}</td>
-          <td data-label="Où en est-il">{{ p.stage }}</td>
-          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:parcel' p.pk %}" aria-label="Ouvrir le colis {{ p.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+          <td class="ent-detail" data-label="{% translate "Contenu" %}">{% for item in p.items.all %}{{ item.quantity }} × {{ item.mission_line.product_label }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+          <td data-label="{% translate "Photos" %}">{% with n=p.photos.all|length %}{% if n %}{{ n }}{% else %}<span class="st st-prix-pending">{% translate "À ajouter" %}</span>{% endif %}{% endwith %}</td>
+          <td data-label="{% translate "Où en est-il" %}">{{ p.stage }}</td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'supplier:parcel' p.pk %}" aria-label="{% blocktranslate with number=p.number %}Ouvrir le colis {{ number }}{% endblocktranslate %}">{% icon "chevron-right" "icon-sm" %}</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="5" class="vide-cellule">Aucun colis pour l’instant.</td></tr>
+        <tr><td colspan="5" class="vide-cellule">{% translate "Aucun colis pour l’instant." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -88,9 +88,9 @@ def test_supplier_gets_the_mission_in_his_space(team, supplier, product, tomorro
     missions.update_draft(mission, team, instructions="", deadline=tomorrow)
     missions.send_mission(mission, team)
     note = Notification.objects.get(user=mission.supplier)
-    assert note.title.startswith("Nouvelle mission d'achat")
+    assert note.title.startswith("New purchase mission")  # rédigé en anglais pour le fournisseur (§ 10)
     assert note.url == reverse("supplier:mission", args=[mission.pk])
-    assert "Bonjour" not in note.body and "article(s)" in note.body
+    assert "Hello" not in note.body and ": 1 item, " in note.body
 
 
 def test_team_email_also_lands_in_the_company_space(db):
@@ -167,7 +167,8 @@ def test_supplier_and_company_read_messages_in_their_space(client, supplier, cle
     Notification.objects.create(user=clerk, title="Réclamation à lire")
     client.force_login(supplier)
     page = client.get(reverse("notifications:inbox")).content.decode()
-    assert "Espace fournisseur" in page and "Mission à lire" in page and "Réclamation à lire" not in page
+    # Espace fournisseur en anglais (cahier v2, § 10).
+    assert "Supplier space" in page and "Mission à lire" in page and "Réclamation à lire" not in page
     login_team(client, clerk)
     page = client.get(reverse("notifications:inbox")).content.decode()
     assert "Espace entreprise" in page and "Réclamation à lire" in page and "Mission à lire" not in page

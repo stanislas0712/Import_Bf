@@ -1,12 +1,12 @@
 {# Pied de liste : « 1–30 sur 248 » et numéros de page. Variable : page. #}
-{% load store %}{% if page.paginator.count %}
+{% load i18n store %}{% if page.paginator.count %}
 <div class="esp-pied">
-  <span class="muted">{{ page.start_index }}–{{ page.end_index }} sur {{ page.paginator.count|nombre }}</span>
+  <span class="muted">{% blocktranslate with start=page.start_index end=page.end_index total=page.paginator.count|nombre %}{{ start }}–{{ end }} sur {{ total }}{% endblocktranslate %}</span>
   {% if page.has_other_pages %}
-  <nav class="esp-pages" aria-label="Pages">
-    {% if page.has_previous %}<a href="{% query_with page=page.previous_page_number %}" rel="prev" aria-label="Page précédente">{% icon "chevron-left" "icon-sm" %}</a>{% endif %}
-    {% for n in page|numeros %}{% if n == page.number %}<span aria-current="page">{{ n }}</span>{% elif n == page.paginator.ELLIPSIS %}<span class="esp-trou">{{ n }}</span>{% else %}<a href="{% query_with page=n %}" aria-label="Page {{ n }}">{{ n }}</a>{% endif %}{% endfor %}
-    {% if page.has_next %}<a href="{% query_with page=page.next_page_number %}" rel="next" aria-label="Page suivante">{% icon "chevron-right" "icon-sm" %}</a>{% endif %}
+  <nav class="esp-pages" aria-label="{% translate "Pages" %}">
+    {% if page.has_previous %}<a href="{% query_with page=page.previous_page_number %}" rel="prev" aria-label="{% translate "Page précédente" %}">{% icon "chevron-left" "icon-sm" %}</a>{% endif %}
+    {% for n in page|numeros %}{% if n == page.number %}<span aria-current="page">{{ n }}</span>{% elif n == page.paginator.ELLIPSIS %}<span class="esp-trou">{{ n }}</span>{% else %}<a href="{% query_with page=n %}" aria-label="{% blocktranslate %}Page {{ n }}{% endblocktranslate %}">{{ n }}</a>{% endif %}{% endfor %}
+    {% if page.has_next %}<a href="{% query_with page=page.next_page_number %}" rel="next" aria-label="{% translate "Page suivante" %}">{% icon "chevron-right" "icon-sm" %}</a>{% endif %}
   </nav>
   {% endif %}
 </div>

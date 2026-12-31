@@ -9,6 +9,7 @@ import io
 import zipfile
 
 from django.db import transaction
+from django.utils.translation import gettext, gettext_lazy
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 from openpyxl.utils.exceptions import InvalidFileException
@@ -22,16 +23,17 @@ MAX_UNCOMPRESSED_SIZE = 50 * 1024 * 1024  # 50 Mo une fois décompressé
 MAX_ARCHIVE_ENTRIES = 200
 
 COLUMNS = [
-    ("name_original", "Nom du produit *"),
-    ("description_original", "Description"),
-    ("price_cny", "Prix d'achat CNY *"),
-    ("weight_kg", "Poids kg *"),
-    ("length_cm", "Longueur cm *"),
-    ("width_cm", "Largeur cm *"),
-    ("height_cm", "Hauteur cm *"),
-    ("min_order_qty", "Commande minimum *"),
-    ("stock", "Stock *"),
-    ("variants", "Options, séparées par ;"),
+    # Lues par position, jamais par intitulé : le modèle se traduit sans casser l'import.
+    ("name_original", gettext_lazy("Nom du produit *")),
+    ("description_original", gettext_lazy("Description")),
+    ("price_cny", gettext_lazy("Prix d'achat CNY *")),
+    ("weight_kg", gettext_lazy("Poids kg *")),
+    ("length_cm", gettext_lazy("Longueur cm *")),
+    ("width_cm", gettext_lazy("Largeur cm *")),
+    ("height_cm", gettext_lazy("Hauteur cm *")),
+    ("min_order_qty", gettext_lazy("Commande minimum *")),
+    ("stock", gettext_lazy("Stock *")),
+    ("variants", gettext_lazy("Options, séparées par ;")),
 ]
 
 EXAMPLE = [
@@ -57,8 +59,8 @@ class ImportError_(Exception):
 def template_workbook() -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = "Produits"
-    ws.append([label for _, label in COLUMNS])
+    ws.title = gettext("Produits")
+    ws.append([str(label) for _key, label in COLUMNS])
     ws.append(EXAMPLE)
     header_fill = PatternFill("solid", fgColor="FF6A00")
     for cell in ws[1]:
@@ -90,11 +92,11 @@ def _check_archive(uploaded):
         with zipfile.ZipFile(uploaded) as archive:
             entries = archive.infolist()
     except (zipfile.BadZipFile, OSError, ValueError) as exc:
-        raise ImportError_(["Fichier Excel illisible."]) from exc
+        raise ImportError_([gettext("Fichier Excel illisible.")]) from exc
     finally:
         uploaded.seek(0)
     if len(entries) > MAX_ARCHIVE_ENTRIES or sum(e.file_size for e in entries) > MAX_UNCOMPRESSED_SIZE:
-        raise ImportError_(["Fichier Excel trop lourd une fois décompressé."])
+        raise ImportError_([gettext("Fichier Excel trop lourd une fois décompressé.")])
 
 
 def parse_rows(uploaded):
@@ -102,7 +104,7 @@ def parse_rows(uploaded):
     try:
         wb = load_workbook(uploaded, read_only=True, data_only=True)
     except (InvalidFileException, KeyError, OSError, ValueError) as exc:
-        raise ImportError_(["Fichier Excel illisible."]) from exc
+        raise ImportError_([gettext("Fichier Excel illisible.")]) from exc
     ws = wb.worksheets[0]
     rows = []
     for index, values in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
@@ -112,10 +114,10 @@ def parse_rows(uploaded):
         values += [None] * (len(COLUMNS) - len(values))
         rows.append((index, {key: _cell(v) for (key, _), v in zip(COLUMNS, values, strict=True)}))
         if len(rows) > MAX_ROWS:
-            raise ImportError_([f"Trop de lignes ({MAX_ROWS} au maximum)."])
+            raise ImportError_([gettext("Trop de lignes (%(max)s au maximum).") % {"max": MAX_ROWS}])
     wb.close()
     if not rows:
-        raise ImportError_(["Le fichier ne contient aucune ligne de produit."])
+        raise ImportError_([gettext("Le fichier ne contient aucune ligne de produit.")])
     return rows
 
 

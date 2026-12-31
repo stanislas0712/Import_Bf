@@ -19,10 +19,13 @@ from django.db import transaction
 from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
+from django.utils.translation import gettext, ngettext
 
 from apps.backoffice.models import PricingSettings
 from apps.commandes import services as orders
 from apps.commandes.models import Order, OrderItem, OrderStatusLog
+from apps.comptes.langue import speaking_to
 from apps.journal import services as journal
 from apps.notifications import services as notifications
 
@@ -71,7 +74,8 @@ def _set_status(mission, to_status, by, note=""):
     """Seul point où le statut d'une mission change (RG-CMD-06). À appeler sous verrou."""
     if to_status not in TRANSITIONS[S(mission.status)]:
         raise MissionError(
-            f"Passage impossible de « {mission.get_status_display()} » à « {S(to_status).label} »."
+            gettext("Passage impossible de « %(from)s » à « %(to)s ».")
+            % {"from": mission.get_status_display(), "to": S(to_status).label}
         )
     before = mission.status
     mission.status = to_status
@@ -91,7 +95,7 @@ def _lock(mission) -> PurchaseMission:
 
 def _own(mission, supplier):
     if mission.supplier_id != supplier.pk:
-        raise MissionError("Cette mission n'est pas la vôtre.")
+        raise MissionError(gettext("Cette mission n'est pas la vôtre."))
 
 
 # --- Quantités à acheter -----------------------------------------------------------------
@@ -244,14 +248,25 @@ def send_mission(mission, by):
     mission.sent_at = timezone.now()
     _set_status(mission, S.SENT, by)
     supplier = mission.supplier
-    notifications.email_user(
-        supplier.email,
-        f"Nouvelle mission d'achat {mission.number} – {settings.SITE_NAME}",
-        f"Bonjour {supplier.get_short_name()},\n\nUne mission d'achat vous attend : {len(lines)} article(s), "
-        f"à acheter avant le {mission.deadline:%d/%m/%Y}.\n\n{_url('supplier:mission', mission.pk)}\n\n"
-        f"{settings.SITE_NAME}",
-        user=supplier,
-    )
+    with speaking_to(supplier):  # en anglais pour le fournisseur (§ 10)
+        values = {
+            "name": supplier.get_short_name(),
+            "number": mission.number,
+            "site": settings.SITE_NAME,
+            "deadline": date_format(mission.deadline, gettext("d/m/Y")),
+            "url": _url("supplier:mission", mission.pk),
+        }
+        values["articles"] = ngettext("%(n)s article", "%(n)s articles", len(lines)) % {"n": len(lines)}
+        notifications.email_user(
+            supplier.email,
+            gettext("Nouvelle mission d'achat %(number)s – %(site)s") % values,
+            gettext(
+                "Bonjour %(name)s,\n\nUne mission d'achat vous attend : %(articles)s, "
+                "à acheter avant le %(deadline)s.\n\n%(url)s\n\n%(site)s"
+            )
+            % values,
+            user=supplier,
+        )
     return mission
 
 
@@ -271,7 +286,7 @@ def refuse_mission(mission, supplier, reason):
     _own(mission, supplier)
     if not reason.strip():
         raise MissionError(
-            "Indiquez pourquoi vous refusez : l'entreprise en a besoin pour réorganiser l'achat."
+            gettext("Indiquez pourquoi vous refusez : l'entreprise en a besoin pour réorganiser l'achat.")
         )
     mission.reason = reason.strip()[:255]
     _set_status(mission, S.REFUSED, supplier, mission.reason)
@@ -301,13 +316,22 @@ def cancel_mission(mission, by, reason):
             if not other.exists():
                 orders.change_status(order, OS.PAID, by=by, note=f"Mission {mission.number} annulée")
     if mission.sent_at:
-        notifications.email_user(
-            mission.supplier.email,
-            f"Mission {mission.number} annulée – {settings.SITE_NAME}",
-            f"La mission {mission.number} est annulée : {mission.reason}. N'achetez pas ces articles.\n\n"
-            f"{_url('supplier:mission', mission.pk)}",
-            user=mission.supplier,
-        )
+        with speaking_to(mission.supplier):  # en anglais pour le fournisseur (§ 10)
+            values = {
+                "number": mission.number,
+                "site": settings.SITE_NAME,
+                "reason": mission.reason,
+                "url": _url("supplier:mission", mission.pk),
+            }
+            notifications.email_user(
+                mission.supplier.email,
+                gettext("Mission %(number)s annulée – %(site)s") % values,
+                gettext(
+                    "La mission %(number)s est annulée : %(reason)s. N'achetez pas ces articles.\n\n%(url)s"
+                )
+                % values,
+                user=mission.supplier,
+            )
     return mission
 
 
@@ -345,9 +369,9 @@ def report_price(line, supplier, real_price_cny, note=""):
     mission = _lock(line.mission)
     _own(mission, supplier)
     if mission.status != S.ACCEPTED:
-        raise MissionError("Le prix réel s'annonce sur une mission acceptée, avant l'achat.")
+        raise MissionError(gettext("Le prix réel s'annonce sur une mission acceptée, avant l'achat."))
     if real_price_cny is None or real_price_cny <= 0:
-        raise MissionError("Indiquez le prix réel, en CNY.")
+        raise MissionError(gettext("Indiquez le prix réel, en CNY."))
     line = MissionLine.objects.select_for_update().get(pk=line.pk)
     line.real_price_cny, line.price_note = real_price_cny, note.strip()[:255]
     line.price_review = PR.PENDING if _over_tolerance(line, real_price_cny) else PR.NONE
@@ -396,16 +420,21 @@ def add_proof(mission, supplier, kind, upload):
     mission = PurchaseMission.objects.get(pk=mission.pk)
     _own(mission, supplier)
     if mission.status not in (S.ACCEPTED, S.PURCHASED):
-        raise MissionError("Les preuves s'ajoutent pendant l'achat.")
+        raise MissionError(gettext("Les preuves s'ajoutent pendant l'achat."))
     if kind not in PurchaseProof.Kind.values:
-        raise MissionError("Type de preuve inconnu.")
+        raise MissionError(gettext("Type de preuve inconnu."))
     extension = upload.name.rsplit(".", 1)[-1].lower() if "." in upload.name else ""
     if extension not in PurchaseProof.EXTENSIONS[kind]:
         allowed = ", ".join(PurchaseProof.EXTENSIONS[kind])
-        raise MissionError(f"Format refusé pour « {PurchaseProof.Kind(kind).label} » : {allowed}.")
+        raise MissionError(
+            gettext("Format refusé pour « %(kind)s » : %(formats)s.")
+            % {"kind": PurchaseProof.Kind(kind).label, "formats": allowed}
+        )
     limit = MAX_PROOF_BYTES.get(kind, MAX_PROOF_BYTES_DEFAULT)
     if upload.size > limit:
-        raise MissionError(f"Fichier trop lourd : {limit // (1024 * 1024)} Mo au plus.")
+        raise MissionError(
+            gettext("Fichier trop lourd : %(mb)s Mo au plus.") % {"mb": limit // (1024 * 1024)}
+        )
     return PurchaseProof.objects.create(mission=mission, kind=kind, file=upload, uploaded_by=supplier)
 
 
@@ -485,24 +514,31 @@ def confirm_purchase(mission, supplier, quantities: dict):
     mission = _lock(mission)
     _own(mission, supplier)
     if mission.status != S.ACCEPTED:
-        raise MissionError("L'achat se confirme sur une mission acceptée.")
+        raise MissionError(gettext("L'achat se confirme sur une mission acceptée."))
     lines = list(mission.lines.select_for_update())
     bought_any = False
     for line in lines:
         quantity = quantities.get(line.pk)
+        product = {"product": line.product_label, "max": line.quantity}
         if quantity is None or quantity < 0 or quantity > line.quantity:
-            raise MissionError(f"« {line.product_label} » : quantité achetée entre 0 et {line.quantity}.")
+            raise MissionError(gettext("« %(product)s » : quantité achetée entre 0 et %(max)s.") % product)
         if quantity == 0:
             continue
         bought_any = True
         if line.real_price_cny is None:
-            raise MissionError(f"« {line.product_label} » : indiquez d'abord le prix réel.")
+            raise MissionError(gettext("« %(product)s » : indiquez d'abord le prix réel.") % product)
         if line.price_review == PR.PENDING:
-            raise MissionError(f"« {line.product_label} » : attendez l'accord de l'entreprise sur le prix.")
+            raise MissionError(
+                gettext("« %(product)s » : attendez l'accord de l'entreprise sur le prix.") % product
+            )
         if line.price_review == PR.REFUSED:
-            raise MissionError(f"« {line.product_label} » : prix refusé par l'entreprise, n'achetez pas.")
+            raise MissionError(
+                gettext("« %(product)s » : prix refusé par l'entreprise, n'achetez pas.") % product
+            )
         if _over_tolerance(line, line.real_price_cny) and line.price_review != PR.APPROVED:
-            raise MissionError(f"« {line.product_label} » : prix au-delà de la tolérance, accord requis.")
+            raise MissionError(
+                gettext("« %(product)s » : prix au-delà de la tolérance, accord requis.") % product
+            )
     if bought_any:
         kinds = set(mission.proofs.values_list("kind", flat=True))
         if PurchaseProof.Kind.INVOICE not in kinds or not kinds & {
@@ -510,7 +546,9 @@ def confirm_purchase(mission, supplier, quantities: dict):
             PurchaseProof.Kind.VIDEO,
         }:
             raise MissionError(
-                "Ajoutez la facture ou le reçu, et au moins une photo ou une vidéo des articles achetés."
+                gettext(
+                    "Ajoutez la facture ou le reçu, et au moins une photo ou une vidéo des articles achetés."
+                )
             )
     cases = []
     for line in lines:
@@ -617,15 +655,19 @@ def purchase_checklist(mission, lines=None) -> dict:
     missing = []
     for line in lines:
         if line.real_price_cny is None:
-            missing.append(f"le prix de « {_line_label(line)} »")
+            missing.append(gettext("le prix de « %(product)s »") % {"product": _line_label(line)})
         elif line.price_review == PR.PENDING:
-            missing.append(f"l’accord de l’entreprise pour « {_line_label(line)} »")
+            missing.append(
+                gettext("l’accord de l’entreprise pour « %(product)s »") % {"product": _line_label(line)}
+            )
         elif line.price_review == PR.REFUSED:
-            missing.append(f"un nouveau prix pour « {_line_label(line)} » (prix refusé)")
+            missing.append(
+                gettext("un nouveau prix pour « %(product)s » (prix refusé)") % {"product": _line_label(line)}
+            )
     if not has_invoice:
-        missing.append("la facture ou le reçu")
+        missing.append(gettext("la facture ou le reçu"))
     if not has_media:
-        missing.append("une photo ou une vidéo des articles")
+        missing.append(gettext("une photo ou une vidéo des articles"))
     return {
         "prices_done": sum(1 for line in lines if line_price_ok(line)),
         "prices_total": len(lines),
