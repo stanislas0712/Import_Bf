@@ -13,7 +13,7 @@ from apps.backoffice.models import DeliveryZone
 from apps.catalogue.models import Product, ProductVariant
 from apps.catalogue.templatetags.store import ORDER_STEP_ICONS
 from apps.comptes.confidentialite import mask_phone
-from apps.comptes.telephone import PhoneError, normalize_phone
+from apps.comptes.telephone import PhoneError, display_phone, normalize_phone
 from apps.expeditions import services as shipments
 from apps.paiements import services as payments
 from apps.paiements.models import Credit
@@ -56,7 +56,13 @@ def _qty(value, default=1):
 def _cart_context(request):
     cart = Cart(request)
     lines = cart.lines()
-    return {"lines": lines, "subtotal": cart.subtotal(lines), "cart_count": cart.count}
+    return {
+        "lines": lines,
+        "subtotal": cart.subtotal(lines),
+        "cart_count": cart.count,
+        "to_confirm": [line for line in lines if not line.available_now],
+        "below_minimum": any(line.below_minimum for line in lines),
+    }
 
 
 def cart_view(request):
@@ -140,7 +146,7 @@ def checkout(request):
     data = {
         "delivery_method": request.POST.get("delivery_method", Order.Delivery.PICKUP),
         "contact_name": request.POST.get("contact_name", user.get_full_name()).strip()[:150],
-        "contact_phone": request.POST.get("contact_phone", user.phone).strip()[:20],
+        "contact_phone": request.POST.get("contact_phone", display_phone(user.phone)).strip()[:20],
         "address": request.POST.get("address", "").strip()[:255],
         "note": request.POST.get("note", "").strip()[:255],
     }
@@ -150,8 +156,11 @@ def checkout(request):
     zones = list(DeliveryZone.objects.filter(is_active=True))
     zone_id = request.POST.get("delivery_zone", "")
     data["delivery_zone"] = next((z for z in zones if str(z.pk) == zone_id), zones[0] if zones else None)
+    if len(zones) > 1 and not zone_id:
+        data["delivery_zone"] = None  # au client de choisir : pas de frais d'une zone imposée
     if not zones:
         data["delivery_method"] = Order.Delivery.PICKUP
+    home = data["delivery_method"] == Order.Delivery.HOME
     error = None
     # E-mail confirmé avant la première commande (cahier v2, § 2).
     email_to_verify = not user.email_verified
@@ -163,6 +172,8 @@ def checkout(request):
     elif request.method == "POST":
         if not data["contact_name"] or not data["contact_phone"]:
             error = "Indiquez le nom et le téléphone du destinataire."
+        elif home and data["delivery_zone"] is None:
+            error = "Choisissez votre zone de livraison."
         else:
             try:
                 data["contact_phone"] = normalize_phone(data["contact_phone"])
@@ -205,11 +216,18 @@ def checkout(request):
     subtotal = cart.subtotal(ready_lines if to_confirm and ready_lines else lines)
     # Montants pour chaque mode de remise et chaque zone : le récapitulatif suit le choix
     # sans recharger la page.
-    options = {"pickup": {"fee": 0, "total": subtotal}}
-    for zone in zones:
-        options[f"zone:{zone.pk}"] = {"fee": zone.fee_xof, "total": subtotal + zone.fee_xof}
-    home = data["delivery_method"] == Order.Delivery.HOME
-    current = f"zone:{data['delivery_zone'].pk}" if home else "pickup"
+    # « total » : ce qui se paie tout de suite ; « quote_total » : estimation du devis (tout le panier).
+    cart_subtotal = cart.subtotal(lines)
+
+    def amounts(fee):
+        return {"fee": fee, "total": subtotal + fee, "quote_total": cart_subtotal + fee}
+
+    options = {"pickup": amounts(0), **{f"zone:{zone.pk}": amounts(zone.fee_xof) for zone in zones}}
+    if home and data["delivery_zone"] is None:
+        current = {"fee": None, "total": None, "quote_total": None}
+    else:
+        current = options[f"zone:{data['delivery_zone'].pk}" if home else "pickup"]
+    below_minimum = [line for line in lines if line.below_minimum]
     return render(
         request,
         "commandes/checkout.html",
@@ -218,16 +236,17 @@ def checkout(request):
             "data": data,
             "error": error,
             "subtotal": subtotal,
-            "delivery_fee": options[current]["fee"],
             "zones": zones,
             "min_zone_fee": min((z.fee_xof for z in zones), default=None),
-            "amounts": options[current],
+            "amounts": current,
             "amounts_by_method": options,
             "delivery_choices": Order.Delivery.choices,
             "email_to_verify": email_to_verify,
+            "below_minimum": below_minimum,
+            "blocked": email_to_verify or bool(below_minimum),
             "ready_lines": ready_lines,
             "to_confirm": to_confirm,
-            "cart_subtotal": cart.subtotal(lines),
+            "cart_subtotal": cart_subtotal,
             "quote_hours": devis.validity_hours(),
         },
     )

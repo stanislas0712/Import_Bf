@@ -1,0 +1,1 @@
+{% load store %}{% if amounts.fee is None %}Choisissez la zone{% elif amounts.fee %}{{ amounts.fee|fcfa }}{% else %}Gratuit (retrait){% endif %}

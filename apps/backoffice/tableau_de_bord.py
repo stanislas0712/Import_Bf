@@ -65,7 +65,7 @@ def _orders_block():
             .order_by("updated_at")[:TO_HANDLE_LIMIT]
         ),
         "to_handle_count": sum(counts.get(s, 0) for s in TO_HANDLE),
-        "to_handle_url": f"{changelist}?status__in={','.join(TO_HANDLE)}",
+        "to_handle_url": f"{reverse('company:orders')}?statut={','.join(TO_HANDLE)}",
     }
 
 
@@ -125,7 +125,7 @@ def _payments_block():
     return {
         "alerts": PaymentAlert.objects.filter(resolved_at__isnull=True).select_related("payment")[:10],
         "alerts_count": PaymentAlert.objects.filter(resolved_at__isnull=True).count(),
-        "alerts_url": reverse("admin:payments_paymentalert_changelist") + "?resolved_at__isempty=1",
+        "alerts_url": reverse("company:orders") + "#alertes",
         "collected": _sum(collected, "amount_xof"),
         "refunded": -_sum(ledger.filter(kind=LedgerEntry.Kind.REFUND), "amount_xof"),
         "to_credit": -_sum(ledger.filter(kind=LedgerEntry.Kind.TO_CREDIT), "amount_xof"),

@@ -260,8 +260,8 @@ def email_team(subject: str, body: str, *, permission="orders.view_order"):
         post(user, subject, body)
 
 
-def _admin_url(order) -> str:
-    path = reverse("admin:orders_order_change", args=[order.pk])
+def _team_url(order) -> str:
+    path = reverse("company:order", args=[order.number])
     return settings.SITE_URL.rstrip("/") + path if settings.SITE_URL else path
 
 
@@ -272,7 +272,7 @@ def order_paid_to_team(order):
         f"La commande {order.number} vient d'être payée ({fcfa_sms(order.total_xof)}, paiement unique).\n"
         f"Client : {order.contact_name} · {mask_phone(order.client.phone)}\n"
         f"Remise : {order.get_delivery_method_display()}\n\n"
-        f"À traiter : vérifier la commande et lancer l'achat en Chine.\n{_admin_url(order)}",
+        f"À traiter : vérifier la commande et lancer l'achat en Chine.\n{_team_url(order)}",
     )
 
 
@@ -280,7 +280,7 @@ def payment_alert_to_team(alert):
     """Anomalie de paiement (montant incohérent, agrégateur injoignable…) : à vérifier sans attendre."""
     order = alert.payment.order if alert.payment_id else None
     about = f" : commande {order.number}" if order else ""
-    link = _admin_url(order) if order else ""
+    link = _team_url(order) if order else ""
     email_team(
         f"Anomalie de paiement{about}",
         f"{alert.get_kind_display()}{about}.\n{alert.message}\n\n"

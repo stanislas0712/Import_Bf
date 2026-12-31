@@ -1,4 +1,3 @@
-from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404
@@ -11,28 +10,10 @@ from apps.catalogue.formats import fcfa
 from apps.paiements import services as refunds
 
 from . import factures, services
+from .forms_entreprise import RefundForm
 from .models import CreditNote, Invoice, Order, OrderItem, OrderStatusLog, Quotation, QuotationLine
 
 S = Order.Status
-
-
-class RefundForm(forms.Form):
-    mode = forms.ChoiceField(
-        label=_("Mode"),
-        choices=[
-            ("credit", _("Avoir sur une prochaine commande")),
-            ("manual", _("Remboursement Mobile Money fait hors plateforme")),
-        ],
-        widget=forms.RadioSelect,
-        initial="credit",
-    )
-    reason = forms.CharField(label=_("Motif"), max_length=200)
-    proof = forms.CharField(
-        label=_("Référence du remboursement Mobile Money"),
-        max_length=100,
-        required=False,
-        help_text=_("Obligatoire pour un remboursement hors plateforme."),
-    )
 
 
 class OrderItemInline(admin.TabularInline):

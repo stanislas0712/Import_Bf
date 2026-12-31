@@ -62,7 +62,11 @@ document.addEventListener("submit", (e) => {
   if (e.defaultPrevented || !form.hasAttribute || !form.hasAttribute("data-submit-once")) return;
   if (form.dataset.sent) { e.preventDefault(); return; }
   form.dataset.sent = "1";
-  form.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
+  // Après la préparation des données : un bouton désactivé avant n'enverrait pas son « name=value »
+  // (devis ou paiement des articles disponibles, sur la page de commande).
+  setTimeout(() => {
+    form.querySelectorAll("[type=submit]").forEach((b) => { b.disabled = true; b.setAttribute("aria-busy", "true"); });
+  });
 });
 // Retour arrière vers une page en cache : le bouton redevient utilisable.
 window.addEventListener("pageshow", (e) => {
@@ -91,6 +95,20 @@ if (header) {
   }, { passive: true });
   update();
 }
+
+// Preuve d'achat : le fichier part dès qu'il est choisi ; photo ou vidéo se déduit du fichier.
+document.querySelectorAll("form[data-envoi-direct]").forEach((form) => {
+  const input = form.querySelector("input[type=file]");
+  input.addEventListener("change", () => {
+    const file = input.files[0];
+    if (!file || form.getAttribute("aria-busy")) return;
+    const kind = form.querySelector("select[name=kind]");
+    if (kind) kind.value = /^video\//.test(file.type) || /\.(mp4|mov|webm)$/i.test(file.name) ? "video" : "photo";
+    form.setAttribute("aria-busy", "true");
+    form.querySelector(".ra-choisir span").textContent = "Envoi…";
+    form.submit();
+  });
+});
 
 // Mission d'achat (fournisseur) : « Confirmer l'achat » suit les quantités saisies. Une pièce
 // achetée demande un prix accepté et les deux preuves ; 0 pour un article introuvable n'en

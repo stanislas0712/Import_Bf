@@ -13,6 +13,7 @@ Les affectations (quantités) se modifient sous verrou des lignes de commande
 from collections import defaultdict
 from datetime import date
 from decimal import Decimal
+from pathlib import PurePath
 
 from django.conf import settings
 from django.db import transaction
@@ -23,10 +24,12 @@ from django.utils.formats import date_format
 from django.utils.translation import gettext, ngettext
 
 from apps.backoffice.models import PricingSettings
+from apps.catalogue.templatetags.store import yuan
 from apps.commandes import services as orders
 from apps.commandes.models import Order, OrderItem, OrderStatusLog
 from apps.comptes.langue import speaking_to
 from apps.journal import services as journal
+from apps.journal.models import AuditLog
 from apps.notifications import services as notifications
 
 from .models import MissionAllocation, MissionEvent, MissionLine, PurchaseMission, PurchaseProof, StockoutCase
@@ -51,6 +54,7 @@ INACTIVE = (S.REFUSED, S.CANCELLED)
 BOUGHT = (S.PURCHASED, S.PREPARING, S.HANDED_OVER, S.CLOSED)
 # Commandes payées, seules à pouvoir entrer dans une mission (RG-CMD-02).
 PAID_ORDER_STATUSES = (OS.PAID, OS.PROCESSING)
+PRICE_NOTE = "Prix réel annoncé"
 DEFAULT_TOLERANCE = Decimal("0.03")
 MAX_PROOF_BYTES = {PurchaseProof.Kind.VIDEO: 50 * 1024 * 1024}
 MAX_PROOF_BYTES_DEFAULT = 10 * 1024 * 1024
@@ -376,6 +380,12 @@ def report_price(line, supplier, real_price_cny, note=""):
     line.real_price_cny, line.price_note = real_price_cny, note.strip()[:255]
     line.price_review = PR.PENDING if _over_tolerance(line, real_price_cny) else PR.NONE
     line.save(update_fields=["real_price_cny", "price_note", "price_review"])
+    journal.record(
+        journal.Action.MISSION,
+        actor=supplier,
+        obj=mission,
+        note=f"{PRICE_NOTE} « {_line_label(line)} » : {yuan(real_price_cny)}"[:255],
+    )
     if line.price_review == PR.PENDING:
         notifications.email_team(
             f"Prix d'achat à valider – mission {mission.number} – {settings.SITE_NAME}",
@@ -669,7 +679,10 @@ def purchase_checklist(mission, lines=None) -> dict:
     if not has_media:
         missing.append(gettext("une photo ou une vidéo des articles"))
     return {
-        "prices_done": sum(1 for line in lines if line_price_ok(line)),
+        # Prix annoncés, accord en attente compris ; un prix refusé est à annoncer de nouveau.
+        "prices_done": sum(
+            1 for line in lines if line.real_price_cny is not None and line.price_review != PR.REFUSED
+        ),
         "prices_total": len(lines),
         "proofs_done": int(has_invoice) + int(has_media),
         "proofs_total": 2,
@@ -678,6 +691,31 @@ def purchase_checklist(mission, lines=None) -> dict:
         "missing": missing,
         "ready": bool(lines) and not missing,
     }
+
+
+def named_proofs(mission) -> list[PurchaseProof]:
+    """Preuves de la mission, avec le nom du fichier à afficher."""
+    proofs = list(mission.proofs.select_related("uploaded_by"))
+    for proof in proofs:
+        proof.filename = PurePath(proof.file.name).name
+    return proofs
+
+
+def history(mission, proofs) -> list[dict]:
+    """Historique de la mission, du plus récent au plus ancien : étapes, prix annoncés, preuves."""
+    rows = [
+        {"at": e.created_at, "by": e.by, "label": e.get_to_status_display(), "note": e.note}
+        for e in mission.events.select_related("by")
+    ]
+    rows += [
+        {"at": p.created_at, "by": p.uploaded_by, "label": f"Preuve ajoutée : {p.get_kind_display().lower()}"}
+        for p in proofs
+    ]
+    prices = AuditLog.objects.filter(
+        object_type=mission._meta.label, object_id=str(mission.pk), note__startswith=PRICE_NOTE
+    )
+    rows += [{"at": a.created_at, "by": a.actor, "label": a.note} for a in prices.select_related("actor")]
+    return sorted(rows, key=lambda row: row["at"], reverse=True)
 
 
 def frieze(mission) -> list[dict]:

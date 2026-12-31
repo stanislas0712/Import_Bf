@@ -53,7 +53,7 @@
   <tbody>
     {% for r in rows %}
     <tr>
-      <td class="ra-tache">{% if view == "commandes" %}<a href="{% url 'admin:orders_order_change' r.order.pk %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
+      <td class="ra-tache">{% if view == "commandes" and perms.orders.view_order %}<a href="{% url 'company:order' r.order.number %}">{{ r.label }}</a>{% else %}{{ r.label }}{% endif %}</td>
       {% if view == "produits" %}<td class="num" data-label="Qté">{{ r.quantity }}</td>{% endif %}
       <td class="num" data-label="Chiffre d’affaires">{{ r.revenue|fcfa }}</td>
       <td class="num" data-label="Coût prévu">{{ r.cost_forecast|fcfa }}</td>

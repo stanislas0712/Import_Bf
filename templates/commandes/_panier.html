@@ -31,16 +31,15 @@
     </div>
     <aside class="card summary">
       <h2 class="summary-title">Récapitulatif</h2>
-      <div class="row"><span>Sous-total</span><b>{{ subtotal|fcfa }}</b></div>
+      <div class="row"><span>Sous-total</span><span>{{ subtotal|fcfa }}</span></div>
       <div class="row muted"><span>Livraison</span><span>choisie à l’étape suivante</span></div>
-      <div class="row total"><span>Total</span><span>{{ subtotal|fcfa }}</span></div>
-      <div class="split split-single">
-        <div class="split-now"><span>À payer en une seule fois</span><b>{{ subtotal|fcfa }}</b><small>paiement unique</small></div>
-        <p class="split-note">Retrait à l’agence. Transport, dédouanement et transit compris : rien d’autre à payer à l’arrivée.</p>
-      </div>
-      <a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>
-      {% include "communs/prix_tout_compris.html" %}
+      <div class="row total"><span>Total{% if to_confirm %} estimé{% endif %}</span><span>{{ subtotal|fcfa }}</span></div>
+      {% if to_confirm %}<p class="summary-note">{% if to_confirm|length == lines|length %}Articles à confirmer par le fournisseur : vous demanderez un devis à l’étape suivante, sans rien payer.{% else %}{{ to_confirm|length }} article{{ to_confirm|length|pluriel }} à confirmer par le fournisseur : à l’étape suivante, demandez un devis ou payez seulement les articles disponibles.{% endif %}</p>
+      {% else %}<p class="pay-once">À payer en une seule fois, rien à l’arrivée.</p>{% endif %}
+      {% if below_minimum %}<p class="warn summary-note">Atteignez la quantité minimum de chaque article pour continuer.</p>
+      {% else %}<a class="btn btn-primary btn-lg btn-block" href="{% url 'orders:checkout' %}">Passer la commande</a>{% endif %}
       {% include "communs/pay_logos.html" %}
+      {% include "communs/prix_tout_compris.html" with court=True %}
     </aside>
   </div>
 {% else %}

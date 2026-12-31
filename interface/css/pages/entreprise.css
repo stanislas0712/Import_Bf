@@ -70,13 +70,18 @@
 
 /* Lot 5 : missions d'achat */
 .st-mis-draft, .st-prix-pending { background: var(--warning-soft); color: var(--warning); }
-.st-mis-sent, .st-mis-accepted, .st-mis-preparing { background: var(--brand-soft); color: var(--brand-text); }
-.st-mis-purchased, .st-mis-handed_over, .st-mis-closed, .st-prix-approved { background: var(--success-soft); color: var(--success); }
+.st-mis-sent, .st-mis-preparing { background: var(--brand-soft); color: var(--brand-text); }
+.st-mis-accepted, .st-mis-purchased, .st-mis-handed_over, .st-mis-closed, .st-prix-approved { background: var(--success-soft); color: var(--success); }
 .st-mis-refused, .st-mis-cancelled, .st-prix-refused { background: var(--surface-3); color: var(--text-3); }
 .ent-etapes { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-2); }
 .ent-detail .st { margin-top: var(--sp-1); max-width: 100%; white-space: normal; }
 
 /* Lot 6 : expéditions, colis, livraisons */
+.st-cmd-draft, .st-cmd-cancelled, .st-cmd-expired, .st-cmd-refunded { background: var(--surface-3); color: var(--text-2); }
+.st-cmd-to_confirm, .st-cmd-pending_payment, .st-cmd-refunding { background: var(--warning-soft); color: var(--warning); }
+.st-cmd-paid, .st-cmd-processing, .st-cmd-awaiting_delivery { background: var(--brand-soft); color: var(--brand-text); }
+.st-cmd-delivered, .st-cmd-completed { background: var(--success-soft); color: var(--success); }
+.st-cmd-unavailable, .st-cmd-disputed { background: var(--danger-soft); color: var(--danger); }
 .st-exp-building, .st-liv-pending { background: var(--warning-soft); color: var(--warning); }
 .st-exp-shipped, .st-exp-in_transit, .st-exp-arrived, .st-exp-in_customs, .st-liv-in_progress { background: var(--brand-soft); color: var(--brand-text); }
 .st-exp-cleared, .st-exp-received, .st-colis-received, .st-liv-delivered { background: var(--success-soft); color: var(--success); }
@@ -89,7 +94,7 @@
 
 /* --- Refonte A : accueil fournisseur, mission, tableau de bord (maquettes A1 à A4) --- */
 .esp-nav a, .ra-aller { position: relative; } /* le texte sr-only reste dans le menu défilant */
-.esp-pastille { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--text); color: var(--surface); font-size: var(--fs-xs); font-weight: var(--fw-bold); display: inline-grid; place-items: center; }
+.esp-pastille { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface); color: var(--brand-text); font-size: var(--fs-xs); font-weight: var(--fw-bold); display: inline-grid; place-items: center; }
 .esp-nav a[aria-current="page"] .esp-pastille { background: var(--brand-text); }
 
 .ra-titre { font-size: var(--fs-lg); margin: var(--sp-6) 0 var(--sp-3); }
@@ -117,11 +122,13 @@
 .ra-table tr:last-child td { border-bottom: 0; }
 .ra-table .ra-tache a { color: var(--text); font-weight: var(--fw-semibold); }
 .ra-table .ra-action { text-align: right; }
-.ra-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ra-date { white-space: nowrap; font-weight: var(--fw-semibold); font-variant-numeric: tabular-nums; }
 .ra-a-valider td { background: var(--warning-soft); }
-.ra-article { display: flex; align-items: center; gap: var(--sp-3); }
-.ra-article img, .ra-vignette { width: 44px; height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line); object-fit: cover; flex: none; }
-.ra-vignette { display: grid; place-items: center; background: var(--surface-2); color: var(--text-3); }
+/* Cellule de tableau ordinaire (pas de flex) : le filet et l'alignement suivent toute la ligne. */
+.ra-article > * { display: inline-block; vertical-align: middle; }
+.ra-article > b { max-width: calc(100% - 60px); margin-left: var(--sp-3); }
+.ra-article img, .ra-article .ra-vignette { width: 44px; height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--line); object-fit: cover; flex: none; }
+.ra-article .ra-vignette { display: inline-grid; place-items: center; background: var(--surface-2); color: var(--text-3); }
 .ra-prix { display: grid; gap: 4px; }
 .ra-ligne { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
 .ra-prix .field { width: 8em; }
@@ -129,7 +136,13 @@
 .ra-modifier summary { cursor: pointer; color: var(--brand-text); font-size: var(--fs-sm); margin-top: 4px; }
 .ra-fichier { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); }
 .ra-fichier { min-width: 0; }
-.ra-fichier input[type="file"] { max-width: min(220px, 100%); min-width: 0; font-size: var(--fs-sm); }
+/* Choix du fichier : un bouton du site à la place du champ du navigateur ; l'envoi suit le choix. */
+.ra-choisir { position: relative; cursor: pointer; }
+.ra-choisir:focus-within { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+.js .ra-choisir input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.js .ra-sans-js { display: none; }
+.ra-fichier[aria-busy="true"] .ra-choisir { opacity: .6; cursor: progress; }
+.ra-fichier .help { flex-basis: 100%; }
 .ra-fichier select { width: auto; }
 
 .ra-stats { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-8); list-style: none; padding: var(--sp-5) 0 0; margin: var(--sp-6) 0 0; border-top: 1px solid var(--line); color: var(--text-2); }
@@ -177,6 +190,8 @@
 .ra-annuler summary { list-style: none; cursor: pointer; }
 .ra-annuler summary::-webkit-details-marker { display: none; }
 .ra-annuler[open] form { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; width: min(320px, 90vw); padding: var(--sp-4); box-shadow: var(--shadow-lg); }
+.ra-vides { margin-top: var(--sp-3); }
+.ra-vides summary { cursor: pointer; min-height: var(--tap); display: inline-flex; align-items: center; color: var(--text-2); font-size: var(--fs-sm); text-decoration: underline; }
 .ra-plus { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }
 
 .ra-file { list-style: none; padding: 0; margin: 0; }
@@ -191,6 +206,10 @@
 .ra-file li.ra-zero .ra-nombre, .ra-file li.ra-zero .ra-libelle { font-weight: var(--fw-regular); color: var(--text-3); }
 .ra-file li.ra-zero .ra-aller { color: var(--text-2); font-weight: var(--fw-regular); }
 
+/* Sur ordinateur, « Confirmer l'achat » est en haut, avec la liste de ce qui manque. */
+@media (min-width: 1101px) {
+  .ra-pied { display: none; }
+}
 @media (max-width: 1100px) {
   .ra-tdb, .ra-mission { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }

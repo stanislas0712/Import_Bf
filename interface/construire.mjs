@@ -11,14 +11,14 @@ const common = { banner, bundle: true, minify: true, legalComments: "linked", lo
 const builds = [
   {
     ...common,
-    entryPoints: ["interface/js/theme.js", "interface/js/site.js", "interface/js/accueil.js", "interface/js/catalogue.js", "interface/js/produit.js", "interface/js/commande.js", "interface/js/compte.js"],
+    entryPoints: ["interface/js/theme.js", "interface/js/site.js", "interface/js/accueil.js", "interface/js/catalogue.js", "interface/js/produit.js", "interface/js/commande.js", "interface/js/compte.js", "interface/js/tableau.js"],
     outdir: "static/js/dist",
     format: "iife",
   },
   {
     ...common,
     entryPoints: { site: "interface/css/site.css", ...Object.fromEntries(
-      ["accueil", "catalogue", "produit", "commande", "compte", "prose", "gestionnaire", "entreprise"].map((p) => [`pages/${p}`, `interface/css/pages/${p}.css`]),
+      ["accueil", "catalogue", "produit", "commande", "compte", "prose", "gestionnaire", "entreprise", "tableau"].map((p) => [`pages/${p}`, `interface/css/pages/${p}.css`]),
     ) },
     outdir: "static/css/dist",
     // Polices servies telles quelles depuis static/polices/ (chemin relatif au fichier produit).

@@ -48,6 +48,10 @@
   --info-soft: #eef3ff;
   --whatsapp: #0f7a40;
 
+  /* Graphiques : deux séries, distinctes aussi pour les daltoniens (écart vérifié). */
+  --graph-1: #c24e00;
+  --graph-2: #1f5fd6;
+
   /* Typographie : une seule famille (Inter), le gras sert aux titres. */
   --font: "Inter", -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --fs-xs: 12px;
@@ -125,6 +129,8 @@
     --warning-soft: #33280f;
     --info: #8ab4ff;
     --info-soft: #172338;
+    --graph-1: #e76624;
+    --graph-2: #5b93f5;
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, .4);
     --shadow: 0 2px 12px rgba(0, 0, 0, .5);
     --shadow-lg: 0 10px 30px rgba(0, 0, 0, .6);
@@ -160,6 +166,8 @@
   --warning-soft: #33280f;
   --info: #8ab4ff;
   --info-soft: #172338;
+  --graph-1: #e76624;
+  --graph-2: #5b93f5;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, .4);
   --shadow: 0 2px 12px rgba(0, 0, 0, .5);
   --shadow-lg: 0 10px 30px rgba(0, 0, 0, .6);

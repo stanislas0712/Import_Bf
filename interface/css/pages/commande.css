@@ -72,7 +72,7 @@
 @keyframes rail-v { from { transform: scaleY(0); } }
 @media (max-width: 640px) {
   .cart-line { grid-template-columns: 70px 1fr; }
-  .cart-line img { width: 70px; height: 70px; }
+  .cart-line img, .cart-line .photo-vide-sm { width: 70px; height: 70px; }
   .cart-line .line-total { grid-column: 2; text-align: left; }
 }
 
@@ -137,3 +137,18 @@
 .msg-texte, .msg-date { grid-column: 2; margin: 0; color: var(--text-2); }
 .msg-texte { white-space: pre-line; overflow-wrap: anywhere; }
 .msg-date { font-size: var(--fs-sm); }
+
+/* Finaliser la commande : étapes à gauche, récapitulatif et choix à droite */
+.checkout-steps { display: grid; gap: 14px; }
+.step-title { margin: 0; font-size: var(--fs-md); }
+.step-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--sp-2) var(--sp-3); padding: var(--sp-5) var(--sp-5) var(--sp-1); }
+.address-fields { display: grid; gap: 14px; }
+.js .address-fields[data-closed] { display: none; }
+.alert-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); }
+.pay-once, .summary-note { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.pay-once { color: var(--brand-text); font-weight: var(--fw-semibold); }
+.summary .warn { color: var(--danger); }
+.choice { display: grid; gap: var(--sp-2); padding: var(--sp-4); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+.choice h3 { margin: 0; font-size: var(--fs-base); }
+/* La quantité s'enregistre toute seule avec JavaScript ; le bouton ne sert que sans lui. */
+.js .update-btn { display: none; }

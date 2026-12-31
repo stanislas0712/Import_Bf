@@ -8,6 +8,7 @@ from django.contrib.auth.models import Group
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
@@ -19,6 +20,7 @@ from apps.comptes.models import User
 from apps.journal import services as journal
 from apps.journal.models import AuditLog
 
+from .graphiques import DEFAULT_PERIOD, PERIODS, figures
 from .tableau_de_bord import blocks
 
 PAGE_SIZE = 30
@@ -228,7 +230,11 @@ def _to_handle(user, context):
 
 @company_required()
 def dashboard(request):
+    data = figures(request.user, request.GET.get("periode", DEFAULT_PERIOD))
+    if request.GET.get("format") == "json":  # changement de période sans recharger la page
+        return JsonResponse(data)
     context = blocks(request.user)
+    context.update(figures=data, periods=PERIODS)
     context["to_handle"] = _to_handle(request.user, context)
     if context["orders"]:
         context["handle_url"] = (

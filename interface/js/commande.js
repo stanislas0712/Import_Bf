@@ -4,19 +4,29 @@ import { money, readJSON, ready } from "./format.js";
 ready(() => {
   const all = readJSON("amounts");
   if (!all) return;
+  const addr = document.getElementById("addr");
   const zone = document.querySelector("[data-zone]");
+  const address = document.querySelector("[data-address]");
   function refresh() {
     const method = document.querySelector("[data-delivery]:checked");
-    const home = method && method.value === "home";
-    document.getElementById("addr").hidden = !home;
-    // Panier entièrement à confirmer (devis) : pas de montant à payer affiché.
-    const fee = document.getElementById("s-fee");
-    const a = all[home && zone ? "zone:" + zone.value : "pickup"];
-    if (!fee || !a) return;
-    fee.textContent = a.fee ? money(a.fee) : "Gratuit (retrait)";
-    document.getElementById("s-total").textContent = money(a.total);
-    document.getElementById("s-pay").textContent = money(a.total);
+    const home = Boolean(addr && method && method.value === "home");
+    if (addr) {
+      addr.toggleAttribute("data-closed", !home);
+      // Obligatoires seulement s'ils sont affichés : le navigateur montre alors le champ oublié.
+      zone.required = home;
+      address.required = home;
+    }
+    // Zone pas encore choisie : ni frais ni total, plutôt qu'un montant faux.
+    const a = all[home ? "zone:" + zone.value : "pickup"];
+    document.querySelectorAll("[data-fee]").forEach((el) => {
+      el.textContent = !a ? "Choisissez la zone" : a.fee ? money(a.fee) : home ? "Gratuit" : "Gratuit (retrait)";
+    });
+    document.querySelectorAll("[data-total]").forEach((el) => {
+      el.textContent = a ? money(a[el.dataset.total]) : "—";
+    });
   }
   document.querySelectorAll("[data-delivery]").forEach((r) => r.addEventListener("change", refresh));
   if (zone) zone.addEventListener("change", refresh);
+  refresh(); // retour arrière : le navigateur restaure les choix sans déclencher « change »
+  window.addEventListener("pageshow", refresh);
 });

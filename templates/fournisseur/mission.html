@@ -112,13 +112,14 @@
         <tr>
           <td><b>{% translate "Facture ou reçu" %}</b></td>
           <td data-label="{% translate "Fichier" %}">
-            {% for p in invoices %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{% blocktranslate with date=p.created_at|date:_("d/m H:i") %}Reçu du {{ date }}{% endblocktranslate %}</a><br>{% endfor %}
+            {% for p in invoices %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{{ p.filename }}</a><br>{% endfor %}
             {% if st == "accepted" or st == "purchased" %}
-            <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
+            <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}" data-envoi-direct>{% csrf_token %}
               <input type="hidden" name="action" value="preuve"><input type="hidden" name="kind" value="invoice">
-              <label class="sr-only" for="facture">{% translate "Facture ou reçu (PDF ou photo, 10 Mo)" %}</label>
-              <input class="field" id="facture" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
-              <button class="btn btn-sm" type="submit">{% if invoices %}{% translate "Ajouter un autre" %}{% else %}{% translate "Ajouter un fichier" %}{% endif %}</button>
+              <label class="btn btn-sm ra-choisir"><span>{% if invoices %}{% translate "Ajouter un autre" %}{% else %}{% translate "Ajouter un fichier" %}{% endif %}</span><span class="sr-only"> : {% translate "facture ou reçu" %}</span>
+                <input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required></label>
+              <button class="btn btn-sm ra-sans-js" type="submit">{% translate "Envoyer" %}</button>
+              <small class="help">{% translate "PDF ou photo, 10 Mo au plus" %}</small>
             </form>
             {% endif %}
           </td>
@@ -127,15 +128,16 @@
         <tr>
           <td><b>{% translate "Photo ou vidéo" %}</b></td>
           <td data-label="{% translate "Fichier" %}">
-            {% for p in media %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{% blocktranslate with kind=p.get_kind_display date=p.created_at|date:_("d/m H:i") %}{{ kind }} du {{ date }}{% endblocktranslate %}</a><br>{% endfor %}
+            {% for p in media %}<a class="link" href="{% url 'supplier:mission_proof' mission.pk p.pk %}">{{ p.filename }}</a><br>{% endfor %}
             {% if st == "accepted" or st == "purchased" %}
-            <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}">{% csrf_token %}
+            <form class="ra-fichier" method="post" enctype="multipart/form-data" action="{% url 'supplier:mission_action' mission.pk %}" data-envoi-direct>{% csrf_token %}
               <input type="hidden" name="action" value="preuve">
               <label class="sr-only" for="media-type">{% translate "Type" %}</label>
-              <select class="field" id="media-type" name="kind"><option value="photo">{% translate "Photo" %}</option><option value="video">{% translate "Vidéo" %}</option></select>
-              <label class="sr-only" for="media">{% translate "Photo (10 Mo) ou vidéo (50 Mo)" %}</label>
-              <input class="field" id="media" name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" required>
-              <button class="btn btn-sm" type="submit">{% translate "Ajouter un fichier" %}</button>
+              <select class="field ra-sans-js" id="media-type" name="kind"><option value="photo">{% translate "Photo" %}</option><option value="video">{% translate "Vidéo" %}</option></select>
+              <label class="btn btn-sm ra-choisir"><span>{% if media %}{% translate "Ajouter un autre" %}{% else %}{% translate "Ajouter un fichier" %}{% endif %}</span><span class="sr-only"> : {% translate "photo ou vidéo" %}</span>
+                <input name="file" type="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.mov,.webm" required></label>
+              <button class="btn btn-sm ra-sans-js" type="submit">{% translate "Envoyer" %}</button>
+              <small class="help">{% translate "Photo 10 Mo, vidéo 50 Mo au plus" %}</small>
             </form>
             {% endif %}
           </td>

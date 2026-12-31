@@ -47,7 +47,7 @@ def mission_detail(request, pk):
     for line in lines:
         line.price_ok = services.line_price_ok(line)
         line.ceiling = line.reference_price_cny * (1 + tolerance)
-    proofs = list(mission.proofs.all())
+    proofs = services.named_proofs(mission)
     return render(
         request,
         "fournisseur/mission.html",

@@ -1,5 +1,9 @@
-{% extends "entreprise/base.html" %}{% load store %}
+{% extends "entreprise/base.html" %}{% load static store %}
 {% block title %}Tableau de bord{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/dist/pages/tableau.css' %}">
+  <script src="{% static 'js/dist/tableau.js' %}" defer></script>
+{% endblock %}
 {% block content %}
 <div class="page-head">
   <h1 class="page-title">Tableau de bord</h1>
@@ -13,37 +17,122 @@
   </div>
 {% endif %}
 
-<div class="ra-tdb">
-  <div class="ra-principal">
-    {% if to_handle %}
-    <section>
-      <h2 class="ra-titre">À traiter</h2>
-      <ul class="card ra-file">
-        {% for row in to_handle %}
+<div data-tableau>
+{% if figures.kpis %}
+{# Une seule période pour toutes les tuiles et tous les graphiques. Sans JavaScript, les liens rechargent la page. #}
+<nav class="tb-filtre" aria-label="Période">
+  <div class="tb-choix">{% for code, label in periods.items %}<a href="?periode={{ code }}" data-periode="{{ code }}"{% if code == figures.period %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
+</nav>
+
+<ul class="tb-tuiles" aria-live="polite">
+  {% for kpi in figures.kpis %}
+  <li class="tb-tuile" data-kpi="{{ kpi.code }}">
+    <h2>{{ kpi.label }}</h2><span class="tb-ecart tb-{{ kpi.tone }}"{% if not kpi.change %} hidden{% endif %}>{{ kpi.change }}</span>
+    <p class="tb-valeur">{{ kpi.text }}</p>
+    <p class="tb-avant">{{ kpi.before }}</p>
+    <p class="tb-note">{{ kpi.hint }}</p>
+    <div class="tb-mini" aria-hidden="true"></div>
+  </li>
+  {% endfor %}
+</ul>
+{{ figures|json_script:"tableau-donnees" }}
+{% endif %}
+
+<div class="tb-grille-cartes">
+  {% if figures.flows %}
+  <section class="tb-carte tb-large">
+    <h2>{% if figures.flows|length > 1 %}Encaissé et dépensé{% else %}{{ figures.flows.0.label }}{% endif %}</h2>
+    <p class="tb-sous">En FCFA, <span data-unite>{{ figures.unit }}</span></p>
+    <div data-graphique="flows"></div>
+  </section>
+  {% endif %}
+
+  {% if figures.stages %}
+  <section class="tb-carte">
+    <h2>Où en sont les commandes</h2>
+    <p class="tb-sous">Situation en ce moment</p>
+    <div data-graphique="stages"></div>
+  </section>
+  {% endif %}
+
+  {% if to_handle %}
+  <section class="tb-carte tb-large">
+    <h2>À traiter</h2>
+    <p class="tb-sous">Ce qui attend l’équipe en ce moment</p>
+      {# Les files qui attendent d'abord ; les files vides sont repliées, pour ne pas noyer le reste. #}
+      {% if to_handle.0.count %}<ul class="ra-file">
+        {% for row in to_handle %}{% if row.count %}
         <li{% if not row.count %} class="ra-zero"{% endif %}>
           <b class="ra-nombre">{{ row.count|nombre }}</b>
           <span class="ra-libelle">{{ row.label }}</span>
           {% if row.badge %}<span class="ra-etat ra-{{ row.ton }}">{{ row.badge }}</span>{% endif %}
           {% if row.url %}<a class="ra-aller" href="{{ row.url }}">{{ row.action }}<span class="sr-only"> : {{ row.label|lower }}</span> {% icon "chevron-right" "icon-sm" %}</a>{% endif %}
         </li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endif %}
+        {% endif %}{% endfor %}
+      </ul>{% else %}<div class="vide"><p><b>Rien à traiter pour l’instant.</b></p></div>{% endif %}
+      {% with last=to_handle|last %}{% if not last.count %}
+      <details class="ra-vides">
+        <summary>Voir les files vides</summary>
+        <ul class="ra-file">
+          {% for row in to_handle %}{% if not row.count %}
+        <li{% if not row.count %} class="ra-zero"{% endif %}>
+          <b class="ra-nombre">{{ row.count|nombre }}</b>
+          <span class="ra-libelle">{{ row.label }}</span>
+          {% if row.badge %}<span class="ra-etat ra-{{ row.ton }}">{{ row.badge }}</span>{% endif %}
+          {% if row.url %}<a class="ra-aller" href="{{ row.url }}">{{ row.action }}<span class="sr-only"> : {{ row.label|lower }}</span> {% icon "chevron-right" "icon-sm" %}</a>{% endif %}
+        </li>
+          {% endif %}{% endfor %}
+        </ul>
+      </details>
+      {% endif %}{% endwith %}
+  </section>
+  {% endif %}
 
-    {% if journal is not None %}
-    <section>
-      <h2 class="ra-titre">Activité récente</h2>
+  {% if figures.top %}
+  <section class="tb-carte">
+    <h2>Meilleures ventes</h2>
+    <p class="tb-sous">Commandes payées, <span data-periode-nom>{{ figures.period_label }}</span></p>
+    <div data-graphique="top"></div>
+  </section>
+  {% endif %}
+
+  {% if figures.orders %}
+  <section class="tb-carte">
+    <h2>Commandes</h2>
+    <p class="tb-sous">Nombre <span data-unite>{{ figures.unit }}</span></p>
+    <div data-graphique="orders"></div>
+  </section>
+  {% endif %}
+
+  {% if figures.expense_kinds is not None %}
+  <section class="tb-carte">
+    <h2>Dépenses par nature</h2>
+    <p class="tb-sous"><span data-periode-nom>{{ figures.period_label }}</span></p>
+    <div data-graphique="expense_kinds"></div>
+  </section>
+  {% endif %}
+
+  {% if figures.operators is not None %}
+  <section class="tb-carte">
+    <h2>Moyens de paiement</h2>
+    <p class="tb-sous">Montants payés, <span data-periode-nom>{{ figures.period_label }}</span></p>
+    <div data-graphique="operators"></div>
+  </section>
+  {% endif %}
+
+  {% if journal is not None %}
+  <section class="tb-carte tb-toute">
+    <h2>Activité récente</h2>
       {% if journal %}
-      <div class="card ra-carte">
+      <div class="ra-carte">
         <table class="table ra-table">
           <thead><tr><th>Date</th><th>Personne</th><th>Action</th><th>Référence</th></tr></thead>
           <tbody>
-            {% for entry in journal %}
+            {% for entry in journal|slice:":5" %}
             <tr>
               <td class="ra-date">{{ entry.created_at|date:"d/m/Y H:i" }}</td>
-              <td data-label="Personne">{% if entry.actor %}{{ entry.actor.get_short_name }}{% else %}<span class="muted">Système</span>{% endif %}</td>
-              <td data-label="Action">{{ entry.get_action_display }}{% if entry.note %} <span class="muted">· {{ entry.note|truncatechars:60 }}</span>{% endif %}</td>
+              <td data-label="Personne">{% if entry.actor %}{{ entry.actor.get_full_name|default:entry.actor.phone }}{% else %}<span class="muted">Système</span>{% endif %}</td>
+              <td data-label="Action">{{ entry.get_action_display }}{% if entry.note %} <span class="muted">· {{ entry.note|truncatechars:90 }}</span>{% endif %}</td>
               <td class="ra-date" data-label="Référence">{{ entry.object_repr|truncatechars:32|default:"—" }}</td>
             </tr>
             {% endfor %}
@@ -51,15 +140,16 @@
         </table>
       </div>
       <p class="ra-plus"><a class="link" href="{% url 'company:audit' %}">Tout le journal d’audit</a></p>
-      {% else %}<div class="card vide"><p class="muted">Aucune activité enregistrée pour l’instant.</p></div>{% endif %}
-    </section>
-    {% endif %}
-  </div>
+      {% else %}<div class="vide"><p class="muted">Aucune activité enregistrée pour l’instant.</p></div>{% endif %}
+  </section>
+  {% endif %}
 
-  <aside class="ra-cote">
+</div>
+
+<div class="tb-bas">
     {% if orders and money %}
-    <section class="ra-encart">
-      <h2>Encaissements</h2>
+    <section class="tb-carte">
+      <h2>Encaissements depuis le début</h2>
       <p class="ra-gros">{{ orders.collected|fcfa }}</p>
       <p class="muted">de commandes payées</p>
       <dl class="ra-chiffres">
@@ -70,8 +160,8 @@
     {% endif %}
 
     {% if payments %}
-    <section class="ra-encart">
-      <h2>Paiements</h2>
+    <section class="tb-carte">
+      <h2>Paiements depuis le début</h2>
       <dl class="ra-chiffres">
         <div><dt>Encaissé</dt><dd>{{ payments.collected|fcfa }}</dd></div>
         <div><dt>Remboursé</dt><dd>{{ payments.refunded|fcfa }}</dd></div>
@@ -83,7 +173,7 @@
     {% endif %}
 
     {% if catalog %}
-    <section class="ra-encart">
+    <section class="tb-carte">
       <h2>Catalogue</h2>
       <dl class="ra-chiffres">
         <div><dt>Fiches publiées</dt><dd>{{ catalog.published|nombre }}</dd></div>
@@ -91,19 +181,14 @@
         <div><dt>Disponibilités à reconfirmer</dt><dd>{{ catalog.stale|nombre }}</dd></div>
         <div><dt>{% if user.is_superuser %}<a class="link" href="{{ catalog.price_alerts_url }}">Alertes de prix</a>{% else %}Alertes de prix{% endif %}</dt><dd>{{ catalog.price_alerts|nombre }}</dd></div>
       </dl>
-    </section>
-
-    <section class="ra-encart">
-      <h2>Taux de change</h2>
       {% if catalog.rate %}
-        <dl class="ra-chiffres"><div><dt>1 CNY</dt><dd>{{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA</dd></div></dl>
-        <p class="muted note">1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}.</p>
+        <p class="tb-taux"><b>Taux de change</b><br>1 CNY = {{ catalog.rate.cny_to_xof|num }}&nbsp;FCFA depuis le {{ catalog.rate.created_at|date:"d/m/Y" }}.</p>
       {% else %}<p class="ent-alerte" role="status">Aucun taux de change saisi : les prix ne peuvent pas être calculés. Saisissez-le dans « Prix et paramètres ».</p>{% endif %}
     </section>
     {% endif %}
 
     {% if backups %}
-    <section class="ra-encart">
+    <section class="tb-carte">
       <h2>{% if user.is_superuser %}<a href="{{ backups.url }}">Sauvegardes</a>{% else %}Sauvegardes{% endif %}</h2>
       {% for problem in backups.problems %}<p class="ent-alerte" role="status">{{ problem }}</p>{% endfor %}
       <dl class="ra-chiffres">
@@ -112,6 +197,6 @@
       </dl>
     </section>
     {% endif %}
-  </aside>
+</div>
 </div>
 {% endblock %}

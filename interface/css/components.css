@@ -137,6 +137,7 @@
 textarea.field { height: auto; padding: 10px; }
 .form-grid { display: grid; gap: 14px; padding: var(--sp-5); }
 .form-grid label { display: grid; gap: 6px; font-weight: var(--fw-semibold); }
+.form-grid .field { font-weight: var(--fw-regular); }
 .form-grid .help { font-weight: var(--fw-regular); font-size: var(--fs-xs); color: var(--text-3); }
 .errorlist { color: var(--danger); margin: 0; padding-left: var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-regular); }
 .radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -148,7 +149,8 @@ textarea.field { height: auto; padding: 10px; }
 .alert { padding: var(--sp-3) var(--sp-4); border-radius: var(--radius); margin: var(--sp-3) 0; }
 .alert-error { background: var(--danger-soft); color: var(--danger); }
 .alert-success { background: var(--success-soft); color: var(--success); }
-.alert-info, .alert-warning { background: var(--brand-soft); color: var(--brand-text); }
+.alert-info { background: var(--brand-soft); color: var(--brand-text); }
+.alert-warning { background: var(--warning-soft); color: var(--warning); }
 .warn { color: var(--danger); font-size: var(--fs-sm); }
 .good { color: var(--success); font-size: var(--fs-sm); }
 .status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: var(--fw-bold); background: var(--brand-soft); color: var(--brand-text); }

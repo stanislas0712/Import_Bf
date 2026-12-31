@@ -1,11 +1,12 @@
 from django.urls import path
 
 from apps.achats import entreprise as achats
+from apps.commandes import entreprise as commandes
 from apps.expeditions import entreprise as expeditions
 from apps.finance import entreprise as finance
 from apps.reclamations import entreprise as reclamations
 
-from . import devis, espace, fiches, fonctions, parametres
+from . import categories, devis, espace, fiches, fonctions, parametres
 
 app_name = "company"
 
@@ -16,6 +17,12 @@ urlpatterns = [
     path("utilisateurs/<int:pk>/", espace.user_detail, name="user"),
     path("journal/", espace.audit_log, name="audit"),
     path("fonctions/", fonctions.functions, name="functions"),
+    path("commandes/", commandes.orders, name="orders"),
+    path("commandes/factures/<str:number>/", commandes.invoice_pdf, name="invoice_pdf"),
+    path("commandes/avoirs/<str:number>/", commandes.credit_note_pdf, name="credit_note_pdf"),
+    path("commandes/alertes/<int:pk>/", commandes.alert_resolve, name="alert_resolve"),
+    path("commandes/<str:number>/", commandes.order_detail, name="order"),
+    path("commandes/<str:number>/action/", commandes.order_action, name="order_action"),
     path("devis/", devis.quotations, name="quotations"),
     path("devis/<str:number>/", devis.quotation_detail, name="quotation"),
     path("devis/<str:number>/action/", devis.quotation_action, name="quotation_action"),
@@ -40,6 +47,9 @@ urlpatterns = [
     path("prix/simulation/", parametres.simulation, name="simulation"),
     path("propositions/", fiches.proposals, name="proposals"),
     path("propositions/<int:pk>/", fiches.proposal_detail, name="proposal"),
+    path("categories/", categories.categories, name="categories"),
+    path("categories/nouvelle/", categories.category_edit, name="category_create"),
+    path("categories/<int:pk>/", categories.category_edit, name="category"),
     path("fiches/", fiches.products, name="products"),
     path("fiches/<int:pk>/", fiches.product_detail, name="product"),
     path("fiches/<int:pk>/statut/", fiches.product_status, name="product_status"),

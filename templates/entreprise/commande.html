@@ -1,0 +1,121 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Commande {{ order.number }}{% endblock %}
+{% block content %}
+<p><a class="link" href="{% url 'company:orders' %}">← Commandes</a></p>
+<div class="page-head">
+  <h1 class="page-title">Commande {{ order.number }} <span class="st st-cmd-{{ order.status }}">{{ order.get_status_display }}</span></h1>
+  <div class="actions">
+    {% if invoice %}<a class="btn" href="{% url 'company:invoice_pdf' invoice.number %}">Facture PDF</a>{% endif %}
+    {% if perms.shipments.view_delivery %}<a class="btn" href="{% url 'company:order_deliveries' order.number %}">Livraisons</a>{% endif %}
+  </div>
+</div>
+<div class="ent-deux">
+  <section class="card ent-bloc">
+    <h2>Client</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Nom</dt><dd>{{ order.client.get_full_name|default:"—" }}</dd></div>
+      <div><dt>Destinataire</dt><dd>{{ order.contact_name }} · {{ order.contact_phone }}</dd></div>
+      <div><dt>Remise</dt><dd>{{ order.get_delivery_method_display }}{% if order.delivery_zone %} · {{ order.delivery_zone }}{% endif %}{% if order.address %} · {{ order.address }}{% endif %}</dd></div>
+      {% if order.note %}<div><dt>Note</dt><dd>{{ order.note }}</dd></div>{% endif %}
+      <div><dt>Passée le</dt><dd>{{ order.created_at|date:"d/m/Y H:i" }}</dd></div>
+    </dl>
+  </section>
+  <section class="card ent-bloc">
+    <h2>Montant</h2>
+    <dl class="ent-chiffres">
+      <div><dt>Sous-total</dt><dd>{{ order.subtotal_xof|fcfa }}</dd></div>
+      <div><dt>Livraison</dt><dd>{{ order.delivery_fee_xof|fcfa }}</dd></div>
+      <div class="ent-total"><dt>Total</dt><dd>{{ order.total_xof|fcfa }}</dd></div>
+      {% for note in credit_notes %}<div><dt><a class="link" href="{% url 'company:credit_note_pdf' note.number %}">Avoir {{ note.number }}</a></dt><dd>−{{ note.amount_xof|fcfa }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+</div>
+<section class="card ent-bloc spaced">
+  <h2>Articles</h2>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Article</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead>
+    <tbody>
+      {% for item in items %}
+        <tr>
+          <td class="name">{% if perms.catalog.view_product %}<a href="{% url 'company:product' item.product_id %}">{{ item.product_name }}</a>{% else %}{{ item.product_name }}{% endif %}{% if item.variant_label %} · {{ item.variant_label }}{% endif %}</td>
+          <td data-label="Quantité">{{ item.quantity }}</td>
+          <td data-label="Prix unitaire">{{ item.unit_price_xof|fcfa }}</td>
+          <td data-label="Total">{{ item.line_total_xof|fcfa }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if payments is not None %}
+<section class="card ent-bloc spaced">
+  <h2>Paiements</h2>
+  {% if payments %}
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Référence</th><th>Type</th><th>Opérateur</th><th>Montant</th><th>Date</th><th>Statut</th></tr></thead>
+    <tbody>
+      {% for p in payments %}
+        <tr>
+          <td class="name">{{ p.reference }}</td>
+          <td data-label="Type">{{ p.get_kind_display }}</td>
+          <td data-label="Opérateur">{{ p.get_operator_display }}</td>
+          <td data-label="Montant">{{ p.amount_xof|fcfa }}</td>
+          <td data-label="Date">{{ p.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Statut">{{ p.get_status_display }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">Aucun paiement pour cette commande.</p>{% endif %}
+</section>
+{% endif %}
+{% if statuses or refund_form %}
+<div class="ent-deux spaced">
+  {% if statuses %}
+  <section class="card ent-bloc">
+    <h2>Changer le statut</h2>
+    <p class="help">Le paiement, l’achat, la livraison et la remise font avancer la commande tout seuls.</p>
+    <form class="ent-form" method="post" action="{% url 'company:order_action' order.number %}">{% csrf_token %}
+      <input type="hidden" name="action" value="statut">
+      <label class="field-label" for="nouveau-statut">Nouveau statut</label>
+      <select class="field" id="nouveau-statut" name="statut" required><option value="">Choisir…</option>{% for s in statuses %}<option value="{{ s.value }}">{{ s.label }}</option>{% endfor %}</select>
+      <button class="btn" type="submit">Changer le statut</button>
+    </form>
+  </section>
+  {% endif %}
+  {% if refund_form %}
+  <section class="card ent-bloc">
+    <h2>Annuler et rembourser</h2>
+    <p class="help">Possible seulement avant l’achat en Chine. Au-delà du seuil fixé, une seconde personne valide.</p>
+    <form class="ent-form" method="post" action="{% url 'company:order_action' order.number %}">{% csrf_token %}
+      <input type="hidden" name="action" value="rembourser">
+      <label class="field-label" for="mode">Mode</label>
+      <select class="field" id="mode" name="mode">{% for value, label in refund_form.fields.mode.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label class="field-label" for="motif">Motif</label>
+      <input class="field" id="motif" name="reason" maxlength="200" required>
+      <label class="field-label" for="preuve">Référence du remboursement Mobile Money</label>
+      <input class="field" id="preuve" name="proof" maxlength="100">
+      <button class="btn" type="submit">Annuler et rembourser</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+<section class="card ent-bloc spaced">
+  <h2>Historique</h2>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Date</th><th>Statut</th><th>Par</th><th>Note</th></tr></thead>
+    <tbody>
+      {% for log in logs %}
+        <tr><td class="name">{{ log.created_at|date:"d/m/Y H:i" }}</td><td data-label="Statut">{{ log.get_to_status_display }}</td><td data-label="Par">{{ log.changed_by.get_full_name|default:"Système" }}</td><td data-label="Note">{{ log.note|default:"—" }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="vide-cellule">Aucun changement enregistré.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -11,43 +11,60 @@
 
 {% block content %}
 <div class="wrap">
+  <nav class="crumbs" aria-label="Fil d’Ariane"><a href="{% url 'orders:cart' %}">Mon panier</a><span aria-hidden="true">›</span><span aria-current="page">Finaliser la commande</span></nav>
   <h1 class="page-title">Finaliser la commande</h1>
-  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
   {% if email_to_verify %}
-    <div class="alert alert-warning" role="status">
-      {% if user.email %}Avant de commander, confirmez votre adresse e-mail avec le lien envoyé à <b>{{ user.email }}</b>.{% else %}Avant de commander, ajoutez et confirmez une adresse e-mail dans <a class="link" href="{% url 'accounts:profile' %}">votre profil</a>.{% endif %}
-      {% if user.email %}<form method="post" action="{% url 'accounts:resend_verification' %}" style="margin-top:8px">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm" type="submit">Renvoyer le lien</button></form>{% endif %}
+    <div class="alert alert-warning alert-action" role="status">
+      {% if user.email %}
+        <span>Avant de commander, confirmez votre adresse e-mail avec le lien envoyé à <b>{{ user.email }}</b>.</span>
+        <form method="post" action="{% url 'accounts:resend_verification' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button class="btn btn-sm" type="submit">Renvoyer le lien</button></form>
+      {% else %}
+        <span>Avant de commander, ajoutez et confirmez une adresse e-mail.</span>
+        <a class="btn btn-sm" href="{% url 'accounts:profile' %}">Compléter mon profil</a>
+      {% endif %}
     </div>
   {% endif %}
-  <form method="post" class="two-col">
+  {% if below_minimum %}
+    <div class="alert alert-warning alert-action" role="status">
+      <span>{% for line in below_minimum %}« {{ line.product.name }} » se commande par {{ line.product.min_order_qty }} pièces au minimum. {% endfor %}</span>
+      <a class="btn btn-sm" href="{% url 'orders:cart' %}">Modifier le panier</a>
+    </div>
+  {% endif %}
+  <form method="post" class="two-col" data-submit-once>
     {% csrf_token %}
-    <div>
-      <div class="card form-grid">
-        <h3 style="margin:0">1. Mode de remise</h3>
-        <div class="radio-cards">
+    <div class="checkout-steps">
+      <section class="card form-grid" aria-labelledby="t-remise">
+        <h2 class="step-title" id="t-remise">1. Mode de remise</h2>
+        <div class="radio-cards" role="radiogroup" aria-labelledby="t-remise">
           {% for value, label in delivery_choices %}{% if value != "home" or zones %}
             <label>
               <input type="radio" name="delivery_method" value="{{ value }}" {% if data.delivery_method == value %}checked{% endif %} data-delivery>
-              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{% if zones|length == 1 %}{{ zones.0.fee_xof|fcfa }} · {{ zones.0 }}{% else %}Selon la zone, à partir de {{ min_zone_fee|fcfa }}{% endif %}{% else %}Gratuit · code de remise par SMS{% endif %}</span></span>
+              <span><b>{{ label }}</b><br><span class="muted">{% if value == "home" %}{% if zones|length == 1 %}{{ zones.0.fee_xof|fcfa }} · {{ zones.0 }}{% else %}Selon la zone, à partir de {{ min_zone_fee|fcfa }}{% endif %}{% else %}Gratuit{% endif %} · code de remise par SMS</span></span>
             </label>
           {% endif %}{% endfor %}
         </div>
-        <div id="addr" class="form-grid" {% if data.delivery_method != "home" %}hidden{% endif %}>
+        {# Replié par le script seulement : sans JavaScript, zone et adresse restent accessibles. #}
+        {% if zones %}<div id="addr" class="address-fields"{% if data.delivery_method != "home" %} data-closed{% endif %}>
           {% if zones|length > 1 %}<label>Zone de livraison
-            <select class="field" name="delivery_zone" data-zone>{% for z in zones %}<option value="{{ z.pk }}"{% if z == data.delivery_zone %} selected{% endif %}>{{ z }} · {{ z.fee_xof|fcfa }}</option>{% endfor %}</select>
-          </label>{% elif zones %}<input type="hidden" name="delivery_zone" value="{{ zones.0.pk }}" data-zone>{% endif %}
+            <select class="field" name="delivery_zone" data-zone>
+              <option value="">Choisissez votre zone</option>
+              {% for z in zones %}<option value="{{ z.pk }}"{% if z == data.delivery_zone %} selected{% endif %}>{{ z }} · {{ z.fee_xof|fcfa }}</option>{% endfor %}
+            </select>
+          </label>{% else %}<input type="hidden" name="delivery_zone" value="{{ zones.0.pk }}" data-zone>{% endif %}
           <label>Adresse de livraison
-            <input class="field" name="address" value="{{ data.address }}" placeholder="Quartier, rue, repère…">
+            <input class="field" name="address" value="{{ data.address }}" maxlength="255" autocomplete="street-address" placeholder="Quartier, rue, repère…" data-address>
           </label>
-        </div>
-      </div>
-      <div class="card form-grid" style="margin-top:14px">
-        <h3 style="margin:0">2. Destinataire</h3>
-        <label>Nom complet <input class="field" name="contact_name" value="{{ data.contact_name }}" required></label>
-        <label>Téléphone <input class="field" name="contact_phone" value="{{ data.contact_phone }}" required inputmode="tel" autocomplete="tel" placeholder="70 12 34 56 ou +225 07 12 34 56 78"></label>
-        <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" placeholder="Précision pour l’agence"></label>
-      </div>
-      <div class="card" style="margin-top:14px">
+        </div>{% endif %}
+      </section>
+      <section class="card form-grid" aria-labelledby="t-destinataire">
+        <h2 class="step-title" id="t-destinataire">2. Destinataire</h2>
+        <label>Nom complet <input class="field" name="contact_name" value="{{ data.contact_name }}" maxlength="150" required autocomplete="name"></label>
+        <label>Téléphone <input class="field" type="tel" name="contact_phone" value="{{ data.contact_phone }}" maxlength="20" required autocomplete="tel" placeholder="70 12 34 56"></label>
+        <label>Note (facultatif) <input class="field" name="note" value="{{ data.note }}" maxlength="255" placeholder="Précision pour l’agence"></label>
+      </section>
+      <section class="card" aria-labelledby="t-articles">
+        <div class="step-head"><h2 class="step-title" id="t-articles">3. Vos articles ({{ lines|length }})</h2><a class="link" href="{% url 'orders:cart' %}">Modifier le panier</a></div>
         {% for line in lines %}
           <div class="cart-line">
             {% with img=line.product.images.all.0 %}{% if img %}<img src="{{ img.thumb_url }}" alt="" width="90" height="90">{% else %}{% include "catalogue/_photo_vide.html" with small=True %}{% endif %}{% endwith %}
@@ -55,33 +72,44 @@
             <div class="line-total">{{ line.line_total_xof|fcfa }}</div>
           </div>
         {% endfor %}
-      </div>
+      </section>
     </div>
-    <aside class="card summary">
-      <h3>3. Paiement</h3>
-      {% if to_confirm %}
-        <div class="alert alert-warning" role="status">
-          {% if ready_lines %}{{ to_confirm|length }} article{{ to_confirm|length|pluriel }} {% if to_confirm|length > 1 %}doivent{% else %}doit{% endif %} être confirmé{{ to_confirm|length|pluriel }} par le fournisseur. Choisissez : un devis pour tout le panier ({{ cart_subtotal|fcfa }} à ce jour), ou le paiement immédiat des seuls articles disponibles.{% else %}Les articles de votre panier doivent être confirmés par le fournisseur : demandez un devis. Ses prix seront garantis {{ quote_hours }} heures.{% endif %}
-        </div>
-      {% endif %}
-      {% if not to_confirm or ready_lines %}
-      <div class="row"><span>Sous-total{% if to_confirm %} des articles disponibles{% endif %}</span><span>{{ subtotal|fcfa }}</span></div>
-      <div class="row"><span>Livraison</span><span id="s-fee">{% if amounts.fee %}{{ amounts.fee|fcfa }}{% else %}Gratuit (retrait){% endif %}</span></div>
-      <div class="row total"><span>Total</span><span id="s-total">{{ amounts.total|fcfa }}</span></div>
-      <div class="deposit">
-        <div class="row"><span>À payer en une seule fois</span><b id="s-pay">{{ amounts.total|fcfa }}</b></div>
-        <div class="row muted"><span>À payer à l’arrivée</span><span>0 FCFA</span></div>
-      </div>
-      {% endif %}
-      {% include "communs/prix_tout_compris.html" %}
-      {% if to_confirm %}
-        <button class="btn btn-primary btn-lg btn-block" type="submit" name="action" value="devis">Demander un devis pour tout le panier</button>
-        {% if ready_lines %}<button class="btn btn-lg btn-block" type="submit" name="action" value="disponibles">Payer seulement les articles disponibles</button>{% endif %}
+    <aside class="card summary" aria-labelledby="t-recap">
+      <h2 class="summary-title" id="t-recap">Récapitulatif</h2>
+      {% if not to_confirm %}
+        <div class="row"><span>Sous-total</span><span>{{ subtotal|fcfa }}</span></div>
+        <div class="row"><span>Livraison</span><span data-fee>{% include "commandes/_frais.html" %}</span></div>
+        <div class="row total"><span>Total</span><span data-total="total">{% include "commandes/_total.html" with value=amounts.total %}</span></div>
+        <p class="pay-once">À payer en une seule fois, rien à l’arrivée.</p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" name="action" value="commander"{% if blocked %} disabled{% endif %}>Confirmer la commande</button>
+        <p class="summary-note">Le paiement se fait à l’étape suivante, par Orange Money ou Moov Money. L’achat en Chine est lancé dès sa réception.</p>
+        {% include "communs/pay_logos.html" %}
+      {% elif not ready_lines %}
+        <p class="summary-note">Ces articles doivent être confirmés par le fournisseur. Demandez un devis : vous ne payez rien maintenant.</p>
+        <div class="row"><span>Sous-total estimé</span><span>{{ cart_subtotal|fcfa }}</span></div>
+        <div class="row"><span>Livraison</span><span data-fee>{% include "commandes/_frais.html" %}</span></div>
+        <div class="row total"><span>Total estimé</span><span data-total="quote_total">{% include "commandes/_total.html" with value=amounts.quote_total %}</span></div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" name="action" value="devis"{% if blocked %} disabled{% endif %}>Demander un devis pour tout le panier</button>
+        <p class="summary-note">Vous recevrez le devis par e-mail et SMS. Ses prix seront garantis {{ quote_hours }} heures.</p>
       {% else %}
-      <button class="btn btn-primary btn-lg btn-block" type="submit" name="action" value="commander">Confirmer la commande</button>
+        <p class="summary-note">{{ to_confirm|length }} article{{ to_confirm|length|pluriel }} sur {{ lines|length }} {% if to_confirm|length > 1 %}doivent être confirmés{% else %}doit être confirmé{% endif %} par le fournisseur. Vous avez deux possibilités.</p>
+        <div class="row"><span>Livraison</span><span data-fee>{% include "commandes/_frais.html" %}</span></div>
+        <section class="choice" aria-labelledby="t-devis">
+          <h3 id="t-devis">Tout le panier, sur devis</h3>
+          <div class="row"><span>Total estimé</span><b data-total="quote_total">{% include "commandes/_total.html" with value=amounts.quote_total %}</b></div>
+          <p class="summary-note">Rien à payer maintenant. Le devis arrive par e-mail et SMS ; ses prix sont garantis {{ quote_hours }} heures.</p>
+          <button class="btn btn-primary btn-block" type="submit" name="action" value="devis"{% if blocked %} disabled{% endif %}>Demander un devis pour tout le panier</button>
+        </section>
+        <section class="choice" aria-labelledby="t-dispo">
+          <h3 id="t-dispo">{% if ready_lines|length > 1 %}Les {{ ready_lines|length }} articles disponibles{% else %}L’article disponible{% endif %}, tout de suite</h3>
+          <div class="row"><span>Total à payer</span><b data-total="total">{% include "commandes/_total.html" with value=amounts.total %}</b></div>
+          <p class="summary-note">Paiement en une seule fois à l’étape suivante. Le reste attend dans votre panier.</p>
+          <button class="btn btn-outline btn-block" type="submit" name="action" value="disponibles"{% if blocked %} disabled{% endif %}>Payer seulement les articles disponibles</button>
+          {% include "communs/pay_logos.html" %}
+        </section>
       {% endif %}
-      {% include "communs/pay_logos.html" %}
-      <p class="muted" style="margin:0;font-size:12px">Après confirmation, vous payez ce montant une seule fois par Mobile Money. La commande part en Chine dès réception du paiement ; une facture vous est remise.</p>
+      {% if blocked %}<p class="warn summary-note">{% if email_to_verify %}Confirmez d’abord votre adresse e-mail (message en haut de la page).{% else %}Corrigez d’abord les quantités (message en haut de la page).{% endif %}</p>{% endif %}
+      {% include "communs/prix_tout_compris.html" with court=True %}
     </aside>
   </form>
 </div>

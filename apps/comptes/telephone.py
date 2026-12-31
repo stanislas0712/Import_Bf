@@ -37,6 +37,15 @@ def phone_countries():
     ]
 
 
+def display_phone(phone: str) -> str:
+    """« +22670123456 » → « +226 70 12 34 56 » ; renvoyé tel quel s'il n'est pas reconnu."""
+    try:
+        number = phonenumbers.parse(phone)
+    except NumberParseException:
+        return phone
+    return phonenumbers.format_number(number, PhoneNumberFormat.INTERNATIONAL)
+
+
 def normalize_phone(raw: str, region: str | None = None) -> str:
     """Renvoie le numéro au format international (+22670123456) ou lève PhoneError.
 

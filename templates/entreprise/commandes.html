@@ -1,0 +1,62 @@
+{% extends "entreprise/base.html" %}{% load store %}
+{% block title %}Commandes{% endblock %}
+{% block content %}
+<div class="page-head"><h1 class="page-title">Commandes</h1></div>
+{% if alerts %}
+<section class="card ent-bloc" id="alertes">
+  <h2>Alertes de paiement à traiter</h2>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Date</th><th>Alerte</th><th>Commande</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for a in alerts %}
+        <tr>
+          <td class="name">{{ a.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Alerte"><b>{{ a.get_kind_display }}</b><br><span class="muted">{{ a.message }}</span></td>
+          <td data-label="Commande">{% if a.payment %}<a class="link" href="{% url 'company:order' a.payment.order.number %}">{{ a.payment.order.number }}</a>{% else %}—{% endif %}</td>
+          <td class="cell-action">{% if perms.payments.change_paymentalert %}<form method="post" action="{% url 'company:alert_resolve' a.pk %}">{% csrf_token %}<button class="btn btn-sm" type="submit">Marquer comme traitée</button></form>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+<section class="card esp-liste{% if alerts %} spaced{% endif %}" aria-labelledby="titre-liste">
+  <div class="esp-liste-tete">
+    <h2 id="titre-liste">Liste des commandes</h2>
+    <form class="ent-filtres" method="get" role="search">
+      <label class="sr-only" for="q">Rechercher</label>
+      <input class="field" id="q" name="q" value="{{ q }}" placeholder="Numéro, nom ou téléphone">
+      <label class="sr-only" for="statut">Statut</label>
+      <select class="field" id="statut" name="statut">
+        <option value="">Tous les statuts</option>
+        {% if several %}<option value="{{ several }}" selected>{{ several_labels }}</option>{% endif %}
+        {% for value, label in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn" type="submit">{% icon "magnifying-glass" "icon-sm" %}Filtrer</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+  <table class="table sc-table ent-table">
+    <thead><tr><th>Commande</th><th>Client</th><th>Passée le</th><th>Remise</th><th>Total</th><th>Statut</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+      {% for o in page %}
+        <tr>
+          <td class="name"><a href="{% url 'company:order' o.number %}">{{ o.number }}</a></td>
+          <td data-label="Client">{{ o.client.get_full_name|default:o.contact_name }}</td>
+          <td data-label="Passée le">{{ o.created_at|date:"d/m/Y H:i" }}</td>
+          <td data-label="Remise">{{ o.get_delivery_method_display }}</td>
+          <td data-label="Total">{{ o.total_xof|fcfa }}</td>
+          <td data-label="Statut"><span class="st st-cmd-{{ o.status }}">{{ o.get_status_display }}</span></td>
+          <td class="cell-action"><a class="esp-ouvrir" href="{% url 'company:order' o.number %}" aria-label="Ouvrir la commande {{ o.number }}">{% icon "chevron-right" "icon-sm" %}</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="vide-cellule">{% if q or status or several %}Aucune commande ne correspond. <a class="link" href="?">Effacer les filtres</a>{% else %}Aucune commande pour l’instant.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% include "entreprise/_pages.html" %}
+{% endblock %}

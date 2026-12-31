@@ -105,16 +105,16 @@
 
     <section>
       <h2 class="ra-titre">Historique</h2>
-      {% if events %}
+      {% if history %}
       <div class="card ra-carte">
         <table class="table ra-table">
           <thead><tr><th>Date</th><th>Personne</th><th>Étape</th></tr></thead>
           <tbody>
-            {% for e in events reversed %}
+            {% for e in history %}
             <tr>
-              <td class="ra-date">{{ e.created_at|date:"d/m/Y H:i" }}</td>
-              <td data-label="Personne">{% if e.by %}{{ e.by.get_short_name }}{% else %}<span class="muted">Système</span>{% endif %}</td>
-              <td data-label="Étape">{{ e.get_to_status_display }}{% if e.note %} <span class="muted">· {{ e.note }}</span>{% endif %}</td>
+              <td class="ra-date">{{ e.at|date:"d/m/Y H:i" }}</td>
+              <td data-label="Personne">{% if e.by %}{{ e.by.get_full_name|default:e.by.phone }}{% else %}<span class="muted">Système</span>{% endif %}</td>
+              <td data-label="Étape">{{ e.label }}{% if e.note %} <span class="muted">· {{ e.note }}</span>{% endif %}</td>
             </tr>
             {% endfor %}
           </tbody>
@@ -146,8 +146,8 @@
     <section class="ra-encart">
       <h2>Preuves d’achat</h2>
       <ul class="ra-preuves">
-        <li>{% icon "receipt" %}<span><b>Facture ou reçu</b>{% for p in invoices %}<br>{% if perms.purchase_missions.view_purchaseproof %}<a class="link" href="{% url 'company:mission_proof' mission.pk p.pk %}">Ajoutée le {{ p.created_at|date:"d/m H:i" }}</a>{% else %}Ajoutée le {{ p.created_at|date:"d/m H:i" }}{% endif %}{% endfor %}</span>{% if check.has_invoice %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Manquante</span>{% endif %}</li>
-        <li>{% icon "camera" %}<span><b>Photo ou vidéo</b>{% for p in media %}<br>{% if perms.purchase_missions.view_purchaseproof %}<a class="link" href="{% url 'company:mission_proof' mission.pk p.pk %}">{{ p.get_kind_display }} du {{ p.created_at|date:"d/m H:i" }}</a>{% else %}{{ p.get_kind_display }} du {{ p.created_at|date:"d/m H:i" }}{% endif %}{% endfor %}</span>{% if check.has_media %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Manquante</span>{% endif %}</li>
+        <li>{% icon "receipt" %}<span><b>Facture ou reçu</b>{% for p in invoices %}<br>{% if perms.purchase_missions.view_purchaseproof %}<a class="link" href="{% url 'company:mission_proof' mission.pk p.pk %}">{{ p.filename }}</a>{% else %}{{ p.filename }}{% endif %}{% endfor %}</span>{% if check.has_invoice %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Manquante</span>{% endif %}</li>
+        <li>{% icon "camera" %}<span><b>Photo ou vidéo</b>{% for p in media %}<br>{% if perms.purchase_missions.view_purchaseproof %}<a class="link" href="{% url 'company:mission_proof' mission.pk p.pk %}">{{ p.filename }}</a>{% else %}{{ p.filename }}{% endif %}{% endfor %}</span>{% if check.has_media %}<span class="ra-etat ra-ok">Ajoutée</span>{% else %}<span class="ra-etat ra-attention">Manquante</span>{% endif %}</li>
       </ul>
     </section>
     {% endif %}

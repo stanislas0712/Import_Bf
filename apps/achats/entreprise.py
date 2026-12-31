@@ -137,7 +137,7 @@ def mission_detail(request, pk):
     for line in lines:
         line.gap = services.price_gap(line, rate)
         line.price_ok = services.line_price_ok(line)
-    proofs = list(mission.proofs.all())
+    proofs = services.named_proofs(mission)
     return render(
         request,
         "entreprise/mission.html",
@@ -150,7 +150,7 @@ def mission_detail(request, pk):
             "media": [p for p in proofs if p.kind != PurchaseProof.Kind.INVOICE],
             "check": services.purchase_checklist(mission, lines),
             "frieze": services.frieze(mission),
-            "events": mission.events.select_related("by"),
+            "history": services.history(mission, proofs),
             "stockouts": StockoutCase.objects.filter(mission_line__mission=mission).select_related(
                 "order_item__order"
             ),
