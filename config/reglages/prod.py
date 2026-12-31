@@ -1,9 +1,9 @@
-"""Réglages de production (VPS Docker Compose, puis AWS)."""
+"""Réglages de production (Render : voir render.yaml et docs/deploiement-render.md)."""
 
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F401,F403
-from .base import SITE_NAME, env
+from .base import MIDDLEWARE, SITE_NAME, env
 
 DEBUG = False
 IS_PRODUCTION = True  # contrôles de démarrage (apps/paiements/checks.py)
@@ -23,6 +23,8 @@ if SMS_GATEWAY == "console":
 # HTTPS partout (Nginx termine TLS et transmet X-Forwarded-Proto).
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = True
+# Contrôle de santé de l'hébergeur, fait en HTTP sur le réseau interne : réponse 200 directe.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
@@ -33,6 +35,10 @@ CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])
 # Nginx devant Gunicorn : il doit transmettre
 #   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 NUM_PROXIES = env.int("NUM_PROXIES", default=1)
+
+# Fichiers statiques servis par Django (WhiteNoise, juste après SecurityMiddleware) : pas de Nginx
+# sur Render.
+MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
 
 # Stockage objets S3 / MinIO.
 # Photos produits : publiques. Factures et documents de douane : privés,
@@ -65,7 +71,7 @@ STORAGES = {
         },
     },
     "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
     # Sauvegardes : un bucket à part, idéalement chez un autre fournisseur ou sur un autre compte,
     # avec des identifiants dédiés (écriture et lecture, pas de suppression si possible) et le

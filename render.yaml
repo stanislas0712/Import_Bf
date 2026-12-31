@@ -1,0 +1,315 @@
+# Blueprint Render d'ImportFaso. Mode d'emploi, coûts et valeurs à fournir :
+# docs/deploiement-render.md. Aucun secret ici : « sync: false » = valeur saisie dans Render.
+
+services:
+  - type: web
+    name: importfaso-web
+    runtime: docker
+    region: frankfurt # la région Render la plus proche du Burkina Faso
+    plan: 0.5c-512mb
+    healthCheckPath: /health/
+    # Avant chaque mise en service ; en cas d'échec, l'ancienne version reste en ligne.
+    preDeployCommand: python manage.py migrate --noinput
+    autoDeployTrigger: 'off' # mise en ligne décidée à la main
+    envVars:
+      - fromGroup: importfaso-reglages
+      - key: DATABASE_URL
+        fromDatabase:
+          name: importfaso-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: importfaso-redis
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      # Adresse *.onrender.com. Avec un nom de domaine : remplacer par des « value: ».
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: SITE_URL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ADMIN_URL
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_ENDPOINT_URL
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_PUBLIC_BUCKET
+        sync: false
+      - key: S3_PUBLIC_DOMAIN
+        sync: false
+      - key: S3_PRIVATE_BUCKET
+        sync: false
+      - key: CINETPAY_API_KEY
+        sync: false
+      - key: CINETPAY_SITE_ID
+        sync: false
+      - key: CINETPAY_SECRET_KEY
+        sync: false
+      - key: ORANGE_SMS_CLIENT_ID
+        sync: false
+      - key: ORANGE_SMS_CLIENT_SECRET
+        sync: false
+      - key: ORANGE_SMS_SENDER
+        sync: false
+      - key: EMAIL_HOST
+        sync: false
+      - key: EMAIL_HOST_USER
+        sync: false
+      - key: EMAIL_HOST_PASSWORD
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
+      - key: INVOICE_SELLER_PHONE
+        sync: false
+      - key: INVOICE_SELLER_EMAIL
+        sync: false
+      - key: INVOICE_SELLER_IFU
+        sync: false
+      - key: INVOICE_SELLER_RCCM
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: BACKUP_S3_BUCKET
+        sync: false
+      - key: BACKUP_S3_ACCESS_KEY
+        sync: false
+      - key: BACKUP_S3_SECRET_KEY
+        sync: false
+      - key: BACKUP_S3_ENDPOINT_URL
+        sync: false
+      - key: BACKUP_S3_REGION
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+
+  # Celery : tâches (SMS, e-mails, photos) et planification (beat) dans le même processus.
+  # Une seule instance, toujours : deux planificateurs lanceraient chaque tâche en double.
+  - type: worker
+    name: importfaso-worker
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    numInstances: 1
+    dockerCommand: celery -A config worker --beat --schedule /tmp/celerybeat-schedule --concurrency 2 --loglevel info
+    maxShutdownDelaySeconds: 300 # laisse finir la tâche en cours
+    autoDeployTrigger: 'off'
+    envVars:
+      - fromGroup: importfaso-reglages
+      - key: DATABASE_URL
+        fromDatabase:
+          name: importfaso-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: importfaso-redis
+          property: connectionString
+      # Mêmes valeurs que le site : saisies une seule fois, sur importfaso-web.
+      - key: DJANGO_SECRET_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: DJANGO_SECRET_KEY
+      - key: DJANGO_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: SITE_URL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: ADMIN_URL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: ADMIN_URL
+      - key: S3_ACCESS_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_ACCESS_KEY
+      - key: S3_SECRET_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_SECRET_KEY
+      - key: S3_ENDPOINT_URL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_ENDPOINT_URL
+      - key: S3_REGION
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_REGION
+      - key: S3_PUBLIC_BUCKET
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_PUBLIC_BUCKET
+      - key: S3_PUBLIC_DOMAIN
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_PUBLIC_DOMAIN
+      - key: S3_PRIVATE_BUCKET
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: S3_PRIVATE_BUCKET
+      - key: CINETPAY_API_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: CINETPAY_API_KEY
+      - key: CINETPAY_SITE_ID
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: CINETPAY_SITE_ID
+      - key: CINETPAY_SECRET_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: CINETPAY_SECRET_KEY
+      - key: ORANGE_SMS_CLIENT_ID
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: ORANGE_SMS_CLIENT_ID
+      - key: ORANGE_SMS_CLIENT_SECRET
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: ORANGE_SMS_CLIENT_SECRET
+      - key: ORANGE_SMS_SENDER
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: ORANGE_SMS_SENDER
+      - key: EMAIL_HOST
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: EMAIL_HOST
+      - key: EMAIL_HOST_USER
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: EMAIL_HOST_USER
+      - key: EMAIL_HOST_PASSWORD
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: EMAIL_HOST_PASSWORD
+      - key: DEFAULT_FROM_EMAIL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: DEFAULT_FROM_EMAIL
+      - key: INVOICE_SELLER_PHONE
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: INVOICE_SELLER_PHONE
+      - key: INVOICE_SELLER_EMAIL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: INVOICE_SELLER_EMAIL
+      - key: INVOICE_SELLER_IFU
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: INVOICE_SELLER_IFU
+      - key: INVOICE_SELLER_RCCM
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: INVOICE_SELLER_RCCM
+      - key: BACKUP_ENCRYPTION_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_ENCRYPTION_KEY
+      - key: BACKUP_S3_BUCKET
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_S3_BUCKET
+      - key: BACKUP_S3_ACCESS_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_S3_ACCESS_KEY
+      - key: BACKUP_S3_SECRET_KEY
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_S3_SECRET_KEY
+      - key: BACKUP_S3_ENDPOINT_URL
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_S3_ENDPOINT_URL
+      - key: BACKUP_S3_REGION
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: BACKUP_S3_REGION
+      - key: SENTRY_DSN
+        fromService:
+          type: web
+          name: importfaso-web
+          envVarKey: SENTRY_DSN
+
+  # Files d'attente Celery et cache. Payant : l'offre gratuite perd tout à chaque redémarrage.
+  - type: keyvalue
+    name: importfaso-redis
+    region: frankfurt
+    plan: 256mb
+    maxmemoryPolicy: noeviction # ne jamais jeter une tâche en attente
+    ipAllowList: [] # réseau interne seulement
+
+databases:
+  - name: importfaso-db
+    region: frankfurt
+    plan: 0.1c-256mb
+    postgresMajorVersion: '16' # même version que pg_dump dans le Dockerfile
+    databaseName: importcb
+    user: importcb
+    diskSizeGB: 5
+    storageAutoscalingEnabled: true
+    ipAllowList: [] # réseau interne seulement
+
+envVarGroups:
+  - name: importfaso-reglages
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: config.reglages.prod
+      # Visiteur, Cloudflare, routeur Render : trois entrées fiables à la fin de X-Forwarded-For.
+      - key: NUM_PROXIES
+        value: '3'
+      - key: PAYMENT_PROVIDER
+        value: cinetpay
+      - key: SMS_GATEWAY
+        value: orange
+      - key: INVOICE_SELLER_NAME
+        value: ImportFaso
+      - key: INVOICE_SELLER_ADDRESS
+        value: Ouagadougou, Burkina Faso

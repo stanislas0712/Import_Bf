@@ -1,0 +1,26 @@
+# Tout ce qui ne doit jamais entrer dans l'image : secrets, données locales, documents internes.
+.env
+.env.*
+.git
+.github
+.claude
+.venv
+node_modules
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.ruff_cache
+media
+prive
+sauvegardes
+staticfiles
+icones-vecteezy
+Design
+docs
+interface
+**/tests
+*.docx
+*.md
+docker-compose.yml
+Dockerfile
+render.yaml
